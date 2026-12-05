@@ -11,7 +11,7 @@ import { WindowManager } from "@/components/shell/window-manager";
 import { useShellCommand } from "@/components/shell/use-shell-command";
 import { RecruiterBootSequence } from "@/features/recruiter/boot-sequence";
 import { RecruiterWorkspace } from "@/features/recruiter/recruiter-workspace";
-import { getProject } from "@/data/registry/store";
+import { ProjectsApp } from "@/features/projects/projects-app";
 import { ObservatoryBootSequence } from "@/features/observatory-boot/boot-sequence";
 import { Surface } from "@/components/ui/surface";
 import { useObservatoryStore } from "@/state/use-observatory-store";
@@ -22,8 +22,8 @@ const PLACEHOLDER_WINDOW = {
   appId: "foundation",
 };
 
-// The shared Projects App is implemented in #7/#8. Until then this window is
-// an honest placeholder that proves the "View Project" boundary.
+// The shell owns which project the shared Projects App shows. Recruiter cards
+// and the evolution chain both request a project through the same callback.
 const PROJECTS_WINDOW = {
   id: "projects",
   title: "Projects",
@@ -148,17 +148,10 @@ export function ObservatoryShell() {
 
         {observatoryBootComplete ? (
           <WindowManager windowId={PROJECTS_WINDOW.id}>
-            <div className="space-y-3">
-              <p className="text-sm text-observatory-ink">
-                {requestedProjectId
-                  ? (getProject(requestedProjectId)?.name ?? requestedProjectId)
-                  : "Projects"}
-              </p>
-              <p className="text-xs leading-5 text-observatory-muted">
-                The shared Projects App is not implemented yet. This window
-                marks where the Project View Engine will open.
-              </p>
-            </div>
+            <ProjectsApp
+              projectId={requestedProjectId}
+              onSelectProject={setRequestedProjectId}
+            />
           </WindowManager>
         ) : null}
 

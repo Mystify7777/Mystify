@@ -69,6 +69,7 @@ export interface ProjectRecord {
   deployment?: ProjectDeployment;
   repository?: ProjectRepository;
   links?: ProjectLink[];
+  entryQuestion?: string;
   thesis?: string;
   signal?: string;
   capability?: string;

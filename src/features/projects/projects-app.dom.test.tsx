@@ -1,0 +1,396 @@
+// @vitest-environment jsdom
+import React, { useState } from "react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getProjects } from "@/data/registry/store";
+import {
+  makeSources,
+  populatedSources,
+  project,
+} from "@/features/projects/fixtures";
+import { ProjectView } from "@/features/projects/project-view";
+import { ProjectsApp } from "@/features/projects/projects-app";
+import { buildProjectView } from "@/features/projects/view-model";
+import {
+  useObservatoryStore,
+  type ObservatoryMode,
+} from "@/state/use-observatory-store";
+
+const setMode = (mode: ObservatoryMode | null) =>
+  act(() => useObservatoryStore.setState({ mode }));
+
+beforeEach(() => setMode("recruiter"));
+afterEach(() => {
+  cleanup();
+  setMode(null);
+});
+
+const layerEl = (id: string) =>
+  document.querySelector(`[data-layer="${id}"]`) as HTMLElement | null;
+
+describe("Projects App: opening chain", () => {
+  it("reads entry question → thesis → identity → visualization → layers", () => {
+    render(<ProjectsApp projectId="cybershield" />);
+
+    const nodes = [
+      screen.getByRole("heading", {
+        level: 2,
+        name: "Why should I trust this conclusion?",
+      }),
+      screen.getByText("Trust decisions should be explainable."),
+      screen.getByText("Evidence Aggregation"),
+      document.querySelector("figure")!,
+      layerEl("architecture")!,
+    ];
+
+    for (let i = 0; i < nodes.length - 1; i += 1) {
+      expect(
+        nodes[i].compareDocumentPosition(nodes[i + 1]) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+        `step ${i} should precede step ${i + 1}`,
+      ).toBeTruthy();
+    }
+  });
+
+  it("falls back to the project name when no entry question is recorded", () => {
+    const bare = project({ id: "bare", name: "Bare Project" });
+    const model = buildProjectView(
+      bare,
+      "recruiter",
+      makeSources({ projects: [bare] }),
+    );
+
+    render(<ProjectView model={model} />);
+
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Bare Project" }),
+    ).toBeTruthy();
+    expect(screen.queryByText("Thesis")).toBeNull();
+  });
+
+  it("shows no placeholder for capability when none is recorded", () => {
+    render(<ProjectsApp projectId="halotask" />);
+
+    expect(screen.queryByText(/capability/i)).toBeNull();
+  });
+});
+
+describe("Projects App: every project through the same renderer", () => {
+  it.each(getProjects().map((item) => [item.id]))(
+    "%s renders in all three modes",
+    (id) => {
+      for (const mode of ["recruiter", "explorer", "engineer"] as const) {
+        setMode(mode);
+        const { unmount } = render(<ProjectsApp projectId={id} />);
+
+        const article = document.querySelector("article")!;
+        expect(article.getAttribute("data-project")).toBe(id);
+        expect(article.getAttribute("data-mode")).toBe(mode);
+        expect(screen.getByRole("heading", { level: 2 })).toBeTruthy();
+        expect(layerEl("evidence")).not.toBeNull();
+
+        unmount();
+      }
+    },
+  );
+
+  it("defaults to the bounded Recruiter depth when no mode is selected", () => {
+    setMode(null);
+    render(<ProjectsApp projectId="devlens" />);
+
+    expect(document.querySelector("article")!.getAttribute("data-mode")).toBe(
+      "recruiter",
+    );
+  });
+});
+
+describe("Projects App: mode lens and anatomy", () => {
+  it.each([
+    ["recruiter", "summary"],
+    ["explorer", "constellation"],
+    ["engineer", "structure"],
+  ] as const)("%s uses the %s lens over the same project", (mode, lens) => {
+    setMode(mode);
+    render(<ProjectsApp projectId="cybershield" />);
+
+    expect(document.querySelector("figure")!.getAttribute("data-lens")).toBe(
+      lens,
+    );
+  });
+
+  it("shows registry anatomy only to the Engineer", () => {
+    setMode("explorer");
+    const { unmount } = render(<ProjectsApp projectId="cybershield" />);
+    expect(screen.queryByText("Registry id")).toBeNull();
+    unmount();
+
+    setMode("engineer");
+    render(<ProjectsApp projectId="cybershield" />);
+    expect(screen.getByText("Registry id")).toBeTruthy();
+  });
+
+  it("re-renders at the new depth when the mode changes", () => {
+    render(<ProjectsApp projectId="cybershield" />);
+    expect(document.querySelector("figure")!.getAttribute("data-lens")).toBe(
+      "summary",
+    );
+
+    setMode("engineer");
+
+    expect(document.querySelector("figure")!.getAttribute("data-lens")).toBe(
+      "structure",
+    );
+  });
+
+  it("exposes the visualization as a text list for assistive technology", () => {
+    render(<ProjectsApp projectId="cybershield" />);
+    const figure = document.querySelector("figure")!;
+
+    expect(figure.querySelector("svg")!.getAttribute("aria-hidden")).toBe(
+      "true",
+    );
+    expect(within(figure).getByText(/Deployed on: Vercel/)).toBeTruthy();
+  });
+});
+
+describe("Projects App: visualization legend", () => {
+  it("keeps registry ids out of the drawing so long labels cannot clip", () => {
+    setMode("engineer");
+    render(<ProjectsApp projectId="mystify" />);
+    const figure = document.querySelector("figure")!;
+
+    expect(figure.querySelector("svg")!.textContent).not.toContain(
+      "technology:",
+    );
+    expect(figure.querySelector("svg")!.textContent).not.toContain(
+      "deployment",
+    );
+  });
+
+  it("shows the Engineer a visible legend with node identifiers", () => {
+    setMode("engineer");
+    render(<ProjectsApp projectId="mystify" />);
+    const legend = document.querySelector("figure ul")!;
+
+    expect(legend.classList.contains("sr-only")).toBe(false);
+    expect(legend.textContent).toContain("technology:Framer Motion");
+    expect(legend.textContent).toContain("repository");
+  });
+
+  it.each(["recruiter", "explorer"] as const)(
+    "keeps the %s legend screen-reader-only and free of identifiers",
+    (mode) => {
+      setMode(mode);
+      render(<ProjectsApp projectId="mystify" />);
+      const legend = document.querySelector("figure ul")!;
+
+      expect(legend.classList.contains("sr-only")).toBe(true);
+      expect(legend.textContent).not.toContain("technology:");
+    },
+  );
+});
+
+describe("Projects App: layers", () => {
+  it("opens Architecture first and keeps the rest collapsed", () => {
+    render(<ProjectsApp projectId="cybershield" />);
+    const expanded = (id: string) =>
+      layerEl(id)!.querySelector("button")?.getAttribute("aria-expanded");
+
+    expect(expanded("architecture")).toBe("true");
+    expect(expanded("evidence")).toBe("false");
+  });
+
+  it("toggles a layer with the keyboard and keeps aria-controls valid", async () => {
+    const user = userEvent.setup();
+    render(<ProjectsApp projectId="cybershield" />);
+    const button = layerEl("evidence")!.querySelector("button")!;
+    const target = () =>
+      document.getElementById(button.getAttribute("aria-controls")!);
+
+    expect(target()?.hidden).toBe(true);
+
+    button.focus();
+    await user.keyboard("{Enter}");
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(target()?.hidden).toBe(false);
+
+    await user.keyboard(" ");
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(target()).not.toBeNull();
+    expect(target()?.hidden).toBe(true);
+  });
+
+  it("states empty layers plainly, with nothing to expand", () => {
+    render(<ProjectsApp projectId="cybershield" />);
+
+    for (const id of ["decisions", "constraints"]) {
+      const section = layerEl(id)!;
+      expect(section.querySelector("button")).toBeNull();
+      expect(section.textContent).toMatch(
+        /have been recorded for this project yet\./,
+      );
+    }
+  });
+
+  it("reports a missing deployment and missing observations in Evidence", async () => {
+    const user = userEvent.setup();
+    render(<ProjectsApp projectId="aquaveda-v1" />);
+    await user.click(layerEl("evidence")!.querySelector("button")!);
+
+    expect(
+      within(layerEl("evidence")!).getByText("No deployment recorded."),
+    ).toBeTruthy();
+    expect(
+      within(layerEl("evidence")!).getByText("No observations recorded."),
+    ).toBeTruthy();
+  });
+});
+
+describe("Projects App: depth with recorded evidence", () => {
+  const render_ = (mode: ObservatoryMode) =>
+    render(
+      <ProjectView
+        model={buildProjectView(project(), mode, populatedSources())}
+      />,
+    );
+
+  it("Recruiter is bounded: capped lists, no rationale, count-only observations", () => {
+    render_("recruiter");
+
+    expect(document.querySelectorAll("[data-decision]")).toHaveLength(3);
+    expect(layerEl("decisions")!.textContent).toContain("2 more recorded.");
+    expect(layerEl("constraints")!.textContent).toContain("1 more recorded.");
+    expect(screen.queryByText(/Rationale for decision/)).toBeNull();
+    expect(layerEl("evidence")!.textContent).toContain(
+      "3 observations recorded.",
+    );
+    expect(document.querySelectorAll("[data-observation]")).toHaveLength(0);
+  });
+
+  it("Explorer shows rationale and every record, but no identifiers", () => {
+    render_("explorer");
+
+    expect(document.querySelectorAll("[data-decision]")).toHaveLength(5);
+    expect(screen.getByText(/Rationale for decision 1\./)).toBeTruthy();
+    expect(document.querySelectorAll("[data-observation]")).toHaveLength(3);
+    expect(document.body.textContent).not.toContain("atlas:tradeoff");
+    expect(document.body.textContent).not.toContain("audit-engine");
+  });
+
+  it("Engineer sees identifiers and provenance", () => {
+    render_("engineer");
+
+    expect(screen.getByText("atlas:tradeoff-1")).toBeTruthy();
+    expect(screen.getAllByText(/engine audit-engine/).length).toBeGreaterThan(
+      0,
+    );
+    expect(screen.getAllByText(/ci · system audit/).length).toBeGreaterThan(0);
+  });
+
+  it("describes each exchange in plain words", () => {
+    render_("explorer");
+
+    expect(
+      screen.getAllByText("Gained reliability · Gave up performance").length,
+    ).toBe(5);
+  });
+});
+
+describe("Projects App: evolution", () => {
+  it("shows the chain for AquaVeda and navigates by callback", async () => {
+    const user = userEvent.setup();
+    const onSelectProject = vi.fn();
+    render(
+      <ProjectsApp projectId="aquaveda-v1" onSelectProject={onSelectProject} />,
+    );
+    const evolution = layerEl("evolution")!;
+
+    expect(evolution.querySelectorAll("[data-evolution-node]")).toHaveLength(3);
+    expect(
+      evolution
+        .querySelector('[aria-current="step"]')!
+        .getAttribute("data-evolution-node"),
+    ).toBe("aquaveda-v1");
+    expect(
+      within(evolution).queryByRole("button", { name: "View AquaVeda v1" }),
+    ).toBeNull();
+
+    await user.click(evolution.querySelector("button")!); // opens the layer
+    await user.click(
+      within(evolution).getByRole("button", { name: "View AquaVeda v0" }),
+    );
+
+    expect(onSelectProject).toHaveBeenCalledWith("aquaveda-v0");
+  });
+
+  it("moves between versions in place when the shell updates the selection", async () => {
+    const user = userEvent.setup();
+    function Harness() {
+      const [id, setId] = useState("aquaveda-v0");
+      return <ProjectsApp projectId={id} onSelectProject={setId} />;
+    }
+    render(<Harness />);
+    expect(
+      document.querySelector("article")!.getAttribute("data-project"),
+    ).toBe("aquaveda-v0");
+
+    await user.click(layerEl("evolution")!.querySelector("button")!);
+    await user.click(screen.getByRole("button", { name: "View AquaVeda v2" }));
+
+    expect(
+      document.querySelector("article")!.getAttribute("data-project"),
+    ).toBe("aquaveda-v2");
+  });
+
+  it("has no evolution layer for projects that did not evolve", () => {
+    render(<ProjectsApp projectId="cybershield" />);
+
+    expect(layerEl("evolution")).toBeNull();
+  });
+});
+
+describe("Projects App: unavailable states", () => {
+  it("says so when no project is selected", () => {
+    render(<ProjectsApp projectId={null} />);
+
+    expect(screen.getByText("No project selected.")).toBeTruthy();
+  });
+
+  it("says so when the project is not in the registry", () => {
+    render(<ProjectsApp projectId="does-not-exist" />);
+
+    expect(
+      screen.getByText("This project is not in the registry."),
+    ).toBeTruthy();
+  });
+});
+
+describe("Projects App: link safety", () => {
+  it("never renders a non-web URL as a link", async () => {
+    const user = userEvent.setup();
+    const risky = project({
+      deployment: {
+        platform: "VERCEL",
+        environment: "PRODUCTION",
+        url: "javascript:alert(1)",
+      },
+      links: [{ type: "DEMO", url: "javascript:alert(2)", label: "Bad" }],
+    });
+    render(
+      <ProjectView
+        model={buildProjectView(
+          risky,
+          "recruiter",
+          makeSources({ projects: [risky] }),
+        )}
+      />,
+    );
+    await user.click(layerEl("evidence")!.querySelector("button")!);
+
+    expect(document.querySelector('a[href^="javascript:"]')).toBeNull();
+    for (const anchor of document.querySelectorAll("a")) {
+      expect(anchor.getAttribute("rel")).toContain("noopener");
+    }
+  });
+});
