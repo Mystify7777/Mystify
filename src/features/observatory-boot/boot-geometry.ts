@@ -1,3 +1,6 @@
+/** Greetings in view at once; the middle (third) one is the focus. */
+export const GREETING_VISIBLE_COUNT = 5;
+
 export interface GreetingFocus {
   index: number;
   distance: number;
@@ -26,6 +29,59 @@ export function getContinuousOffset(
   if (!Number.isFinite(cycleWidth) || cycleWidth <= 0) return 0;
   const advance = (Math.max(0, deltaMs) / 1000) * speedPxPerSecond;
   return (((offset + advance) % cycleWidth) + cycleWidth) % cycleWidth;
+}
+
+interface GreetingEmphasisAnchor {
+  normalizedDistance: number;
+  scale: number;
+  opacity: number;
+}
+
+/**
+ * Emphasis curve, keyed by distance from the focus centre in units of the
+ * greeting's own half-width. Values are linearly interpolated between anchors so
+ * scale and opacity change continuously as the track moves; the first anchor is
+ * a plateau (the focused greeting) and the last is the resting floor.
+ */
+const GREETING_EMPHASIS_CURVE: readonly GreetingEmphasisAnchor[] = [
+  { normalizedDistance: 1, scale: 1.12, opacity: 1 },
+  { normalizedDistance: 2, scale: 0.94, opacity: 0.72 },
+  { normalizedDistance: 4, scale: 0.82, opacity: 0.48 },
+  { normalizedDistance: 6, scale: 0.72, opacity: 0.3 },
+];
+
+export function sampleGreetingEmphasis(normalizedDistance: number): {
+  scale: number;
+  opacity: number;
+} {
+  const curve = GREETING_EMPHASIS_CURVE;
+  const first = curve[0];
+  const last = curve[curve.length - 1];
+  // Unknown or infinite geometry (NaN, +/-Infinity) must never earn emphasis
+  // or leak NaN into inline styles: treat it as maximally distant.
+  if (!Number.isFinite(normalizedDistance)) {
+    return { scale: last.scale, opacity: last.opacity };
+  }
+  if (!(normalizedDistance > first.normalizedDistance)) {
+    return { scale: first.scale, opacity: first.opacity };
+  }
+  if (normalizedDistance >= last.normalizedDistance) {
+    return { scale: last.scale, opacity: last.opacity };
+  }
+
+  for (let index = 1; index < curve.length; index += 1) {
+    const upper = curve[index];
+    if (normalizedDistance > upper.normalizedDistance) continue;
+    const lower = curve[index - 1];
+    const t =
+      (normalizedDistance - lower.normalizedDistance) /
+      (upper.normalizedDistance - lower.normalizedDistance);
+    return {
+      scale: lower.scale + (upper.scale - lower.scale) * t,
+      opacity: lower.opacity + (upper.opacity - lower.opacity) * t,
+    };
+  }
+  return { scale: last.scale, opacity: last.opacity };
 }
 
 export function getGreetingFocus(
@@ -66,25 +122,15 @@ export function getGreetingFocus(
     const normalizedDistance = distance / Math.max(width / 2, 1);
     const focused = normalizedDistance <= 1;
 
+    const emphasis = sampleGreetingEmphasis(normalizedDistance);
+
     result.push({
       index: repeatedIndex,
       distance,
       normalizedDistance,
       focused,
-      scale: focused
-        ? 1.12
-        : normalizedDistance < 2
-          ? 0.94
-          : normalizedDistance < 4
-            ? 0.82
-            : 0.72,
-      opacity: focused
-        ? 1
-        : normalizedDistance < 2
-          ? 0.72
-          : normalizedDistance < 4
-            ? 0.48
-            : 0.3,
+      scale: emphasis.scale,
+      opacity: emphasis.opacity,
     });
   }
 

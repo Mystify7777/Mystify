@@ -2,7 +2,10 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { getGreetingFocus } from "@/features/observatory-boot/boot-geometry";
+import {
+  GREETING_VISIBLE_COUNT,
+  getGreetingFocus,
+} from "@/features/observatory-boot/boot-geometry";
 import {
   getNextObservatoryBootStage,
   getObservatoryBootDuration,
@@ -24,6 +27,18 @@ const GREETINGS = [
   "SALVE",
 ] as const;
 const GREETING_SPEED_PX_PER_SECOND = 44;
+
+/**
+ * Five greetings are always in view, the third being the focus. Every greeting
+ * occupies an equal slot of 1/GREETING_VISIBLE_COUNT of the clip's inline size
+ * (a container query unit, so it tracks the clip at any viewport), and the font
+ * size scales with the slot so the widest greeting still fits inside it.
+ */
+const GREETING_SLOT_STYLE = {
+  width: `${100 / GREETING_VISIBLE_COUNT}cqw`,
+} as const;
+const GREETING_SLOT_CLASS =
+  "inline-flex shrink-0 items-center justify-center whitespace-nowrap font-mono tracking-[0.08em] [font-size:clamp(9px,3.2cqw,18px)] sm:tracking-[0.12em]";
 
 interface ObservatoryBootSequenceProps {
   onComplete: () => void;
@@ -272,7 +287,7 @@ function IdentityAnimation({
 }
 
 function GreetingMarquee({ reducedMotion }: { reducedMotion: boolean }) {
-  const viewportRef = useRef<HTMLDivElement>(null);
+  const clipRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const rulerRef = useRef<HTMLDivElement>(null);
   const greetingRefs = useRef<Array<HTMLSpanElement | null>>([]);
@@ -281,15 +296,60 @@ function GreetingMarquee({ reducedMotion }: { reducedMotion: boolean }) {
   const offsetRef = useRef(0);
   const hasInitialOffsetRef = useRef(false);
   const cycleWidthRef = useRef(0);
-  const viewportWidthRef = useRef(0);
+  const clipWidthRef = useRef(0);
   const widthsRef = useRef<number[]>([]);
   const activeIndexRef = useRef(0);
+  const reducedMotionRef = useRef(reducedMotion);
   const [activeIndex, setActiveIndex] = useState(0);
 
+  const applyFrame = useCallback((offset: number) => {
+    const track = trackRef.current;
+    const cycleWidth = cycleWidthRef.current;
+    if (!track || cycleWidth <= 0) return;
+
+    const widths = widthsRef.current;
+    track.style.transform = `translate3d(-${offset}px, 0, 0)`;
+
+    const focusItems = getGreetingFocus(
+      offset,
+      clipWidthRef.current,
+      widths,
+      Math.ceil(greetingRefs.current.length / Math.max(widths.length, 1)),
+    );
+    let nextActiveIndex = 0;
+    let nearestDistance = Number.POSITIVE_INFINITY;
+
+    for (const focusItem of focusItems) {
+      const element = greetingRefs.current[focusItem.index];
+      if (!element) continue;
+
+      const sourceIndex = focusItem.index % GREETINGS.length;
+      element.style.opacity = String(focusItem.opacity);
+      element.style.transform = `scale(${focusItem.scale})`;
+      element.style.fontWeight = focusItem.focused ? "600" : "400";
+      element.style.color = focusItem.focused
+        ? "var(--observatory-amber)"
+        : "var(--observatory-muted)";
+      element.style.textShadow = focusItem.focused
+        ? "0 0 16px rgba(201,146,74,.22)"
+        : "none";
+
+      if (focusItem.distance < nearestDistance) {
+        nearestDistance = focusItem.distance;
+        nextActiveIndex = sourceIndex;
+      }
+    }
+
+    if (activeIndexRef.current !== nextActiveIndex) {
+      activeIndexRef.current = nextActiveIndex;
+      setActiveIndex(nextActiveIndex);
+    }
+  }, []);
+
   const measure = useCallback(() => {
-    const viewport = viewportRef.current;
+    const clip = clipRef.current;
     const ruler = rulerRef.current;
-    if (!viewport || !ruler) return;
+    if (!clip || !ruler) return;
 
     const nextWidths = Array.from(
       ruler.children,
@@ -308,21 +368,24 @@ function GreetingMarquee({ reducedMotion }: { reducedMotion: boolean }) {
 
     widthsRef.current = nextWidths;
     cycleWidthRef.current = nextCycleWidth;
-    viewportWidthRef.current = viewport.getBoundingClientRect().width;
+    // The track is positioned from the clip's left edge, so the focus point must
+    // be measured against the clip, not the padded wrapper around it.
+    clipWidthRef.current = clip.getBoundingClientRect().width;
 
     if (
       !hasInitialOffsetRef.current &&
       nextCycleWidth > 0 &&
       nextWidths[0] > 0
     ) {
-      const centeredHelloOffset =
-        nextWidths[0] / 2 - viewportWidthRef.current / 2;
+      const centeredHelloOffset = nextWidths[0] / 2 - clipWidthRef.current / 2;
       offsetRef.current =
         ((centeredHelloOffset % nextCycleWidth) + nextCycleWidth) %
         nextCycleWidth;
       hasInitialOffsetRef.current = true;
     }
-  }, []);
+
+    if (reducedMotionRef.current) applyFrame(offsetRef.current);
+  }, [applyFrame]);
 
   useEffect(() => {
     measure();
@@ -330,7 +393,7 @@ function GreetingMarquee({ reducedMotion }: { reducedMotion: boolean }) {
       typeof ResizeObserver === "undefined"
         ? null
         : new ResizeObserver(measure);
-    if (viewportRef.current) observer?.observe(viewportRef.current);
+    if (clipRef.current) observer?.observe(clipRef.current);
     if (rulerRef.current) observer?.observe(rulerRef.current);
     window.addEventListener("resize", measure);
     document.fonts?.ready.then(measure).catch(() => undefined);
@@ -342,35 +405,16 @@ function GreetingMarquee({ reducedMotion }: { reducedMotion: boolean }) {
   }, [measure]);
 
   useEffect(() => {
-    if (!reducedMotion) return;
-    const viewport = viewportRef.current;
-    const track = trackRef.current;
-    const firstGreeting = greetingRefs.current[0];
-    if (!viewport || !track || !firstGreeting) return;
-    const viewportWidth = viewport.getBoundingClientRect().width;
-    const greetingWidth = firstGreeting.getBoundingClientRect().width;
-    track.style.transform =
-      "translate3d(" +
-      Math.max(0, (viewportWidth - greetingWidth) / 2) +
-      "px, 0, 0)";
-    greetingRefs.current.forEach((element, index) => {
-      if (!element) return;
-      const focused = index === 0;
-      element.style.opacity = focused ? "1" : "0.25";
-      element.style.transform = "scale(" + (focused ? 1 : 0.72) + ")";
-      element.style.fontWeight = focused ? "600" : "400";
-      element.style.color = focused
-        ? "var(--observatory-amber)"
-        : "var(--observatory-muted)";
-      element.style.textShadow = focused
-        ? "0 0 16px rgba(201,146,74,.22)"
-        : "none";
-    });
-  }, [reducedMotion]);
+    reducedMotionRef.current = reducedMotion;
+    // Reduced motion shows the same five-greeting composition, held still.
+    if (reducedMotion) applyFrame(offsetRef.current);
+  }, [applyFrame, reducedMotion]);
 
   useEffect(() => {
     if (reducedMotion || cycleWidthRef.current <= 0) return;
     let cancelled = false;
+
+    applyFrame(offsetRef.current);
 
     const tick = (timestamp: number) => {
       if (cancelled) return;
@@ -379,50 +423,12 @@ function GreetingMarquee({ reducedMotion }: { reducedMotion: boolean }) {
       previousFrameTimeRef.current = timestamp;
       if (previous !== null) {
         const cycleWidth = cycleWidthRef.current;
-        const widths = widthsRef.current;
-        const viewportWidth = viewportWidthRef.current;
-
-        if (cycleWidth > 0 && trackRef.current) {
+        if (cycleWidth > 0) {
           offsetRef.current =
             (offsetRef.current +
               ((timestamp - previous) / 1000) * GREETING_SPEED_PX_PER_SECOND) %
             cycleWidth;
-          trackRef.current.style.transform = `translate3d(-${offsetRef.current}px, 0, 0)`;
-
-          const focusItems = getGreetingFocus(
-            offsetRef.current,
-            viewportWidth,
-            widths,
-            Math.ceil(greetingRefs.current.length / Math.max(widths.length, 1)),
-          );
-          let nextActiveIndex = 0;
-          let nearestDistance = Number.POSITIVE_INFINITY;
-
-          for (const focusItem of focusItems) {
-            const element = greetingRefs.current[focusItem.index];
-            if (!element) continue;
-
-            const sourceIndex = focusItem.index % GREETINGS.length;
-            element.style.opacity = String(focusItem.opacity);
-            element.style.transform = `scale(${focusItem.scale})`;
-            element.style.fontWeight = focusItem.focused ? "600" : "400";
-            element.style.color = focusItem.focused
-              ? "var(--observatory-amber)"
-              : "var(--observatory-muted)";
-            element.style.textShadow = focusItem.focused
-              ? "0 0 16px rgba(201,146,74,.22)"
-              : "none";
-
-            if (focusItem.distance < nearestDistance) {
-              nearestDistance = focusItem.distance;
-              nextActiveIndex = sourceIndex;
-            }
-          }
-
-          if (activeIndexRef.current !== nextActiveIndex) {
-            activeIndexRef.current = nextActiveIndex;
-            setActiveIndex(nextActiveIndex);
-          }
+          applyFrame(offsetRef.current);
         }
       }
 
@@ -437,16 +443,16 @@ function GreetingMarquee({ reducedMotion }: { reducedMotion: boolean }) {
       frameRef.current = null;
       previousFrameTimeRef.current = null;
     };
-  }, [reducedMotion]);
+  }, [applyFrame, reducedMotion]);
 
   const greetingTrack = [...GREETINGS, ...GREETINGS, ...GREETINGS];
 
   return (
-    <div
-      ref={viewportRef}
-      className="absolute inset-x-0 bottom-8 mx-auto w-full max-w-5xl px-4 sm:bottom-12 sm:px-8"
-    >
-      <div className="relative overflow-hidden py-3">
+    <div className="absolute inset-x-0 bottom-8 mx-auto w-full max-w-5xl px-4 sm:bottom-12 sm:px-8">
+      <div
+        ref={clipRef}
+        className="relative overflow-hidden py-3 [container-type:inline-size]"
+      >
         <div
           className="pointer-events-none absolute inset-y-0 left-1/2 z-10 w-[min(36%,17rem)] -translate-x-1/2"
           aria-hidden="true"
@@ -473,8 +479,9 @@ function GreetingMarquee({ reducedMotion }: { reducedMotion: boolean }) {
               ref={(element) => {
                 greetingRefs.current[index] = element;
               }}
-              className="inline-flex shrink-0 items-center justify-center px-5 font-mono text-base tracking-[0.08em] sm:px-7 sm:text-lg sm:tracking-[0.12em]"
+              className={GREETING_SLOT_CLASS}
               style={{
+                ...GREETING_SLOT_STYLE,
                 opacity: 0.3,
                 transform: "scale(0.72)",
                 color: "var(--observatory-muted)",
@@ -494,7 +501,8 @@ function GreetingMarquee({ reducedMotion }: { reducedMotion: boolean }) {
           {GREETINGS.map((greeting) => (
             <span
               key={greeting}
-              className="inline-flex shrink-0 items-center justify-center px-5 font-mono text-sm tracking-[0.1em] sm:px-7 sm:text-base sm:tracking-[0.14em]"
+              className={GREETING_SLOT_CLASS}
+              style={GREETING_SLOT_STYLE}
             >
               {greeting}
             </span>
