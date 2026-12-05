@@ -52,6 +52,12 @@ export function getProjects(): readonly ProjectRecord[] {
   return registryData.projects;
 }
 
+export function getFlagshipProjects(): readonly ProjectRecord[] {
+  return registryData.projects.filter(
+    (project) => project.maturity?.flagship === true,
+  );
+}
+
 export function getProjectsByStatus(
   status: ProjectRecord["status"],
 ): readonly ProjectRecord[] {

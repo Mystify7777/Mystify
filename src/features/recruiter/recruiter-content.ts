@@ -45,8 +45,13 @@ export const CATEGORY_INTEGRITY = {
 export const RECRUITER_CONTACT = {
   headline: "Interested in working together?",
   responseTime: "Typically within 48 hours",
-  primary: "Inline contact form",
-  secondary: "LinkedIn · GitHub",
+  links: [
+    {
+      label: "LinkedIn",
+      href: "https://www.linkedin.com/in/aryan-kumar-mystify7777",
+    },
+    { label: "GitHub", href: "https://github.com/Mystify7777" },
+  ],
 } as const;
 
 export function getRecruiterQuickSignals(counts: RegistryCounts) {

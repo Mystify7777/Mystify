@@ -18,6 +18,7 @@ const projects: RegistryData["projects"] = [
     repository: { host: "GITHUB", owner: "Mystify7777", repo: "CyberShield" },
     thesis: "Trust decisions should be explainable.",
     engineeringIdentity: "Evidence Aggregation",
+    maturity: { flagship: true, recruiter: true },
     technologies: ["React", "Node.js", "Express", "MongoDB"],
   },
   {
@@ -36,6 +37,7 @@ const projects: RegistryData["projects"] = [
     repository: { host: "GITHUB", owner: "Mystify7777", repo: "HaloTaskPro" },
     thesis: "Productivity software should survive interruption.",
     engineeringIdentity: "Resilient Execution",
+    maturity: { flagship: true, recruiter: true },
     technologies: [
       "React",
       "TypeScript",
@@ -135,6 +137,7 @@ const projects: RegistryData["projects"] = [
     repository: { host: "GITHUB", owner: "Mystify7777", repo: "Mystify" },
     thesis: "Truth exists before presentation.",
     engineeringIdentity: "Ontological Design",
+    maturity: { flagship: true, recruiter: true },
     technologies: [
       "Next.js",
       "TypeScript",

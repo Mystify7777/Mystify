@@ -10,7 +10,8 @@ import { StatusBar } from "@/components/shell/status-bar";
 import { WindowManager } from "@/components/shell/window-manager";
 import { useShellCommand } from "@/components/shell/use-shell-command";
 import { RecruiterBootSequence } from "@/features/recruiter/boot-sequence";
-import { RecruiterEvidenceCard } from "@/features/recruiter/evidence-card";
+import { RecruiterWorkspace } from "@/features/recruiter/recruiter-workspace";
+import { getProject } from "@/data/registry/store";
 import { ObservatoryBootSequence } from "@/features/observatory-boot/boot-sequence";
 import { Surface } from "@/components/ui/surface";
 import { useObservatoryStore } from "@/state/use-observatory-store";
@@ -21,6 +22,14 @@ const PLACEHOLDER_WINDOW = {
   appId: "foundation",
 };
 
+// The shared Projects App is implemented in #7/#8. Until then this window is
+// an honest placeholder that proves the "View Project" boundary.
+const PROJECTS_WINDOW = {
+  id: "projects",
+  title: "Projects",
+  appId: "projects",
+};
+
 export function ObservatoryShell() {
   const mode = useObservatoryStore((state) => state.mode);
   const hydrateMode = useObservatoryStore((state) => state.hydrateMode);
@@ -29,6 +38,9 @@ export function ObservatoryShell() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [observatoryBootComplete, setObservatoryBootComplete] = useState(false);
   const [recruiterBootComplete, setRecruiterBootComplete] = useState(false);
+  const [requestedProjectId, setRequestedProjectId] = useState<string | null>(
+    null,
+  );
 
   useEffect(() => {
     hydrateMode();
@@ -47,6 +59,14 @@ export function ObservatoryShell() {
   const completeRecruiterBoot = useCallback(() => {
     setRecruiterBootComplete(true);
   }, []);
+
+  const openProjects = useCallback(
+    (projectId: string) => {
+      setRequestedProjectId(projectId);
+      openWindow(PROJECTS_WINDOW);
+    },
+    [openWindow],
+  );
 
   const command = useMemo(
     () => ({
@@ -98,7 +118,7 @@ export function ObservatoryShell() {
                 ) : mode === "recruiter" && !recruiterBootComplete ? (
                   <RecruiterBootSequence onComplete={completeRecruiterBoot} />
                 ) : mode === "recruiter" ? (
-                  <RecruiterEvidenceCard />
+                  <RecruiterWorkspace onViewProject={openProjects} />
                 ) : (
                   <Surface className="mx-auto max-w-2xl text-center">
                     <p className="font-mono text-xs uppercase tracking-[0.28em] text-observatory-muted">
@@ -125,6 +145,22 @@ export function ObservatoryShell() {
             </div>
           </>
         )}
+
+        {observatoryBootComplete ? (
+          <WindowManager windowId={PROJECTS_WINDOW.id}>
+            <div className="space-y-3">
+              <p className="text-sm text-observatory-ink">
+                {requestedProjectId
+                  ? (getProject(requestedProjectId)?.name ?? requestedProjectId)
+                  : "Projects"}
+              </p>
+              <p className="text-xs leading-5 text-observatory-muted">
+                The shared Projects App is not implemented yet. This window
+                marks where the Project View Engine will open.
+              </p>
+            </div>
+          </WindowManager>
+        ) : null}
 
         {observatoryBootComplete ? (
           <WindowManager windowId={PLACEHOLDER_WINDOW.id}>

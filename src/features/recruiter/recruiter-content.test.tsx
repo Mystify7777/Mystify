@@ -159,14 +159,12 @@ describe("recruiter content contracts", () => {
     ]);
   });
 
-  it("renders the resume as a direct PDF download and contact collapsed by default", () => {
+  it("renders the resume as a direct PDF download in the evidence card", () => {
     const markup = renderToStaticMarkup(<RecruiterEvidenceCard />);
 
     expect(markup).toContain(`href="${RECRUITER_RESUME_PATH}"`);
     expect(markup).toContain("download");
     expect(markup).toContain("Download Resume");
-    expect(markup).toContain("Start Conversation");
-    expect(markup).toContain('aria-expanded="false"');
-    expect(markup).not.toContain("Interested in working together?");
+    expect(markup).not.toContain("Start Conversation");
   });
 });
