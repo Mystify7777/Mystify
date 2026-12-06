@@ -101,11 +101,67 @@ describe("applyLens", () => {
     );
   });
 
-  it("summary nodes are a prefix of the full set", () => {
+  it("summary nodes are a subset of the full set, in the same order", () => {
     const summary = applyLens(graph, "summary").nodes.map((n) => n.id);
     const full = applyLens(graph, "structure").nodes.map((n) => n.id);
 
-    expect(full.slice(0, summary.length)).toEqual(summary);
+    expect(summary.every((id) => full.includes(id))).toBe(true);
+    expect(summary).toEqual(full.filter((id) => summary.includes(id)));
+  });
+
+  describe("when a long stack competes with the version chain", () => {
+    const middle = project({
+      id: "mid",
+      name: "Mid",
+      version: 1,
+      predecessor: "old",
+      successor: "new",
+      deployment: { platform: "VERCEL", environment: "PRODUCTION" },
+      repository: { host: "GITHUB", owner: "o", repo: "r" },
+      technologies: ["A", "B", "C", "D", "E", "F", "G", "H"],
+    });
+    const sources = makeSources({
+      projects: [
+        middle,
+        project({ id: "old", name: "Mid", version: 0 }),
+        project({ id: "new", name: "Mid", version: 2 }),
+      ],
+    });
+    const crowded = buildVisualizationGraph(middle, sources);
+
+    it("keeps deployment, source and both version links", () => {
+      const kinds = applyLens(crowded, "summary").nodes.map((n) => n.kind);
+
+      expect(kinds).toEqual(
+        expect.arrayContaining([
+          "deployment",
+          "repository",
+          "predecessor",
+          "successor",
+        ]),
+      );
+    });
+
+    it("spends the remaining room on technologies and says what it left out", () => {
+      const view = applyLens(crowded, "summary");
+
+      expect(view.nodes).toHaveLength(6);
+      expect(view.nodes.filter((n) => n.kind === "technology")).toHaveLength(2);
+      expect(view.hiddenCount).toBe(6);
+    });
+
+    it("keeps the technologies it shows in registry order", () => {
+      const shown = applyLens(crowded, "summary")
+        .nodes.filter((n) => n.kind === "technology")
+        .map((n) => n.label);
+
+      expect(shown).toEqual(["A", "B"]);
+    });
+
+    it("shows every node in the other lenses", () => {
+      expect(applyLens(crowded, "constellation").nodes).toHaveLength(12);
+      expect(applyLens(crowded, "structure").nodes).toHaveLength(12);
+    });
   });
 
   it("exposes registry identifiers only in the structure lens", () => {

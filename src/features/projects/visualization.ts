@@ -44,6 +44,37 @@ export interface ProjectVisualization {
 
 const SUMMARY_NODE_LIMIT = 6;
 
+/**
+ * When the summary lens must drop nodes, it keeps the highest-signal ones:
+ * where it runs, where it lives, and how it evolved. Technologies fill
+ * whatever room is left, so a long stack can never hide a version link.
+ */
+const SUMMARY_PRIORITY: readonly VisualizationNodeKind[] = [
+  "deployment",
+  "repository",
+  "predecessor",
+  "successor",
+  "technology",
+];
+
+function selectSummaryNodes(
+  nodes: readonly VisualizationNode[],
+): readonly VisualizationNode[] {
+  if (nodes.length <= SUMMARY_NODE_LIMIT) return nodes;
+
+  const rank = (node: VisualizationNode) => SUMMARY_PRIORITY.indexOf(node.kind);
+  // Array.sort is stable, so equal-priority nodes keep their registry order.
+  const kept = new Set(
+    [...nodes]
+      .sort((a, b) => rank(a) - rank(b))
+      .slice(0, SUMMARY_NODE_LIMIT)
+      .map((node) => node.id),
+  );
+
+  // Draw in the graph's own order so lenses stay visually consistent.
+  return nodes.filter((node) => kept.has(node.id));
+}
+
 const versionOrName = (record: ProjectRecord) =>
   record.version === undefined ? record.name : `v${record.version}`;
 
@@ -135,15 +166,16 @@ const CAPTIONS: Record<VisualizationLens, string> = {
 
 /**
  * Renders the shared graph through one lens. The summary lens is bounded and
- * keeps only the highest-signal nodes; the others show everything. Only the
+ * keeps the highest-signal nodes (see SUMMARY_PRIORITY); the others show
+ * everything. Only the
  * Structure lens exposes registry identifiers. The graph is never modified.
  */
 export function applyLens(
   graph: VisualizationGraph,
   lens: VisualizationLens,
 ): ProjectVisualization {
-  const limit = lens === "summary" ? SUMMARY_NODE_LIMIT : graph.nodes.length;
-  const visible = graph.nodes.slice(0, limit);
+  const visible =
+    lens === "summary" ? selectSummaryNodes(graph.nodes) : graph.nodes;
 
   return {
     lens,
