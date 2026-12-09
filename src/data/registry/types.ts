@@ -1,17 +1,10 @@
 export type RegistryId = string;
 
 export type ProjectType =
-  | "APPLICATION"
-  | "SYSTEM"
-  | "LIBRARY"
-  | "EXPERIMENTAL_PLATFORM";
+  "APPLICATION" | "SYSTEM" | "LIBRARY" | "EXPERIMENTAL_PLATFORM";
 
 export type ProjectStatus =
-  | "PLANNED"
-  | "ACTIVE"
-  | "DORMANT"
-  | "COMPLETED"
-  | "ARCHIVED";
+  "PLANNED" | "ACTIVE" | "DORMANT" | "COMPLETED" | "ARCHIVED";
 
 export type ProjectCategory =
   | "FLAGSHIP"
@@ -23,25 +16,14 @@ export type ProjectCategory =
   | "LEGACY";
 
 export type DeploymentPlatform =
-  | "RENDER"
-  | "VERCEL"
-  | "NETLIFY"
-  | "SELF_HOSTED"
-  | "NONE";
+  "RENDER" | "VERCEL" | "NETLIFY" | "SELF_HOSTED" | "NONE";
 
-export type DeploymentEnvironment =
-  | "PRODUCTION"
-  | "STAGING"
-  | "DEVELOPMENT";
+export type DeploymentEnvironment = "PRODUCTION" | "STAGING" | "DEVELOPMENT";
 
 export type RepositoryHost = "GITHUB" | "GITLAB" | "PRIVATE" | "NONE";
 
 export type ProjectLinkType =
-  | "DEMO"
-  | "DOCUMENTATION"
-  | "CASE_STUDY"
-  | "WRITEUP"
-  | "OTHER";
+  "DEMO" | "DOCUMENTATION" | "CASE_STUDY" | "WRITEUP" | "OTHER";
 
 export interface ProjectDeployment {
   platform: DeploymentPlatform;
@@ -117,12 +99,7 @@ export interface ProjectRecord {
 }
 
 export type ConstraintType =
-  | "PLATFORM"
-  | "TIME"
-  | "KNOWLEDGE"
-  | "LEGAL"
-  | "RESOURCE"
-  | "TECHNICAL";
+  "PLATFORM" | "TIME" | "KNOWLEDGE" | "LEGAL" | "RESOURCE" | "TECHNICAL";
 
 export type ConstraintSeverity = "LOW" | "MODERATE" | "HIGH" | "CRITICAL";
 export type ConstraintNature = "PERMANENT" | "TEMPORARY";
@@ -159,10 +136,7 @@ export type TradeoffValueType =
   | "RELIABILITY";
 
 export type TradeoffStatus =
-  | "ACCEPTED"
-  | "REVISITING"
-  | "SUPERSEDED"
-  | "VALIDATED";
+  "ACCEPTED" | "REVISITING" | "SUPERSEDED" | "VALIDATED";
 
 export interface TradeoffExchange {
   gained: TradeoffValueType;
@@ -188,10 +162,7 @@ export interface TradeoffRecord {
 export type PatternSource = "DERIVED" | "MANUAL";
 export type PatternOrigin = "EMERGENT" | "INTENTIONAL";
 export type PatternStrength =
-  | "EMERGING"
-  | "DEVELOPING"
-  | "STRONG"
-  | "DEFINITIVE";
+  "EMERGING" | "DEVELOPING" | "STRONG" | "DEFINITIVE";
 export type PatternStatus = "CANDIDATE" | "CONFIRMED" | "FEATURED";
 
 export interface PatternDerivation {
@@ -223,11 +194,7 @@ export interface NodeReference {
 export type ObservationType = string;
 export type ObservationObserverType = "INSPECTOR" | "ENTITY" | "ENGINE";
 export type ObservationCollectionMethod =
-  | "MANUAL"
-  | "TRIGGERED"
-  | "AMBIENT"
-  | "SYSTEM_AUDIT"
-  | "DERIVED";
+  "MANUAL" | "TRIGGERED" | "AMBIENT" | "SYSTEM_AUDIT" | "DERIVED";
 
 export interface ObservationObserver {
   type: ObservationObserverType;
@@ -264,10 +231,7 @@ export interface ObservationRecord {
 }
 
 export type DiscoveryStatus =
-  | "evolving"
-  | "mature"
-  | "challenged"
-  | "retracted";
+  "evolving" | "mature" | "challenged" | "retracted";
 
 export interface DiscoveryRecord {
   id: RegistryId;

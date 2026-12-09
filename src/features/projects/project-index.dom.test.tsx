@@ -49,10 +49,14 @@ describe("project index", () => {
         "devlens",
         "halotask",
         "mystify",
+        "shopstock",
         "stocksphere",
+        "sweety",
+        "good-finds",
+        "word-wizards",
       ].sort(),
     );
-    expect(screen.getByText("8 projects")).toBeTruthy();
+    expect(screen.getByText("12 projects")).toBeTruthy();
   });
 
   it("groups projects under the four locked tier headings", () => {
@@ -62,7 +66,7 @@ describe("project index", () => {
       screen
         .getAllByRole("heading", { level: 3 })
         .map((heading) => heading.textContent),
-    ).toEqual(["Flagship3", "Featured1", "Evolution3", "Active development1"]);
+    ).toEqual(["Flagship3", "Featured1", "Evolution3", "Active development5"]);
   });
 
   it("keeps exactly three projects under Flagship and StockSphere under Featured", () => {

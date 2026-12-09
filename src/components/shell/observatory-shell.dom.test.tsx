@@ -161,7 +161,11 @@ describe("direct project navigation", () => {
         "projects.open.devlens",
         "projects.open.halotask",
         "projects.open.mystify",
+        "projects.open.shopstock",
         "projects.open.stocksphere",
+        "projects.open.sweety",
+        "projects.open.good-finds",
+        "projects.open.word-wizards",
       ].sort(),
     );
     expect(new Set(ids).size).toBe(ids.length);
@@ -187,7 +191,7 @@ describe("direct project navigation", () => {
 
     const win = projectsWindow()!;
     expect(win.querySelector('[data-view="index"]')).not.toBeNull();
-    expect(win.querySelectorAll("[data-project-entry]")).toHaveLength(8);
+    expect(win.querySelectorAll("[data-project-entry]")).toHaveLength(12);
   });
 
   it("opens any project directly by id, including every AquaVeda version", async () => {

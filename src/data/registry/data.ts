@@ -178,6 +178,7 @@ const projects: RegistryData["projects"] = [
     thesis:
       "Inventory software should preserve what happened, not merely overwrite what exists.",
     engineeringIdentity: "Event-Sourced Inventory",
+    maturity: { inDevelopment: true },
     technologies: [
       "React",
       "Vite",
@@ -203,6 +204,7 @@ const projects: RegistryData["projects"] = [
     thesis:
       "Health data access should follow explicit relationships and accountable authority.",
     engineeringIdentity: "Consent-Based Care",
+    maturity: { inDevelopment: true },
     technologies: [
       "React",
       "TypeScript",
@@ -227,6 +229,7 @@ const projects: RegistryData["projects"] = [
     thesis:
       "Product recommendations are only useful when their provenance and context remain visible.",
     engineeringIdentity: "Trustworthy Product Discovery",
+    maturity: { inDevelopment: true },
   },
   {
     id: "word-wizards",
@@ -242,6 +245,7 @@ const projects: RegistryData["projects"] = [
     thesis:
       "Learning experiences should make progression understandable and actionable.",
     engineeringIdentity: "Structured Learning Experiences",
+    maturity: { inDevelopment: true },
     technologies: [
       "Next.js",
       "TypeScript",

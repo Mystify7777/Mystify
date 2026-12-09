@@ -59,7 +59,13 @@ describe("taxonomy grouping", () => {
       "aquaveda-v1",
       "aquaveda-v2",
     ]);
-    expect(idsIn("development")).toEqual(["devlens"]);
+    expect(idsIn("development")).toEqual([
+      "devlens",
+      "shopstock",
+      "sweety",
+      "good-finds",
+      "word-wizards",
+    ]);
   });
 
   it("follows the locked flagship sequence regardless of registry order", () => {
@@ -73,7 +79,7 @@ describe("taxonomy grouping", () => {
   });
 
   it("reports each section's size", () => {
-    expect(sections.map((section) => section.count)).toEqual([3, 1, 3, 1]);
+    expect(sections.map((section) => section.count)).toEqual([3, 1, 3, 5]);
   });
 
   it("omits tiers that have no projects", () => {

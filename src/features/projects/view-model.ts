@@ -242,8 +242,12 @@ function buildDecisions(
       identifier: depth.anatomy ? tradeoff.id : null,
       name: tradeoff.name,
       summary: tradeoff.summary,
-      gained: VALUE_LABELS[tradeoff.exchange.gained],
-      sacrificed: VALUE_LABELS[tradeoff.exchange.sacrificed],
+      gained: tradeoff.exchange
+        ? VALUE_LABELS[tradeoff.exchange.gained]
+        : "Not recorded",
+      sacrificed: tradeoff.exchange
+        ? VALUE_LABELS[tradeoff.exchange.sacrificed]
+        : "Not recorded",
       statusLabel:
         status && tradeoff.status
           ? TRADEOFF_STATUS_LABELS[tradeoff.status]
