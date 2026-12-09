@@ -1,10 +1,18 @@
 export type RegistryId = string;
 
 export type ProjectType =
-  "APPLICATION" | "SYSTEM" | "LIBRARY" | "EXPERIMENTAL_PLATFORM";
+  | "APPLICATION"
+  | "SYSTEM"
+  | "LIBRARY"
+  | "EXPERIMENTAL_PLATFORM";
 
 export type ProjectStatus =
-  "PLANNED" | "ACTIVE" | "DORMANT" | "COMPLETED" | "ARCHIVED";
+  | "PLANNED"
+  | "ACTIVE"
+  | "DORMANT"
+  | "COMPLETED"
+  | "ARCHIVED";
+
 export type ProjectCategory =
   | "FLAGSHIP"
   | "APPLICATION"
@@ -15,14 +23,25 @@ export type ProjectCategory =
   | "LEGACY";
 
 export type DeploymentPlatform =
-  "RENDER" | "VERCEL" | "NETLIFY" | "SELF_HOSTED" | "NONE";
+  | "RENDER"
+  | "VERCEL"
+  | "NETLIFY"
+  | "SELF_HOSTED"
+  | "NONE";
 
-export type DeploymentEnvironment = "PRODUCTION" | "STAGING" | "DEVELOPMENT";
+export type DeploymentEnvironment =
+  | "PRODUCTION"
+  | "STAGING"
+  | "DEVELOPMENT";
 
 export type RepositoryHost = "GITHUB" | "GITLAB" | "PRIVATE" | "NONE";
 
 export type ProjectLinkType =
-  "DEMO" | "DOCUMENTATION" | "CASE_STUDY" | "WRITEUP" | "OTHER";
+  | "DEMO"
+  | "DOCUMENTATION"
+  | "CASE_STUDY"
+  | "WRITEUP"
+  | "OTHER";
 
 export interface ProjectDeployment {
   platform: DeploymentPlatform;
@@ -65,40 +84,62 @@ export interface ProjectMaturity {
 export interface ProjectRecord {
   id: RegistryId;
   name: string;
+  category?: ProjectCategory;
+  status: ProjectStatus;
+  thesis?: string;
+  signal?: string;
   summary: string;
+  capability?: string;
+  engineeringIdentity?: string;
+  maturity?: ProjectMaturity;
+  deployment?: ProjectDeployment;
+  technologies?: string[];
+  links?: ProjectLink[];
+  version?: number;
+  predecessor?: RegistryId | null;
+  successor?: RegistryId | null;
+
+  // Existing presentation and implementation metadata retained during migration.
   type: ProjectType;
   uiSurface?: string;
   consumers?: string[];
   apiSurface?: string;
   packageManager?: string;
   investigationScope?: string;
-  status: ProjectStatus;
   lastActivityAt?: string;
   dormantSince?: string;
   revivalCondition?: string;
   completedAt?: string;
   archivedAt?: string;
   archiveReason?: string;
-  deployment?: ProjectDeployment;
   repository?: ProjectRepository;
-  links?: ProjectLink[];
   entryQuestion?: string;
-  thesis?: string;
-  signal?: string;
-  capability?: string;
-  engineeringIdentity?: string;
-  maturity?: ProjectMaturity;
-  technologies?: string[];
-  version?: number;
-  predecessor?: RegistryId | null;
-  successor?: RegistryId | null;
 }
 
 export type ConstraintType =
-  "PLATFORM" | "TIME" | "KNOWLEDGE" | "LEGAL" | "RESOURCE" | "TECHNICAL";
+  | "PLATFORM"
+  | "TIME"
+  | "KNOWLEDGE"
+  | "LEGAL"
+  | "RESOURCE"
+  | "TECHNICAL";
+
+export type ConstraintSeverity = "LOW" | "MODERATE" | "HIGH" | "CRITICAL";
+export type ConstraintNature = "PERMANENT" | "TEMPORARY";
 
 export interface ConstraintRecord {
   id: RegistryId;
+  project?: RegistryId;
+  constraint?: string;
+  impact?: string;
+  response?: string;
+  status?: string;
+  review?: string;
+  cost?: string;
+  severity?: ConstraintSeverity;
+  nature?: ConstraintNature;
+
+  // Legacy presentation fields retained until their consumers are migrated.
   name: string;
   summary: string;
   type: ConstraintType;
@@ -118,7 +159,10 @@ export type TradeoffValueType =
   | "RELIABILITY";
 
 export type TradeoffStatus =
-  "ACCEPTED" | "REVISITING" | "SUPERSEDED" | "VALIDATED";
+  | "ACCEPTED"
+  | "REVISITING"
+  | "SUPERSEDED"
+  | "VALIDATED";
 
 export interface TradeoffExchange {
   gained: TradeoffValueType;
@@ -127,21 +171,48 @@ export interface TradeoffExchange {
 
 export interface TradeoffRecord {
   id: RegistryId;
+  project?: RegistryId;
+  decision?: string;
+  alternatives?: string[];
+  reason?: string;
+  exchange?: TradeoffExchange;
+  cost?: string;
+  status?: TradeoffStatus;
+
+  // Legacy presentation fields retained until their consumers are migrated.
   name: string;
   summary: string;
   rationale?: string;
-  exchange: TradeoffExchange;
-  status?: TradeoffStatus;
 }
 
-export type PatternSource = "AUTHORED" | "DERIVED";
+export type PatternSource = "DERIVED" | "MANUAL";
+export type PatternOrigin = "EMERGENT" | "INTENTIONAL";
+export type PatternStrength =
+  | "EMERGING"
+  | "DEVELOPING"
+  | "STRONG"
+  | "DEFINITIVE";
+export type PatternStatus = "CANDIDATE" | "CONFIRMED" | "FEATURED";
+
+export interface PatternDerivation {
+  observations?: RegistryId[];
+  tradeoffs?: RegistryId[];
+}
 
 export interface PatternRecord {
   id: RegistryId;
   name: string;
-  statement?: string;
   source: PatternSource;
-  strength: number;
+  origin?: PatternOrigin;
+  thesis?: string;
+  description?: string;
+  derivedFrom?: PatternDerivation;
+  projects?: RegistryId[];
+  strength: number | PatternStrength;
+  status?: PatternStatus;
+
+  // Legacy presentation field retained during migration.
+  statement?: string;
 }
 
 export interface NodeReference {
@@ -152,7 +223,11 @@ export interface NodeReference {
 export type ObservationType = string;
 export type ObservationObserverType = "INSPECTOR" | "ENTITY" | "ENGINE";
 export type ObservationCollectionMethod =
-  "MANUAL" | "TRIGGERED" | "AMBIENT" | "SYSTEM_AUDIT" | "DERIVED";
+  | "MANUAL"
+  | "TRIGGERED"
+  | "AMBIENT"
+  | "SYSTEM_AUDIT"
+  | "DERIVED";
 
 export interface ObservationObserver {
   type: ObservationObserverType;
@@ -171,6 +246,14 @@ export interface ObservationProvenance {
 
 export interface ObservationRecord {
   id: RegistryId;
+  project?: RegistryId;
+  observation?: string;
+  occurred?: string;
+  context?: string;
+  evidence?: string[];
+  candidateDiscovery?: string;
+
+  // Legacy runtime-observation model retained until consumers are migrated.
   type: ObservationType;
   primarySubject: NodeReference;
   observer: ObservationObserver;
@@ -181,7 +264,10 @@ export interface ObservationRecord {
 }
 
 export type DiscoveryStatus =
-  "evolving" | "mature" | "challenged" | "retracted";
+  | "evolving"
+  | "mature"
+  | "challenged"
+  | "retracted";
 
 export interface DiscoveryRecord {
   id: RegistryId;

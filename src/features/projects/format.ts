@@ -67,7 +67,7 @@ export const TRADEOFF_STATUS_LABELS: Record<TradeoffStatus, string> = {
  * render identically. Non-ISO input is shown as recorded.
  */
 export function formatDate(value: string): string {
-  return /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : value;
+  return /^\\d{4}-\\d{2}-\\d{2}/.test(value) ? value.slice(0, 10) : value;
 }
 
 export function pluralize(count: number, singular: string, plural?: string) {
