@@ -1,4 +1,6 @@
-export type ObservatoryMode = "recruiter" | "explorer" | "engineer";
+import type { ObservatoryMode } from "@/lib/observatory-mode";
+
+export type { ObservatoryMode };
 
 export const MODE_ORDER: readonly ObservatoryMode[] = [
   "recruiter",

@@ -5,8 +5,9 @@ import type {
   ShellWindow,
   WindowId,
 } from "@/components/shell/types";
+import type { ObservatoryMode } from "@/lib/observatory-mode";
 
-export type ObservatoryMode = "recruiter" | "explorer" | "engineer";
+export type { ObservatoryMode };
 
 const MODE_STORAGE_KEY = "observatory.mode";
 const VALID_MODES: readonly ObservatoryMode[] = [
