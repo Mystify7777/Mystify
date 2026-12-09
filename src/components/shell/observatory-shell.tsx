@@ -9,8 +9,11 @@ import { Notifications } from "@/components/shell/notifications";
 import { StatusBar } from "@/components/shell/status-bar";
 import { WindowManager } from "@/components/shell/window-manager";
 import { useShellCommand } from "@/components/shell/use-shell-command";
+import { useShellCommands } from "@/components/shell/use-shell-commands";
 import { RecruiterBootSequence } from "@/features/recruiter/boot-sequence";
 import { RecruiterWorkspace } from "@/features/recruiter/recruiter-workspace";
+import { getProjects } from "@/data/registry/store";
+import { projectLabel } from "@/features/projects/portfolio";
 import { ProjectsApp } from "@/features/projects/projects-app";
 import { ObservatoryBootSequence } from "@/features/observatory-boot/boot-sequence";
 import { Surface } from "@/components/ui/surface";
@@ -67,6 +70,38 @@ export function ObservatoryShell() {
     },
     [openWindow],
   );
+
+  const showProjectsIndex = useCallback(() => {
+    setRequestedProjectId(null);
+    openWindow(PROJECTS_WINDOW);
+  }, [openWindow]);
+
+  // Direct navigation: one command to open the index, plus one per registry
+  // project, so any project can be reached deterministically by its id.
+  const projectCommands = useMemo(
+    () => [
+      {
+        id: "projects.open",
+        label: "Open Projects",
+        description: "Browse every project in the portfolio.",
+        keywords: ["projects", "index", "portfolio", "browse"],
+        execute: showProjectsIndex,
+      },
+      ...getProjects().map((project) => ({
+        id: `projects.open.${project.id}`,
+        label: `Open project: ${projectLabel(project)}`,
+        description: project.entryQuestion ?? project.summary,
+        keywords: [
+          "project",
+          project.name,
+          ...(project.engineeringIdentity ? [project.engineeringIdentity] : []),
+        ],
+        execute: () => openProjects(project.id),
+      })),
+    ],
+    [openProjects, showProjectsIndex],
+  );
+  useShellCommands(projectCommands);
 
   const command = useMemo(
     () => ({
@@ -151,6 +186,7 @@ export function ObservatoryShell() {
             <ProjectsApp
               projectId={requestedProjectId}
               onSelectProject={setRequestedProjectId}
+              onShowIndex={() => setRequestedProjectId(null)}
             />
           </WindowManager>
         ) : null}

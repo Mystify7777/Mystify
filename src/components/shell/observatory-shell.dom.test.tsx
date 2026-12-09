@@ -136,3 +136,167 @@ describe("shell owns project opening", () => {
     ).toBe("halotask");
   });
 });
+
+const command = (id: string) =>
+  useObservatoryStore.getState().commands.find((item) => item.id === id);
+const run = (id: string) => act(() => command(id)!.execute());
+
+describe("direct project navigation", () => {
+  it("registers Open Projects plus one command per registry project", async () => {
+    render(<ObservatoryShell />);
+    await screen.findByRole("button", { name: "View Project: CyberShield" });
+
+    const ids = useObservatoryStore
+      .getState()
+      .commands.map((item) => item.id)
+      .filter((id) => id.startsWith("projects.open"));
+
+    expect(ids.sort()).toEqual(
+      [
+        "projects.open",
+        "projects.open.aquaveda-v0",
+        "projects.open.aquaveda-v1",
+        "projects.open.aquaveda-v2",
+        "projects.open.cybershield",
+        "projects.open.devlens",
+        "projects.open.halotask",
+        "projects.open.mystify",
+        "projects.open.stocksphere",
+      ].sort(),
+    );
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("labels each command with the project and its version", async () => {
+    render(<ObservatoryShell />);
+    await screen.findByRole("button", { name: "View Project: CyberShield" });
+
+    expect(command("projects.open.aquaveda-v1")!.label).toBe(
+      "Open project: AquaVeda v1",
+    );
+    expect(command("projects.open.devlens")!.label).toBe(
+      "Open project: DevLens",
+    );
+  });
+
+  it("opens the project index in the shared window", async () => {
+    render(<ObservatoryShell />);
+    await screen.findByRole("button", { name: "View Project: CyberShield" });
+
+    run("projects.open");
+
+    const win = projectsWindow()!;
+    expect(win.querySelector('[data-view="index"]')).not.toBeNull();
+    expect(win.querySelectorAll("[data-project-entry]")).toHaveLength(8);
+  });
+
+  it("opens any project directly by id, including every AquaVeda version", async () => {
+    render(<ObservatoryShell />);
+    await screen.findByRole("button", { name: "View Project: CyberShield" });
+
+    for (const id of [
+      "aquaveda-v0",
+      "aquaveda-v1",
+      "aquaveda-v2",
+      "devlens",
+      "stocksphere",
+    ]) {
+      run(`projects.open.${id}`);
+      expect(
+        projectsWindow()!
+          .querySelector("article")!
+          .getAttribute("data-project"),
+        id,
+      ).toBe(id);
+    }
+    expect(screen.getAllByRole("region", { name: "StockSphere" })).toHaveLength(
+      1,
+    );
+    expect(
+      useObservatoryStore.getState().windows.filter((w) => w.id === "projects"),
+    ).toHaveLength(1);
+  });
+
+  it("navigates index → project → index → project through one window", async () => {
+    const user = userEvent.setup();
+    render(<ObservatoryShell />);
+    await screen.findByRole("button", { name: "View Project: CyberShield" });
+
+    run("projects.open");
+    await user.click(
+      projectsWindow()!.querySelector('[data-project-entry="stocksphere"]')!,
+    );
+    expect(
+      projectsWindow()!.querySelector("article")!.getAttribute("data-project"),
+    ).toBe("stocksphere");
+
+    await user.click(
+      within(projectsWindow()!).getByRole("button", { name: "← All projects" }),
+    );
+    expect(
+      projectsWindow()!.querySelector('[data-view="index"]'),
+    ).not.toBeNull();
+
+    await user.click(
+      projectsWindow()!.querySelector('[data-project-entry="devlens"]')!,
+    );
+    expect(
+      projectsWindow()!.querySelector("article")!.getAttribute("data-project"),
+    ).toBe("devlens");
+    expect(screen.getAllByRole("region", { name: "DevLens" })).toHaveLength(1);
+  });
+
+  it("is deterministic: Open Projects always lands on the index, even after a project", async () => {
+    render(<ObservatoryShell />);
+    await screen.findByRole("button", { name: "View Project: CyberShield" });
+
+    run("projects.open.halotask");
+    run("projects.open");
+    expect(
+      projectsWindow()!.querySelector('[data-view="index"]'),
+    ).not.toBeNull();
+
+    run("projects.open");
+    expect(
+      projectsWindow()!.querySelector('[data-view="index"]'),
+    ).not.toBeNull();
+  });
+
+  it("recovers after the window is closed", async () => {
+    const user = userEvent.setup();
+    render(<ObservatoryShell />);
+    await user.click(
+      await screen.findByRole("button", { name: "View Project: CyberShield" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Close Projects" }));
+    expect(projectsWindow()).toBeNull();
+
+    run("projects.open");
+
+    expect(
+      projectsWindow()!.querySelector('[data-view="index"]'),
+    ).not.toBeNull();
+  });
+
+  it("keeps Recruiter flagship cards unchanged: exactly three, in locked order", async () => {
+    render(<ObservatoryShell />);
+    await screen.findByRole("button", { name: "View Project: CyberShield" });
+
+    const cards = [...document.querySelectorAll("[data-flagship]")].map(
+      (node) => node.getAttribute("data-flagship"),
+    );
+
+    expect(cards).toEqual(["mystify", "cybershield", "halotask"]);
+  });
+
+  it("removes its commands when the shell unmounts", async () => {
+    const view = render(<ObservatoryShell />);
+    await screen.findByRole("button", { name: "View Project: CyberShield" });
+    expect(command("projects.open")).toBeDefined();
+
+    view.unmount();
+
+    expect(command("projects.open")).toBeUndefined();
+    expect(command("projects.open.cybershield")).toBeUndefined();
+  });
+});

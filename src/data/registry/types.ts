@@ -72,6 +72,10 @@ export interface ProjectLink {
 
 export interface ProjectMaturity {
   flagship?: boolean;
+  /** Locked portfolio tier "Featured" (Master Context 4.1). */
+  featured?: boolean;
+  /** Locked portfolio tier "Active Development" (Master Context 4.1). */
+  inDevelopment?: boolean;
   recruiter?: boolean;
   engineer?: boolean;
   explorer?: boolean;

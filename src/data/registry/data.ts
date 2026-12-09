@@ -66,6 +66,7 @@ const projects: RegistryData["projects"] = [
       "How do you prevent one business from seeing another's data?",
     thesis: "Business software succeeds by modeling ownership correctly.",
     engineeringIdentity: "Business Boundaries",
+    maturity: { featured: true },
     technologies: ["Java", "Spring Boot", "MySQL", "Docker"],
   },
   {
@@ -134,6 +135,7 @@ const projects: RegistryData["projects"] = [
     entryQuestion: "How do developers understand systems faster?",
     thesis: "Architecture should be observable.",
     engineeringIdentity: "Developer Observability",
+    maturity: { inDevelopment: true },
     technologies: ["TypeScript", "React", "Vitest"],
   },
   {
@@ -171,10 +173,20 @@ const projects: RegistryData["projects"] = [
     apiSurface: "Node.js and Express inventory API",
     status: "ACTIVE",
     repository: { host: "GITHUB", owner: "Mystify7777", repo: "shopstock" },
-    entryQuestion: "How can a small shop keep an accurate stock register without depending on a paper ledger or constant connectivity?",
-    thesis: "Inventory software should preserve what happened, not merely overwrite what exists.",
+    entryQuestion:
+      "How can a small shop keep an accurate stock register without depending on a paper ledger or constant connectivity?",
+    thesis:
+      "Inventory software should preserve what happened, not merely overwrite what exists.",
     engineeringIdentity: "Event-Sourced Inventory",
-    technologies: ["React", "Vite", "Node.js", "Express", "MongoDB", "IndexedDB", "Dexie"],
+    technologies: [
+      "React",
+      "Vite",
+      "Node.js",
+      "Express",
+      "MongoDB",
+      "IndexedDB",
+      "Dexie",
+    ],
   },
   {
     id: "sweety",
@@ -186,10 +198,21 @@ const projects: RegistryData["projects"] = [
     apiSurface: "Express API",
     status: "ACTIVE",
     repository: { host: "GITHUB", owner: "Mystify7777", repo: "sweety" },
-    entryQuestion: "How can personal health tracking support a structured, consent-based care relationship?",
-    thesis: "Health data access should follow explicit relationships and accountable authority.",
+    entryQuestion:
+      "How can personal health tracking support a structured, consent-based care relationship?",
+    thesis:
+      "Health data access should follow explicit relationships and accountable authority.",
     engineeringIdentity: "Consent-Based Care",
-    technologies: ["React", "TypeScript", "Vite", "Node.js", "Express", "PostgreSQL", "Prisma", "Zod"],
+    technologies: [
+      "React",
+      "TypeScript",
+      "Vite",
+      "Node.js",
+      "Express",
+      "PostgreSQL",
+      "Prisma",
+      "Zod",
+    ],
   },
   {
     id: "good-finds",
@@ -199,8 +222,10 @@ const projects: RegistryData["projects"] = [
     type: "APPLICATION",
     status: "PLANNED",
     repository: { host: "GITHUB", owner: "Mystify7777", repo: "good-finds" },
-    entryQuestion: "How can people make better purchasing decisions from transparent, attributable community experience?",
-    thesis: "Product recommendations are only useful when their provenance and context remain visible.",
+    entryQuestion:
+      "How can people make better purchasing decisions from transparent, attributable community experience?",
+    thesis:
+      "Product recommendations are only useful when their provenance and context remain visible.",
     engineeringIdentity: "Trustworthy Product Discovery",
   },
   {
@@ -212,10 +237,18 @@ const projects: RegistryData["projects"] = [
     uiSurface: "Next.js web application",
     status: "ACTIVE",
     repository: { host: "GITHUB", owner: "Mystify7777", repo: "word-wizards" },
-    entryQuestion: "How can learners progress through structured language practice with clear feedback?",
-    thesis: "Learning experiences should make progression understandable and actionable.",
+    entryQuestion:
+      "How can learners progress through structured language practice with clear feedback?",
+    thesis:
+      "Learning experiences should make progression understandable and actionable.",
     engineeringIdentity: "Structured Learning Experiences",
-    technologies: ["Next.js", "TypeScript", "Supabase", "Tailwind CSS", "Turborepo"],
+    technologies: [
+      "Next.js",
+      "TypeScript",
+      "Supabase",
+      "Tailwind CSS",
+      "Turborepo",
+    ],
   },
 ];
 
