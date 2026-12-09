@@ -3,7 +3,7 @@ export type RegistryId = string;
 export type ProjectType =
   "APPLICATION" | "SYSTEM" | "LIBRARY" | "EXPERIMENTAL_PLATFORM";
 
-export type ProjectStatus = "ACTIVE" | "DORMANT" | "COMPLETED" | "ARCHIVED";
+export type ProjectStatus = "PLANNED" | "ACTIVE" | "DORMANT" | "COMPLETED" | "ARCHIVED";
 
 export type DeploymentPlatform =
   "RENDER" | "VERCEL" | "NETLIFY" | "SELF_HOSTED" | "NONE";
