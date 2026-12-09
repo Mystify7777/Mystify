@@ -16,7 +16,7 @@ export const PROJECT_TYPE_LABELS: Record<ProjectType, string> = {
 };
 
 export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
-  ACTIVE: "Active",
+  PLANNED: "Planned",\n  ACTIVE: "Active",
   DORMANT: "Dormant",
   COMPLETED: "Completed",
   ARCHIVED: "Archived",
