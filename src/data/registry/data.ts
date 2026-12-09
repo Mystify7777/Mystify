@@ -161,6 +161,62 @@ const projects: RegistryData["projects"] = [
       "Framer Motion",
     ],
   },
+  {
+    id: "shopstock",
+    name: "ShopStock",
+    summary:
+      "An offline-first digital stock register for small physical shops, designed around reliable local inventory operations and recoverable history.",
+    type: "APPLICATION",
+    uiSurface: "Mobile-first PWA",
+    apiSurface: "Node.js and Express inventory API",
+    status: "ACTIVE",
+    repository: { host: "GITHUB", owner: "Mystify7777", repo: "shopstock" },
+    entryQuestion: "How can a small shop keep an accurate stock register without depending on a paper ledger or constant connectivity?",
+    thesis: "Inventory software should preserve what happened, not merely overwrite what exists.",
+    engineeringIdentity: "Event-Sourced Inventory",
+    technologies: ["React", "Vite", "Node.js", "Express", "MongoDB", "IndexedDB", "Dexie"],
+  },
+  {
+    id: "sweety",
+    name: "Sweety",
+    summary:
+      "A glucose-tracking and care-coordination application with patient reports, doctor relationships, and administrative governance.",
+    type: "APPLICATION",
+    uiSurface: "Responsive web application",
+    apiSurface: "Express API",
+    status: "ACTIVE",
+    repository: { host: "GITHUB", owner: "Mystify7777", repo: "sweety" },
+    entryQuestion: "How can personal health tracking support a structured, consent-based care relationship?",
+    thesis: "Health data access should follow explicit relationships and accountable authority.",
+    engineeringIdentity: "Consent-Based Care",
+    technologies: ["React", "TypeScript", "Vite", "Node.js", "Express", "PostgreSQL", "Prisma", "Zod"],
+  },
+  {
+    id: "good-finds",
+    name: "Good Finds",
+    summary:
+      "A community-driven product discovery concept that separates canonical products, marketplace listings, and member experiences.",
+    type: "APPLICATION",
+    status: "PLANNED",
+    repository: { host: "GITHUB", owner: "Mystify7777", repo: "good-finds" },
+    entryQuestion: "How can people make better purchasing decisions from transparent, attributable community experience?",
+    thesis: "Product recommendations are only useful when their provenance and context remain visible.",
+    engineeringIdentity: "Trustworthy Product Discovery",
+  },
+  {
+    id: "word-wizards",
+    name: "Word Wizards",
+    summary:
+      "A collaborative English-learning application with a structured learner journey, lesson catalogue, and progression through practice.",
+    type: "APPLICATION",
+    uiSurface: "Next.js web application",
+    status: "ACTIVE",
+    repository: { host: "GITHUB", owner: "Mystify7777", repo: "word-wizards" },
+    entryQuestion: "How can learners progress through structured language practice with clear feedback?",
+    thesis: "Learning experiences should make progression understandable and actionable.",
+    engineeringIdentity: "Structured Learning Experiences",
+    technologies: ["Next.js", "TypeScript", "Supabase", "Tailwind CSS", "Turborepo"],
+  },
 ];
 
 const constraints: RegistryData["constraints"] = [];
