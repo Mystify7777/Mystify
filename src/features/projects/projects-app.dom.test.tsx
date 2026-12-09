@@ -351,10 +351,11 @@ describe("Projects App: evolution", () => {
 });
 
 describe("Projects App: unavailable states", () => {
-  it("says so when no project is selected", () => {
+  it("shows the project index when no project is selected", () => {
     render(<ProjectsApp projectId={null} />);
 
-    expect(screen.getByText("No project selected.")).toBeTruthy();
+    expect(document.querySelector('[data-view="index"]')).not.toBeNull();
+    expect(screen.getByRole("region", { name: "Project index" })).toBeTruthy();
   });
 
   it("says so when the project is not in the registry", () => {

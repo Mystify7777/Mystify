@@ -3,7 +3,8 @@ export type RegistryId = string;
 export type ProjectType =
   "APPLICATION" | "SYSTEM" | "LIBRARY" | "EXPERIMENTAL_PLATFORM";
 
-export type ProjectStatus = "PLANNED" | "ACTIVE" | "DORMANT" | "COMPLETED" | "ARCHIVED";
+export type ProjectStatus =
+  "PLANNED" | "ACTIVE" | "DORMANT" | "COMPLETED" | "ARCHIVED";
 export type ProjectCategory =
   | "FLAGSHIP"
   | "APPLICATION"
@@ -52,6 +53,10 @@ export interface ProjectLink {
 
 export interface ProjectMaturity {
   flagship?: boolean;
+  /** Locked portfolio tier "Featured" (Master Context 4.1). */
+  featured?: boolean;
+  /** Locked portfolio tier "Active Development" (Master Context 4.1). */
+  inDevelopment?: boolean;
   recruiter?: boolean;
   engineer?: boolean;
   explorer?: boolean;
