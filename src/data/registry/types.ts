@@ -4,6 +4,14 @@ export type ProjectType =
   "APPLICATION" | "SYSTEM" | "LIBRARY" | "EXPERIMENTAL_PLATFORM";
 
 export type ProjectStatus = "PLANNED" | "ACTIVE" | "DORMANT" | "COMPLETED" | "ARCHIVED";
+export type ProjectCategory =
+  | "FLAGSHIP"
+  | "APPLICATION"
+  | "SYSTEM"
+  | "LIBRARY"
+  | "EXPERIMENT"
+  | "EVOLUTION"
+  | "LEGACY";
 
 export type DeploymentPlatform =
   "RENDER" | "VERCEL" | "NETLIFY" | "SELF_HOSTED" | "NONE";
