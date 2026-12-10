@@ -14,6 +14,14 @@ import { RecruiterBootSequence } from "@/features/recruiter/boot-sequence";
 import { RecruiterWorkspace } from "@/features/recruiter/recruiter-workspace";
 import { HaloQueueInvestigation } from "@/features/engineer";
 import { ExplorerExperience } from "@/features/explorer";
+import { appRegistry } from "@/components/shell/apps/app-registry";
+import type { AppId, AppIntent } from "@/components/shell/apps/contract";
+import {
+  buildAppCommands,
+  effectiveMode,
+  planLaunch,
+  type LaunchRequest,
+} from "@/components/shell/apps/registry";
 import { getProjects } from "@/data/registry/store";
 import { projectLabel } from "@/features/projects/portfolio";
 import { ProjectsApp } from "@/features/projects/projects-app";
@@ -42,12 +50,19 @@ export function ObservatoryShell() {
   const hydrateMode = useObservatoryStore((state) => state.hydrateMode);
   const openWindow = useObservatoryStore((state) => state.openWindow);
   const restoreWindow = useObservatoryStore((state) => state.restoreWindow);
+  const addNotification = useObservatoryStore((state) => state.addNotification);
+  const windows = useObservatoryStore((state) => state.windows);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [observatoryBootComplete, setObservatoryBootComplete] = useState(false);
   const [recruiterBootComplete, setRecruiterBootComplete] = useState(false);
   const [requestedProjectId, setRequestedProjectId] = useState<string | null>(
     null,
   );
+
+  // The shell owns each registry app's intent (the contract's AppProps).
+  const [appIntents, setAppIntents] = useState<
+    Partial<Record<AppId, AppIntent>>
+  >({});
 
   useEffect(() => {
     hydrateMode();
@@ -105,6 +120,59 @@ export function ObservatoryShell() {
   }, [restoreWindow, showProjectsIndex]);
 
   const openPalette = useCallback(() => setPaletteOpen(true), []);
+
+  // Launch a registry app. The plan (window budget, mode surfacing, target
+  // support) is decided by planLaunch; a refusal is said, never silent.
+  const launchApp = useCallback(
+    (request: LaunchRequest) => {
+      const { mode: currentMode, windows: currentWindows } =
+        useObservatoryStore.getState();
+      const plan = planLaunch(
+        appRegistry,
+        { mode: currentMode, windows: currentWindows },
+        request,
+      );
+      if (plan.kind === "launch") {
+        const launchIntent = plan.intent;
+        if (launchIntent) {
+          setAppIntents((current) => ({
+            ...current,
+            [plan.window.appId]: launchIntent,
+          }));
+        }
+        openWindow(plan.window);
+        return;
+      }
+      const title = appRegistry.get(request.appId)?.title ?? request.appId;
+      addNotification({
+        id: `launch-${request.appId}-${Date.now()}`,
+        createdAt: Date.now(),
+        message:
+          plan.kind === "window-limit"
+            ? `Close a window to open ${title}: ${effectiveMode(currentMode)} mode keeps ${plan.limit} open at a time.`
+            : `${title} is not available here.`,
+      });
+    },
+    [openWindow, addNotification],
+  );
+
+  const surfacedApps = appRegistry.forMode(mode);
+  const openAppKey = windows
+    .filter((window) => window.isOpen)
+    .map((window) => window.id)
+    .join(",");
+  const appCommands = useMemo(
+    () =>
+      appRegistry.forMode(mode).flatMap((app) =>
+        buildAppCommands(app, {
+          mode,
+          isOpen: openAppKey.split(",").includes(app.id),
+          open: (intent) => launchApp({ appId: app.id, intent }),
+        }),
+      ),
+    [mode, openAppKey, launchApp],
+  );
+  useShellCommands(appCommands);
 
   // Direct navigation: one command to open the index, plus one per registry
   // project, so any project can be reached deterministically by its id.
@@ -229,6 +297,26 @@ export function ObservatoryShell() {
           </WindowManager>
         ) : null}
 
+        {observatoryBootComplete
+          ? surfacedApps.map((app) => {
+              const AppComponent = app.component;
+              return (
+                <WindowManager key={app.id} windowId={app.id}>
+                  <AppComponent
+                    mode={effectiveMode(mode)}
+                    intent={appIntents[app.id] ?? null}
+                    navigate={(intent) =>
+                      setAppIntents((current) => ({
+                        ...current,
+                        [app.id]: intent,
+                      }))
+                    }
+                  />
+                </WindowManager>
+              );
+            })
+          : null}
+
         {observatoryBootComplete ? (
           <WindowManager windowId={PLACEHOLDER_WINDOW.id}>
             <div className="space-y-3">
@@ -256,6 +344,15 @@ export function ObservatoryShell() {
                     windowId: PROJECTS_WINDOW.id,
                     onOpen: openProjectsFromDock,
                   }
+            }
+            apps={
+              mode === null
+                ? undefined
+                : surfacedApps.map((app) => ({
+                    windowId: app.id,
+                    title: app.title,
+                    onOpen: () => launchApp({ appId: app.id }),
+                  }))
             }
             onOpenPalette={mode === null ? undefined : openPalette}
           />
