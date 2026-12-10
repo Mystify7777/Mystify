@@ -6,29 +6,13 @@ interface FlagshipCardProps {
 }
 
 export function FlagshipCard({ model, onViewProject }: FlagshipCardProps) {
-  const isSpecial = model.specialLabel !== null;
-
   return (
     <article
       aria-labelledby={`flagship-${model.projectId}-signal`}
       data-flagship={model.projectId}
-      className={`flex h-full flex-col rounded-observatory border p-6 shadow-2xl ${
-        isSpecial
-          ? "border-observatory-amber/40 bg-observatory-amber/5"
-          : "border-white/10 bg-observatory-panel"
-      }`}
+      className="flex h-full flex-col rounded-observatory border border-white/10 bg-observatory-panel p-6 shadow-2xl"
     >
-      {model.specialLabel ? (
-        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-observatory-amber">
-          {model.specialLabel}
-        </p>
-      ) : null}
-
-      <p
-        className={`font-mono text-[11px] uppercase tracking-[0.2em] text-observatory-muted ${
-          isSpecial ? "mt-2" : ""
-        }`}
-      >
+      <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-observatory-muted">
         {model.name}
       </p>
 

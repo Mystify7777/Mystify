@@ -1,19 +1,16 @@
 import type { ProjectRecord, RegistryId } from "@/data/registry/types";
 
 /**
- * Locked Recruiter flagship order (Master Context v2, section 7.5).
+ * Locked Recruiter flagship order. Supersedes Master Context v2, section 7.5
+ * (see Documentation/decisions/0001-recruiter-flagship-set.md).
  * Order is presentation; membership is registry truth (`maturity.flagship`).
- * StockSphere, AquaVeda and DevLens are never promoted into this sequence.
+ * Mystify, AquaVeda and DevLens are never promoted into this sequence.
  */
 export const FLAGSHIP_SEQUENCE: readonly RegistryId[] = [
-  "mystify",
   "cybershield",
   "halotask",
+  "stocksphere",
 ];
-
-/** The Observatory card is a special treatment of the same card, not a new renderer. */
-export const OBSERVATORY_CARD_ID: RegistryId = "mystify";
-export const OBSERVATORY_CARD_LABEL = "The system you're currently exploring";
 
 export interface FlagshipCardModel {
   projectId: RegistryId;
@@ -26,7 +23,6 @@ export interface FlagshipCardModel {
   techLine: string | null;
   /** Subtle footer; never repeated in the body copy. */
   thesis: string | null;
-  specialLabel: string | null;
 }
 
 export function formatTechLine(
@@ -48,8 +44,6 @@ export function toFlagshipCardModel(project: ProjectRecord): FlagshipCardModel {
     description: project.signal ?? project.capability ?? project.summary,
     techLine: formatTechLine(project.technologies),
     thesis: project.thesis ?? null,
-    specialLabel:
-      project.id === OBSERVATORY_CARD_ID ? OBSERVATORY_CARD_LABEL : null,
   };
 }
 

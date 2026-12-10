@@ -12,10 +12,10 @@ describe("recruiter workspace", () => {
 
   it("renders exactly three flagship cards", () => {
     expect(markup.match(/data-flagship="/g)).toHaveLength(3);
-    for (const id of ["mystify", "cybershield", "halotask"]) {
+    for (const id of ["cybershield", "halotask", "stocksphere"]) {
       expect(markup).toContain(`data-flagship="${id}"`);
     }
-    expect(markup).not.toContain('data-flagship="stocksphere"');
+    expect(markup).not.toContain('data-flagship="mystify"');
     expect(markup).not.toContain('data-flagship="devlens"');
   });
 
@@ -23,10 +23,8 @@ describe("recruiter workspace", () => {
     expect(markup.match(/View Project</g)).toHaveLength(3);
   });
 
-  it("shows the Observatory special label once", () => {
-    expect(
-      markup.match(/The system you(?:&#x27;|')re currently exploring/g),
-    ).toHaveLength(1);
+  it("does not present the Observatory itself as a flagship", () => {
+    expect(markup).not.toMatch(/currently exploring/);
   });
 
   it("orders identity, flagships, why this emerged, then contact", () => {

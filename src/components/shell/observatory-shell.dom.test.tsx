@@ -91,18 +91,16 @@ describe("shell owns project opening", () => {
     ).toHaveLength(1);
   });
 
-  it("shows Mystify through the same renderer as every other project", async () => {
+  it("shows the third flagship through the same renderer as every other project", async () => {
     const user = userEvent.setup();
     render(<ObservatoryShell />);
 
     await user.click(
-      await screen.findByRole("button", {
-        name: "View Project: Mystify Observatory",
-      }),
+      await screen.findByRole("button", { name: "View Project: StockSphere" }),
     );
 
     const article = projectsWindow()!.querySelector("article")!;
-    expect(article.getAttribute("data-project")).toBe("mystify");
+    expect(article.getAttribute("data-project")).toBe("stocksphere");
     expect(article.querySelector('[data-layer="architecture"]')).not.toBeNull();
   });
 
@@ -290,7 +288,7 @@ describe("direct project navigation", () => {
       (node) => node.getAttribute("data-flagship"),
     );
 
-    expect(cards).toEqual(["mystify", "cybershield", "halotask"]);
+    expect(cards).toEqual(["cybershield", "halotask", "stocksphere"]);
   });
 
   it("removes its commands when the shell unmounts", async () => {
