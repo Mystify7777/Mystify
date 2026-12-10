@@ -102,7 +102,40 @@ describe("Profile App: content", () => {
   it("shows recognition the card does not carry", () => {
     renderProfile("recruiter");
     expect(screen.getByText("500+ LeetCode problems solved")).toBeTruthy();
-    expect(screen.getByText(/Hacktoberfest contributor/)).toBeTruthy();
+  });
+
+  it("shows contributions in their own section, apart from recognition", () => {
+    for (const mode of ["recruiter", "explorer", "engineer"] as const) {
+      const { unmount } = renderProfile(mode);
+      const contributions = document.querySelector(
+        "[data-section='contributions']",
+      ) as HTMLElement;
+      const recognition = document.querySelector(
+        "[data-section='recognition']",
+      ) as HTMLElement;
+      expect(
+        within(contributions).getByText(/Hacktoberfest contributor/),
+      ).toBeTruthy();
+      expect(within(contributions).getByText(/since 2023/)).toBeTruthy();
+      expect(within(recognition).queryByText(/Hacktoberfest/)).toBeNull();
+      unmount();
+    }
+  });
+
+  it("shows contribution provenance in Engineer only", () => {
+    renderProfile("recruiter");
+    expect(
+      document.querySelector(
+        "[data-section='contributions'] [data-provenance]",
+      ),
+    ).toBeNull();
+    cleanup();
+    renderProfile("engineer");
+    expect(
+      document.querySelector(
+        "[data-section='contributions'] [data-provenance='AUTHORED']",
+      ),
+    ).toBeTruthy();
   });
 
   it("shows the candidate pattern as not yet in the registry (Explorer)", () => {

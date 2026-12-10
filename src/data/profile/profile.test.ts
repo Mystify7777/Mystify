@@ -22,6 +22,7 @@ function authoredStrings(): string[] {
     ...profile.scopeSteps.flatMap((s) => [s.level, s.concern]),
     ...profile.candidates.flatMap((c) => [c.name, c.note]),
     ...profile.achievements.map((a) => a.label),
+    ...profile.contributions.map((c) => c.label),
   ];
 }
 
@@ -33,6 +34,7 @@ describe("profile data: provenance", () => {
     ...profile.scopeSteps,
     ...profile.candidates,
     ...profile.achievements,
+    ...profile.contributions,
   ];
 
   it("gives every authored statement a source", () => {
@@ -48,6 +50,7 @@ describe("profile data: provenance", () => {
       profile.scopeSteps,
       profile.candidates,
       profile.achievements,
+      profile.contributions,
     ]) {
       const ids = list.map((item) => item.id);
       expect(new Set(ids).size).toBe(ids.length);
@@ -148,5 +151,32 @@ describe("profile links", () => {
     expect(PROFILE_LINKS.map(({ label, href }) => ({ label, href }))).toEqual(
       RECRUITER_CONTACT.links.map(({ label, href }) => ({ label, href })),
     );
+  });
+});
+
+describe("profile data: contributions", () => {
+  it("keeps contributions out of general achievements", () => {
+    const achievementIds = profile.achievements.map((a) => a.id);
+    for (const contribution of profile.contributions) {
+      expect(achievementIds).not.toContain(contribution.id);
+    }
+  });
+
+  it("includes the sourced Hacktoberfest 2023 record and nothing it does not state", () => {
+    const record = profile.contributions.find((c) => c.id === "hacktoberfest");
+    expect(record?.since).toBe(2023);
+    expect(record?.kind).toBe("community-program");
+    // Only these fields exist: no counts, impact or unverified links.
+    expect(Object.keys(record!).sort()).toEqual(
+      ["id", "kind", "label", "since", "source"].sort(),
+    );
+  });
+
+  it("only links to verified https URLs when a link is given", () => {
+    for (const contribution of profile.contributions) {
+      if (contribution.href !== undefined) {
+        expect(contribution.href).toMatch(/^https:\/\//);
+      }
+    }
   });
 });

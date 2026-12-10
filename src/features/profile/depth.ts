@@ -2,7 +2,13 @@ import { effectiveMode } from "@/components/shell/apps/registry";
 import type { ObservatoryMode } from "@/lib/observatory-mode";
 
 export type ProfileSectionId =
-  "node" | "progression" | "principles" | "direction" | "recognition" | "links";
+  | "node"
+  | "progression"
+  | "principles"
+  | "direction"
+  | "contributions"
+  | "recognition"
+  | "links";
 
 export type ProfileLens = "identity" | "progression" | "node";
 
@@ -29,7 +35,13 @@ export const PROFILE_DEPTH: Readonly<Record<ObservatoryMode, ProfileDepth>> = {
     lens: "identity",
     anatomy: false,
     lessonLimit: 3,
-    sections: ["principles", "direction", "recognition", "links"],
+    sections: [
+      "principles",
+      "direction",
+      "contributions",
+      "recognition",
+      "links",
+    ],
   },
   explorer: {
     label: "Presence",
@@ -40,6 +52,7 @@ export const PROFILE_DEPTH: Readonly<Record<ObservatoryMode, ProfileDepth>> = {
       "progression",
       "principles",
       "direction",
+      "contributions",
       "recognition",
       "links",
     ],
@@ -54,6 +67,7 @@ export const PROFILE_DEPTH: Readonly<Record<ObservatoryMode, ProfileDepth>> = {
       "principles",
       "progression",
       "direction",
+      "contributions",
       "recognition",
       "links",
     ],
