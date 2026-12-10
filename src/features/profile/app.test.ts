@@ -54,14 +54,15 @@ describe("linking to the Profile", () => {
     });
   });
 
-  it("launches for the engineering-identity pattern", () => {
+  it("does not accept pattern targets while the identity is a candidate", () => {
+    expect(profileApp.accepts).toEqual(["project"]);
     expect(
       planLaunch(
         registry,
         state("engineer"),
         profileLaunchRequest({ kind: "pattern", id: "pat-01" }),
-      ).kind,
-    ).toBe("launch");
+      ),
+    ).toMatchObject({ kind: "unsupported-target", appId: "profile" });
   });
 
   it("restores a minimized Profile window when linked to again", () => {

@@ -57,54 +57,45 @@ export function FocusPanel({
   mode: ObservatoryMode;
 }) {
   const accent = PROFILE_ACCENT[mode];
-  const id = focus.kind === "project" ? focus.projectId : focus.patternId;
 
   return (
     <section
       data-focus={focus.kind}
-      data-focus-id={id}
+      data-focus-id={focus.projectId}
       aria-label="Linked context"
       className={`rounded-2xl border ${accent.border} bg-white/[0.02] p-4`}
     >
-      <p className={`${EYEBROW} ${accent.text}`}>
-        {focus.kind === "project" ? "In this project" : "Engineering identity"}
-      </p>
+      <p className={`${EYEBROW} ${accent.text}`}>In this project</p>
       <p className="mt-2 text-base font-medium text-observatory-ink">
         {focus.name}
       </p>
-      {focus.kind === "project" ? (
-        <div className="mt-3 space-y-2 text-sm leading-6 text-observatory-muted">
-          {focus.engineeringIdentity ? (
-            <p>
-              Engineering identity:{" "}
-              <span className="text-observatory-ink">
-                {focus.engineeringIdentity}
-              </span>
-            </p>
-          ) : null}
-          {focus.scope ? (
-            <p>
-              Scope: {focus.scope.level} ({focus.scope.concern})
-            </p>
-          ) : null}
-          {focus.lessons.length > 0 ? (
-            <ul className="space-y-1">
-              {focus.lessons.map((lesson) => (
-                <li key={lesson.id} className="text-observatory-ink">
-                  {lesson.text}
-                  <ProvenanceTag provenance={lesson.provenance} />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p>No working lesson has been recorded for this project.</p>
-          )}
-        </div>
-      ) : (
-        <p className="mt-3 text-sm leading-6 text-observatory-muted">
-          The separations that define it are listed under Engineering identity.
-        </p>
-      )}
+      <div className="mt-3 space-y-2 text-sm leading-6 text-observatory-muted">
+        {focus.engineeringIdentity ? (
+          <p>
+            Engineering identity:{" "}
+            <span className="text-observatory-ink">
+              {focus.engineeringIdentity}
+            </span>
+          </p>
+        ) : null}
+        {focus.scope ? (
+          <p>
+            Scope: {focus.scope.level} ({focus.scope.concern})
+          </p>
+        ) : null}
+        {focus.lessons.length > 0 ? (
+          <ul className="space-y-1">
+            {focus.lessons.map((lesson) => (
+              <li key={lesson.id} className="text-observatory-ink">
+                {lesson.text}
+                <ProvenanceTag provenance={lesson.provenance} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>No working lesson has been recorded for this project.</p>
+        )}
+      </div>
     </section>
   );
 }
@@ -123,18 +114,18 @@ export function SectionBody({
       return (
         <Block id="principles" title="Engineering identity">
           <div>
-            <p className={`text-base font-medium ${accent.text}`}>
-              {section.identityName}
+            <p
+              data-identity-status={section.identity.status}
+              className={`text-base font-medium ${accent.text}`}
+            >
+              {section.identity.name}
             </p>
-            {section.pattern ? (
-              <p className="mt-1 font-mono text-[11px] text-observatory-muted">
-                {section.pattern.id} · strength {section.pattern.strength} ·{" "}
-                {section.pattern.source}
-              </p>
-            ) : null}
+            <p className="mt-1 text-xs leading-5 text-observatory-muted">
+              {section.identity.note}
+            </p>
+            <ProvenanceTag provenance={section.identity.provenance} />
             <p className="mt-3 text-sm leading-6 text-observatory-muted">
-              The decisions that mattered most kept these from collapsing into
-              each other:
+              As the owner describes it, it keeps these apart:
             </p>
             <ul className="mt-2 space-y-1 text-sm leading-6 text-observatory-ink">
               {section.separations.map((separation) => (
@@ -192,9 +183,9 @@ export function SectionBody({
             </div>
           ))}
           <div>
-            <Subheading>How the scope widened</Subheading>
+            <Subheading>Scope progression</Subheading>
             <p className="mt-1 text-xs leading-5 text-observatory-muted">
-              Not designed top-down. It emerged, so it counts as evidence.
+              The concern each project was about, in order of scope.
             </p>
             <ol className="mt-2 space-y-2 text-sm leading-6">
               {section.scope.map((step) => (

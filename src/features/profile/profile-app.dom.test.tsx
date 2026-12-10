@@ -126,6 +126,40 @@ describe("Profile App: content", () => {
   });
 });
 
+describe("Profile App: claims and status", () => {
+  it.each(MODES)(
+    "shows the engineering identity as a candidate (%s)",
+    (mode) => {
+      const { container } = renderProfile(mode);
+      const identity = container.querySelector("[data-identity-status]")!;
+      expect(identity.getAttribute("data-identity-status")).toBe("candidate");
+      expect(identity.textContent).toBe("Category Integrity");
+      expect(container.textContent).toContain(
+        "Candidate. Not yet confirmed as a registry pattern.",
+      );
+    },
+  );
+
+  it.each(MODES)("shows no registry pattern ID or strength (%s)", (mode) => {
+    const { container } = renderProfile(mode);
+    expect(container.textContent).not.toMatch(/pat-\d|strength/i);
+  });
+
+  it.each(["explorer", "engineer"] as const)(
+    "describes the progression without calling it evidence (%s)",
+    (mode) => {
+      renderProfile(mode);
+      const progression = document.querySelector(
+        "[data-section='progression']",
+      )!;
+      expect(progression.textContent).not.toMatch(
+        /counts as evidence|is evidence|as evidence|top-down|emerged/i,
+      );
+      expect(progression.textContent).toContain("Scope progression");
+    },
+  );
+});
+
 describe("Profile App: anatomy", () => {
   it.each(["recruiter", "explorer"] as const)(
     "shows no provenance tags in %s",
@@ -145,8 +179,9 @@ describe("Profile App: anatomy", () => {
     );
     expect(kinds).toEqual(new Set(["AUTHORED", "REGISTRY"]));
     expect(
-      document.querySelector("[data-reference='pattern:pat-01']"),
+      document.querySelector("[data-reference^='project:']"),
     ).not.toBeNull();
+    expect(document.querySelector("[data-reference^='pattern']")).toBeNull();
     expect(screen.getByText(/not graph edges/)).toBeTruthy();
   });
 });
@@ -174,11 +209,12 @@ describe("Profile App: linked in from another app", () => {
     );
   });
 
-  it("focuses the engineering-identity pattern", () => {
+  it("does not focus a pattern, and says so", () => {
     renderProfile("engineer", { target: { kind: "pattern", id: "pat-01" } });
-    expect(
-      document.querySelector("[data-focus='pattern']")?.textContent,
-    ).toContain("Category Integrity");
+    expect(document.querySelector("[data-focus]")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe(
+      "Profile does not show pattern links.",
+    );
   });
 
   it("announces an unknown target and still shows the profile", () => {

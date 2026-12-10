@@ -60,11 +60,23 @@ export interface ProfileCandidate extends Sourced {
   readonly note: string;
 }
 
+/**
+ * The name the owner gives their engineering identity. It is deliberately NOT
+ * a reference to a registry Pattern: the pattern is still DERIVED and, per the
+ * PR #57 review, its derivation evidence is unresolved, so Profile presents it
+ * as a candidate.
+ * `status` is a literal so it cannot be set to "confirmed" by accident. When
+ * the registry confirms the pattern, replace this with a registry reference.
+ */
+export interface ProfileIdentity extends Sourced {
+  readonly name: string;
+  readonly status: "candidate";
+}
+
 export interface ProfileData {
   readonly name: string;
   readonly education: ProfileEducation;
-  /** Registry pattern that names the engineering identity. Must exist. */
-  readonly principlePatternId: RegistryId;
+  readonly engineeringIdentity: ProfileIdentity;
   readonly separations: readonly ProfileSeparation[];
   readonly lessons: readonly ProfileLesson[];
   readonly scopeSteps: readonly ProfileScopeStep[];

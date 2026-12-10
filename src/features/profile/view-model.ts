@@ -7,12 +7,8 @@ import type { AppIntent } from "@/components/shell/apps/contract";
 import { PROFILE_LINKS, type ProfileLink } from "@/data/profile/links";
 import { getProfile } from "@/data/profile/store";
 import type { ProfileLesson } from "@/data/profile/types";
-import { getPattern, getProject, getProjects } from "@/data/registry/store";
-import type {
-  PatternStrength,
-  ProjectRecord,
-  RegistryId,
-} from "@/data/registry/types";
+import { getProject, getProjects } from "@/data/registry/store";
+import type { ProjectRecord, RegistryId } from "@/data/registry/types";
 import type { ObservatoryMode } from "@/lib/observatory-mode";
 import {
   profileDepthFor,
@@ -77,8 +73,12 @@ export interface RecognitionItem {
   provenance?: Provenance;
 }
 
+/** Shown with the engineering identity until the registry confirms it. */
+export const IDENTITY_CANDIDATE_NOTE =
+  "Candidate. Not yet confirmed as a registry pattern.";
+
 export interface NodeReference {
-  kind: "project" | "pattern";
+  kind: "project";
   id: RegistryId;
   name: string;
   via: readonly string[];
@@ -87,15 +87,15 @@ export interface NodeReference {
 export type ProfileSection =
   | {
       id: "principles";
-      identityName: string;
+      identity: {
+        name: string;
+        status: "candidate";
+        note: string;
+        provenance?: Provenance;
+      };
       separations: SeparationItem[];
       lessons: LessonItem[];
       totalLessons: number;
-      pattern?: {
-        id: RegistryId;
-        strength: number | PatternStrength;
-        source: string;
-      };
     }
   | {
       id: "progression";
@@ -108,16 +108,14 @@ export type ProfileSection =
   | { id: "links"; links: readonly ProfileLink[] }
   | { id: "node"; kind: string; note: string; references: NodeReference[] };
 
-export type ProfileFocus =
-  | {
-      kind: "project";
-      projectId: RegistryId;
-      name: string;
-      engineeringIdentity?: string;
-      lessons: LessonItem[];
-      scope?: { level: string; concern: string };
-    }
-  | { kind: "pattern"; patternId: RegistryId; name: string };
+export interface ProfileFocus {
+  kind: "project";
+  projectId: RegistryId;
+  name: string;
+  engineeringIdentity?: string;
+  lessons: LessonItem[];
+  scope?: { level: string; concern: string };
+}
 
 export interface ProfileView {
   mode: ObservatoryMode;
@@ -193,7 +191,6 @@ export function buildProfileView({
   });
 
   const allLessons = profile.lessons.map(toLesson);
-  const pattern = getPattern(profile.principlePatternId);
 
   const buildFocus = (): {
     focus: ProfileFocus | null;
@@ -224,19 +221,28 @@ export function buildProfileView({
       }
     }
 
-    if (target.kind === "pattern" && pattern && pattern.id === target.id) {
-      return {
-        focus: { kind: "pattern", patternId: pattern.id, name: pattern.name },
-        notice: null,
-      };
-    }
-
-    return { focus: null, notice: describeAppState("not-found", target.kind) };
+    // Profile renders project links only. A shell that honors `accepts` never
+    // sends anything else; if one arrives anyway, say so rather than drop it.
+    return {
+      focus: null,
+      notice:
+        target.kind === "project"
+          ? describeAppState("not-found", "project")
+          : {
+              kind: "not-found",
+              message: `Profile does not show ${target.kind} links.`,
+            },
+    };
   };
 
   const principles = (): ProfileSection => ({
     id: "principles",
-    identityName: pattern?.name ?? "",
+    identity: {
+      name: profile.engineeringIdentity.name,
+      status: profile.engineeringIdentity.status,
+      note: IDENTITY_CANDIDATE_NOTE,
+      provenance: authored(profile.engineeringIdentity.source),
+    },
     separations: profile.separations.map((separation) => ({
       id: separation.id,
       text: `${sentenceCase(separation.from)} does not become ${separation.into}.`,
@@ -247,14 +253,6 @@ export function buildProfileView({
         ? allLessons
         : allLessons.slice(0, depth.lessonLimit),
     totalLessons: allLessons.length,
-    pattern:
-      anatomy && pattern
-        ? {
-            id: pattern.id,
-            strength: pattern.strength,
-            source: pattern.source,
-          }
-        : undefined,
   });
 
   const progression = (): ProfileSection => {
@@ -359,14 +357,6 @@ export function buildProfileView({
           : [];
       },
     );
-    if (pattern) {
-      references.push({
-        kind: "pattern",
-        id: pattern.id,
-        name: pattern.name,
-        via: ["principle"],
-      });
-    }
 
     return {
       id: "node",

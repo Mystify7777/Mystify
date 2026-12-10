@@ -17,14 +17,17 @@ export const profileApp = defineApp({
     "The engineer behind the work: identity, progression and working principles.",
   keywords: ["about", "identity", "principles", "background", "engineer"],
   access: SHARED_APP_ACCESS,
-  accepts: ["project", "pattern"],
+  accepts: ["project"],
   component: ProfileApp,
 });
 
 /**
  * How another app links to the Profile: a project target shows what that
- * project says about the engineer; a pattern target focuses the engineering
- * identity. The Projects App uses this once apps can launch each other.
+ * project says about the engineer. The Projects App uses this once apps can
+ * launch each other.
+ *
+ * Pattern targets are not accepted: the engineering identity is a candidate,
+ * not a confirmed registry Pattern. Re-accept "pattern" when it is confirmed.
  */
 export function profileLaunchRequest(target: TraversalTarget): LaunchRequest {
   return { appId: profileApp.id, intent: { target } };

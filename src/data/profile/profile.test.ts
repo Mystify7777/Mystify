@@ -66,8 +66,16 @@ describe("profile data: registry references", () => {
     }
   });
 
-  it("names the engineering identity with a pattern that exists", () => {
-    expect(getPattern(profile.principlePatternId)).toBeDefined();
+  it("presents the engineering identity as a sourced candidate", () => {
+    expect(profile.engineeringIdentity.name).toBe("Category Integrity");
+    expect(profile.engineeringIdentity.status).toBe("candidate");
+    expect(profile.engineeringIdentity.source.trim()).not.toBe("");
+  });
+
+  it("claims no registry Pattern anywhere in the authored data", () => {
+    // The pattern is unconfirmed (derived, evidence unresolved): no reference.
+    expect(JSON.stringify(profile)).not.toMatch(/pat-\d/);
+    expect(profile).not.toHaveProperty("principlePatternId");
   });
 
   it("covers every AquaVeda version record in its lesson and scope step", () => {
@@ -101,7 +109,7 @@ describe("profile data: no repetition of the Evidence Card", () => {
     RECRUITER_IDENTITY.engineeringPrinciple,
     CATEGORY_INTEGRITY.statement,
     ...RECRUITER_CREDENTIALS.map((credential) => credential.value),
-    getPattern(profile.principlePatternId)?.statement ?? "",
+    getPattern("pat-01")?.statement ?? "",
   ].map((text) => text.toLowerCase());
 
   it("repeats none of the card's sentences or credentials", () => {

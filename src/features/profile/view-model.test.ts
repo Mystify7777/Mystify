@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getPattern, getProjects } from "@/data/registry/store";
+import { getProjects } from "@/data/registry/store";
 import { PROFILE_DEPTH, profileDepthFor } from "@/features/profile/depth";
 import {
   buildProfileView,
@@ -113,6 +113,34 @@ describe("one identity, three lenses", () => {
   });
 });
 
+describe("engineering identity is a candidate", () => {
+  it.each(MODES)("labels it a candidate in %s", (mode) => {
+    const { identity } = section(view(mode), "principles");
+    expect(identity.name).toBe("Category Integrity");
+    expect(identity.status).toBe("candidate");
+    expect(identity.note).toBe(
+      "Candidate. Not yet confirmed as a registry pattern.",
+    );
+  });
+
+  it("never exposes a registry pattern record in any mode", () => {
+    for (const mode of MODES) {
+      const json = JSON.stringify(view(mode));
+      expect(json).not.toMatch(/pat-\d/);
+      expect(json).not.toContain("strength");
+    }
+  });
+
+  it("tags the identity as AUTHORED in Engineer only", () => {
+    expect(section(view("engineer"), "principles").identity.provenance).toEqual(
+      { kind: "AUTHORED", ref: "Master Context v2 §5.1" },
+    );
+    expect(
+      section(view("recruiter"), "principles").identity.provenance,
+    ).toBeUndefined();
+  });
+});
+
 describe("anatomy gating", () => {
   it("includes no provenance outside Engineer", () => {
     expect(provenanceCount(view("recruiter"))).toBe(0);
@@ -132,15 +160,7 @@ describe("anatomy gating", () => {
     );
   });
 
-  it("exposes the raw pattern record and enum status only in Engineer", () => {
-    const pattern = getPattern("pat-01");
-    expect(section(view("explorer"), "principles").pattern).toBeUndefined();
-    expect(section(view("engineer"), "principles").pattern).toEqual({
-      id: "pat-01",
-      strength: pattern?.strength,
-      source: pattern?.source,
-    });
-
+  it("exposes the raw enum status only in Engineer", () => {
     const status = (mode: ObservatoryMode) =>
       section(view(mode), "progression").chains[0].versions[0].status;
     expect(status("explorer")).toBe("Archived");
@@ -217,13 +237,9 @@ describe("node (Engineer)", () => {
     });
   });
 
-  it("references the engineering-identity pattern", () => {
-    expect(node().references).toContainEqual({
-      kind: "pattern",
-      id: "pat-01",
-      name: "Category Integrity",
-      via: ["principle"],
-    });
+  it("references projects only, never a registry pattern", () => {
+    expect(node().references.length).toBeGreaterThan(0);
+    expect(node().references.every((r) => r.kind === "project")).toBe(true);
   });
 });
 
@@ -267,11 +283,12 @@ describe("linking in from another app", () => {
     expect(focus?.kind === "project" && focus.scope).toBeUndefined();
   });
 
-  it("focuses the engineering-identity pattern", () => {
-    expect(view("engineer", { kind: "pattern", id: "pat-01" }).focus).toEqual({
-      kind: "pattern",
-      patternId: "pat-01",
-      name: "Category Integrity",
+  it("does not focus a pattern: the identity is a candidate, not a registry node", () => {
+    const profile = view("engineer", { kind: "pattern", id: "pat-01" });
+    expect(profile.focus).toBeNull();
+    expect(profile.notice).toEqual({
+      kind: "not-found",
+      message: "Profile does not show pattern links.",
     });
   });
 
@@ -284,17 +301,18 @@ describe("linking in from another app", () => {
     });
   });
 
-  it("reports an unknown pattern as not-found", () => {
-    expect(view("explorer", { kind: "pattern", id: "pat-99" }).notice).toEqual({
-      kind: "not-found",
-      message: "This pattern is not in the registry.",
-    });
+  it("says the same for any pattern ID, known to the registry or not", () => {
+    for (const id of ["pat-01", "pat-99"]) {
+      expect(view("explorer", { kind: "pattern", id }).notice?.message).toBe(
+        "Profile does not show pattern links.",
+      );
+    }
   });
 
-  it("reports a kind it does not render as not-found", () => {
+  it("reports any other kind it does not render, never silently", () => {
     expect(view("explorer", { kind: "constraint", id: "c1" }).notice).toEqual({
       kind: "not-found",
-      message: "This constraint is not in the registry.",
+      message: "Profile does not show constraint links.",
     });
   });
 

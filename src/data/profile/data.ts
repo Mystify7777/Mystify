@@ -18,7 +18,11 @@ export const profileData: ProfileData = Object.freeze<ProfileData>({
     graduating: 2026,
     source: `${MC} · Appendix`,
   },
-  principlePatternId: "pat-01",
+  engineeringIdentity: {
+    name: "Category Integrity",
+    status: "candidate",
+    source: `${MC} §5.1`,
+  },
   separations: [
     {
       id: "evidence-conclusion",
