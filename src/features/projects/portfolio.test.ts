@@ -33,20 +33,18 @@ describe("locked portfolio taxonomy", () => {
   });
 
   it("classifies every registry project into the locked tier", () => {
-    expect(tierOf("mystify")).toBe("flagship");
+    expect(tierOf("mystify")).toBeNull();
     expect(tierOf("cybershield")).toBe("flagship");
     expect(tierOf("halotask")).toBe("flagship");
-    expect(tierOf("stocksphere")).toBe("featured");
+    expect(tierOf("stocksphere")).toBe("flagship");
     expect(tierOf("aquaveda-v0")).toBe("evolution");
     expect(tierOf("aquaveda-v1")).toBe("evolution");
     expect(tierOf("aquaveda-v2")).toBe("evolution");
     expect(tierOf("devlens")).toBe("development");
   });
 
-  it("leaves no registry project without a tier", () => {
-    for (const record of getProjects()) {
-      expect(getPortfolioTier(record), record.id).not.toBeNull();
-    }
+  it("leaves Mystify untiered while keeping it in the shared index", () => {
+    expect(tierOf("mystify")).toBeNull();
   });
 
   it("keeps exactly the three flagships, matching the Recruiter sequence", () => {
@@ -65,12 +63,12 @@ describe("locked portfolio taxonomy", () => {
       getFlagshipCardModels(getFlagshipProjects()).map(
         (model) => model.projectId,
       ),
-    ).toEqual(["mystify", "cybershield", "halotask"]);
+    ).toEqual(["cybershield", "halotask", "stocksphere"]);
   });
 
-  it("keeps StockSphere Featured and out of the flagship sequence", () => {
-    expect(tierOf("stocksphere")).toBe("featured");
-    expect(FLAGSHIP_SEQUENCE).not.toContain("stocksphere");
+  it("promotes StockSphere to flagship", () => {
+    expect(tierOf("stocksphere")).toBe("flagship");
+    expect(FLAGSHIP_SEQUENCE).toContain("stocksphere");
   });
 
   it("gives a project at most one tier, by fixed precedence", () => {
@@ -124,7 +122,7 @@ describe("labels", () => {
     expect(describeDeployment(find("aquaveda-v1"))).toBe(
       "No deployment recorded",
     );
-    expect(describeDeployment(find("mystify"))).toBe("Vercel · Development");
+    expect(describeDeployment(find("mystify"))).toBe("No deployment recorded");
     expect(describeDeployment(find("cybershield"))).toBe("Vercel · Production");
   });
 });

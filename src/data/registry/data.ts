@@ -66,7 +66,7 @@ const projects: RegistryData["projects"] = [
       "How do you prevent one business from seeing another's data?",
     thesis: "Business software succeeds by modeling ownership correctly.",
     engineeringIdentity: "Business Boundaries",
-    maturity: { featured: true },
+    maturity: { flagship: true },
     technologies: ["Java", "Spring Boot", "MySQL", "Docker"],
   },
   {
@@ -146,15 +146,10 @@ const projects: RegistryData["projects"] = [
     type: "SYSTEM",
     consumers: ["Recruiter", "Explorer", "Engineer"],
     status: "ACTIVE",
-    deployment: {
-      platform: "VERCEL",
-      environment: "DEVELOPMENT",
-    },
     repository: { host: "GITHUB", owner: "Mystify7777", repo: "Mystify" },
     entryQuestion: "Why does this portfolio exist?",
     thesis: "Truth exists before presentation.",
     engineeringIdentity: "Ontological Design",
-    maturity: { flagship: true, recruiter: true },
     technologies: [
       "Next.js",
       "TypeScript",

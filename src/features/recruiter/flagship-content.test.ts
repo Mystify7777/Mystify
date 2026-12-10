@@ -3,7 +3,6 @@ import { getFlagshipProjects, getProject } from "@/data/registry/store";
 import type { ProjectRecord } from "@/data/registry/types";
 import {
   FLAGSHIP_SEQUENCE,
-  OBSERVATORY_CARD_LABEL,
   formatTechLine,
   getFlagshipCardModels,
   toFlagshipCardModel,
@@ -25,16 +24,16 @@ describe("flagship selection", () => {
       (model) => model.projectId,
     );
 
-    expect(ids).toEqual(["mystify", "cybershield", "halotask"]);
+    expect(ids).toEqual(["cybershield", "halotask", "stocksphere"]);
   });
 
-  it("never promotes StockSphere, AquaVeda or DevLens", () => {
+  it("never promotes Mystify, AquaVeda or DevLens", () => {
     const ids = getFlagshipCardModels(getFlagshipProjects()).map(
       (model) => model.projectId,
     );
 
     for (const excluded of [
-      "stocksphere",
+      "mystify",
       "aquaveda-v0",
       "aquaveda-v1",
       "aquaveda-v2",
@@ -46,21 +45,25 @@ describe("flagship selection", () => {
   });
 
   it("ignores a flagship flag on a project outside the locked sequence", () => {
-    const stray = project({ id: "stocksphere", name: "StockSphere" });
+    const stray = project({ id: "mystify", name: "Mystify Observatory" });
     const models = getFlagshipCardModels([
-      project({ id: "halotask", name: "HaloTask Pro" }),
+      project({ id: "stocksphere", name: "StockSphere" }),
       stray,
-      project({ id: "mystify", name: "Mystify Observatory" }),
+      project({ id: "halotask", name: "HaloTask Pro" }),
     ]);
 
     expect(models.map((model) => model.projectId)).toEqual([
-      "mystify",
       "halotask",
+      "stocksphere",
     ]);
   });
 
   it("keeps the sequence definition aligned with the locked order", () => {
-    expect(FLAGSHIP_SEQUENCE).toEqual(["mystify", "cybershield", "halotask"]);
+    expect(FLAGSHIP_SEQUENCE).toEqual([
+      "cybershield",
+      "halotask",
+      "stocksphere",
+    ]);
   });
 });
 
@@ -87,15 +90,6 @@ describe("flagship card model", () => {
 
     expect(model.engineeringIdentity).toBe("Evidence Aggregation");
     expect(model.thesis).toBe("T");
-  });
-
-  it("marks only the Observatory card as special", () => {
-    const models = getFlagshipCardModels(getFlagshipProjects());
-
-    expect(models.filter((model) => model.specialLabel !== null)).toHaveLength(
-      1,
-    );
-    expect(models[0].specialLabel).toBe(OBSERVATORY_CARD_LABEL);
   });
 
   it("formats the technology line as one sentence-style line", () => {

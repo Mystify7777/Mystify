@@ -62,14 +62,15 @@ describe("one engine renders every registry project", () => {
     expect(a).toEqual(b);
   });
 
-  it("does not describe Mystify's development deployment as production", () => {
+  it("reports no deployment for Mystify instead of implying one", () => {
     const mystify = getProjects().find((item) => item.id === "mystify")!;
     const evidence = layer(
       buildProjectView(mystify, "recruiter").layers,
       "evidence",
     );
 
-    expect(evidence.deployment?.summary).toBe("Vercel · Development");
+    expect(mystify.deployment).toBeUndefined();
+    expect(evidence.deployment).toBeNull();
   });
 });
 
