@@ -16,24 +16,34 @@ const VALID_MODES: readonly ObservatoryMode[] = [
   "engineer",
 ];
 
+// The preference is a convenience: storage can be unavailable (privacy
+// settings, quota, sandboxed frames), and even reading `window.localStorage`
+// can throw, so failures never block choosing or clearing a mode.
 function readStoredMode(): ObservatoryMode | null {
   if (typeof window === "undefined") return null;
 
-  const storedMode = window.sessionStorage.getItem(MODE_STORAGE_KEY);
-  return VALID_MODES.includes(storedMode as ObservatoryMode)
-    ? (storedMode as ObservatoryMode)
-    : null;
+  try {
+    const storedMode = window.localStorage.getItem(MODE_STORAGE_KEY);
+    return VALID_MODES.includes(storedMode as ObservatoryMode)
+      ? (storedMode as ObservatoryMode)
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 function writeStoredMode(mode: ObservatoryMode | null) {
   if (typeof window === "undefined") return;
 
-  if (mode === null) {
-    window.sessionStorage.removeItem(MODE_STORAGE_KEY);
-    return;
+  try {
+    if (mode === null) {
+      window.localStorage.removeItem(MODE_STORAGE_KEY);
+    } else {
+      window.localStorage.setItem(MODE_STORAGE_KEY, mode);
+    }
+  } catch {
+    // The in-memory mode still applies for this page load.
   }
-
-  window.sessionStorage.setItem(MODE_STORAGE_KEY, mode);
 }
 
 interface ObservatoryState {
@@ -60,6 +70,8 @@ interface ObservatoryState {
 }
 
 export const useObservatoryStore = create<ObservatoryState>((set) => ({
+  // Always null at creation so the server render matches the first client
+  // render; the stored preference is applied by hydrateMode() after mount.
   mode: null,
   windows: [],
   notifications: [],

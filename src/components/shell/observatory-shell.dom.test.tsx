@@ -31,12 +31,12 @@ const resetStore = () =>
   );
 
 beforeEach(() => {
-  window.sessionStorage.setItem("observatory.mode", "recruiter");
+  window.localStorage.setItem("observatory.mode", "recruiter");
   resetStore();
 });
 afterEach(() => {
   cleanup();
-  window.sessionStorage.clear();
+  window.localStorage.clear();
   resetStore();
 });
 
