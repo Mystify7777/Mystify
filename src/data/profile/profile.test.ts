@@ -1,0 +1,152 @@
+import { describe, expect, it } from "vitest";
+import { PROFILE_LINKS } from "@/data/profile/links";
+import { getProfile } from "@/data/profile/store";
+import { getPattern, getProject, getProjects } from "@/data/registry/store";
+import {
+  CATEGORY_INTEGRITY,
+  RECRUITER_CONTACT,
+  RECRUITER_CREDENTIALS,
+  RECRUITER_IDENTITY,
+} from "@/features/recruiter/recruiter-content";
+
+const profile = getProfile();
+
+/** Every authored string, flattened, for scanning. */
+function authoredStrings(): string[] {
+  return [
+    profile.name,
+    profile.education.degree,
+    profile.education.institution,
+    ...profile.separations.flatMap((s) => [s.from, s.into]),
+    ...profile.lessons.flatMap((l) => [l.subject, l.lesson]),
+    ...profile.scopeSteps.flatMap((s) => [s.level, s.concern]),
+    ...profile.candidates.flatMap((c) => [c.name, c.note]),
+    ...profile.achievements.map((a) => a.label),
+  ];
+}
+
+describe("profile data: provenance", () => {
+  const sourced = [
+    profile.education,
+    ...profile.separations,
+    ...profile.lessons,
+    ...profile.scopeSteps,
+    ...profile.candidates,
+    ...profile.achievements,
+  ];
+
+  it("gives every authored statement a source", () => {
+    for (const item of sourced) {
+      expect(item.source.trim(), JSON.stringify(item)).not.toBe("");
+    }
+  });
+
+  it("uses unique IDs within each list", () => {
+    for (const list of [
+      profile.separations,
+      profile.lessons,
+      profile.scopeSteps,
+      profile.candidates,
+      profile.achievements,
+    ]) {
+      const ids = list.map((item) => item.id);
+      expect(new Set(ids).size).toBe(ids.length);
+    }
+  });
+});
+
+describe("profile data: registry references", () => {
+  it("only references projects that exist in the registry", () => {
+    const ids = [
+      ...profile.lessons.flatMap((l) => l.projectIds),
+      ...profile.scopeSteps.flatMap((s) => s.projectIds),
+    ];
+    for (const id of ids) {
+      expect(getProject(id), `unknown project "${id}"`).toBeDefined();
+    }
+  });
+
+  it("presents the engineering identity as a sourced candidate", () => {
+    expect(profile.engineeringIdentity.name).toBe("Category Integrity");
+    expect(profile.engineeringIdentity.status).toBe("candidate");
+    expect(profile.engineeringIdentity.source.trim()).not.toBe("");
+  });
+
+  it("claims no registry Pattern anywhere in the authored data", () => {
+    // The pattern is unconfirmed (derived, evidence unresolved): no reference.
+    expect(JSON.stringify(profile)).not.toMatch(/pat-\d/);
+    expect(profile).not.toHaveProperty("principlePatternId");
+  });
+
+  it("covers every AquaVeda version record in its lesson and scope step", () => {
+    const versions = getProjects()
+      .filter((project) => project.name === "AquaVeda")
+      .map((project) => project.id);
+    const lesson = profile.lessons.find((l) => l.subject === "AquaVeda");
+    const step = profile.scopeSteps.find((s) => s.id === "community");
+    expect(versions.length).toBeGreaterThan(1);
+    for (const id of versions) {
+      expect(lesson?.projectIds).toContain(id);
+      expect(step?.projectIds).toContain(id);
+    }
+  });
+
+  it("orders the scope progression exactly as the source does", () => {
+    expect(profile.scopeSteps.map((s) => s.level)).toEqual([
+      "Application level",
+      "Product level",
+      "Business level",
+      "Community level",
+      "Engineering level",
+      "Knowledge level",
+    ]);
+  });
+});
+
+describe("profile data: no repetition of the Evidence Card", () => {
+  const cardCopy = [
+    RECRUITER_IDENTITY.thesis,
+    RECRUITER_IDENTITY.engineeringPrinciple,
+    CATEGORY_INTEGRITY.statement,
+    ...RECRUITER_CREDENTIALS.map((credential) => credential.value),
+    getPattern("pat-01")?.statement ?? "",
+  ].map((text) => text.toLowerCase());
+
+  it("repeats none of the card's sentences or credentials", () => {
+    for (const text of authoredStrings()) {
+      const lower = text.toLowerCase();
+      for (const copy of cardCopy) {
+        expect(copy.includes(lower) && lower.length >= 20, text).toBe(false);
+        expect(lower.includes(copy) && copy.length >= 8, text).toBe(false);
+      }
+    }
+  });
+
+  it("leaves out the credentials the card already carries", () => {
+    const text = authoredStrings().join(" ").toLowerCase();
+    expect(text).not.toContain("cgpa");
+    expect(text).not.toContain("8.52");
+    expect(text).not.toContain("sih");
+  });
+
+  it("does not use the card's role line", () => {
+    expect(authoredStrings().join(" ")).not.toContain(RECRUITER_IDENTITY.role);
+  });
+});
+
+describe("profile links", () => {
+  it("lists https links with unique IDs", () => {
+    expect(new Set(PROFILE_LINKS.map((l) => l.id)).size).toBe(
+      PROFILE_LINKS.length,
+    );
+    for (const link of PROFILE_LINKS) {
+      expect(link.href.startsWith("https://")).toBe(true);
+    }
+  });
+
+  it("stays identical to the Recruiter contact card's links", () => {
+    expect(PROFILE_LINKS.map(({ label, href }) => ({ label, href }))).toEqual(
+      RECRUITER_CONTACT.links.map(({ label, href }) => ({ label, href })),
+    );
+  });
+});
