@@ -178,6 +178,7 @@ This interface is **proposed for explicit adoption/versioning**, not a claim tha
 `src/features/projects/` is the shared Project View implementation, not a second registry or independent content database.
 
 Known pieces from the latest architectural review:
+
 - Project view model.
 - Mode/depth policy in `depth.ts`.
 - Evolution presentation.
@@ -195,6 +196,7 @@ Engineer Mode distinguishes:
 - `SIMULATION`: explicitly labeled, stoppable, and never silently active.
 
 State view conditions:
+
 - Deployed and running: live signals may be shown.
 - Deployed but dormant: partial state, with the gap stated.
 - Not deployed: architectural intent only.
@@ -232,6 +234,7 @@ The six intended registries are:
 **Do not treat Master Context v2 §6.1 as the sole current implementation schema.** Its fields conflict with the Constitution/Doc 4 and current code.
 
 Examples of known conflict:
+
 - MC2 Constraint fields include `severity`, `impact`, `response`, `review`, `cost`, and `nature`; Doc 4 rejects several of these and instead models constraint meaning through relationships.
 - MC2 Tradeoff includes `alternatives`; Doc 4 excludes it, but the locked Engineer Level 1 Tradeoffs view requires at least one alternative.
 - MC2 Observation is a prose fact with `occurred`, `context`, `evidence`; Doc 4/code uses typed subject, observer, timestamp, scope, provenance, and metadata.
@@ -245,6 +248,7 @@ Examples of known conflict:
 The latest Issue #9 architectural review recommends:
 
 **Constraint node**
+
 - Follow Doc 4 §2.1 unchanged.
 - Keep node identity and summary.
 - Do not add `severity`, `impact`, `nature`, or `review`.
@@ -253,6 +257,7 @@ The latest Issue #9 architectural review recommends:
 - Constraint response/cost should be derived from linked Tradeoffs; if no response Tradeoff exists, state honestly that no response is recorded.
 
 **Tradeoff node**
+
 - Follow Doc 4 §2.2, with proposed additive fields:
   - `alternatives: string[]` (at least one).
   - `cost?: string`.
@@ -261,6 +266,7 @@ The latest Issue #9 architectural review recommends:
 - Do not add severity, impact, confidence, or category to the node.
 
 **Relationship declarations**
+
 - `AFFECTS`: Constraint → Project; owned by ConstraintRegistry; carries per-project status.
 - `RESPONSE_TO`: Tradeoff → Constraint; owned by TradeoffRegistry.
 - `EMBODIED_BY`: Tradeoff → Project; owned by TradeoffRegistry.
@@ -272,6 +278,7 @@ These are proposed changes pending explicit approval, MC2 v2.1, and a Doc 4 amen
 ### 5.4 Population: corrected state
 
 The August 2026 Master Context v2 claimed:
+
 - Project: 8
 - Constraint: 8
 - Tradeoff: 9
@@ -280,6 +287,7 @@ The August 2026 Master Context v2 claimed:
 - Discovery: 0
 
 A later repository audit at commit `433908d` found:
+
 - Project records: 8, including three AquaVeda versions.
 - Constraint records: 0.
 - Tradeoff records: 0.
@@ -292,6 +300,7 @@ The one Pattern record is currently `DERIVED` despite having zero supporting Obs
 **Therefore the earlier 8/9/10 population counts must not be repeated as actual registry counts.** They are unsupported by the later repository audit. PR #52/#53/#54 subsequently changed project-category/schema-related implementation, but a fresh post-merge code audit is required before publishing new exact totals.
 
 Registry population must remain evidence-backed:
+
 - Constraints are conditions that restrict available decisions, not generic implementation requirements.
 - Tradeoffs require a real decision, alternatives, rationale, and defensible gained/sacrificed exchange.
 - Observations are pure facts: no conclusions, lessons, or interpretations.
@@ -303,6 +312,7 @@ Registry population must remain evidence-backed:
 ### 5.5 Reconstruction work
 
 Registry reconstruction is underway, beginning with CyberShield. Current recovered facts include:
+
 - CyberShield evolved from a broad awareness/community/reporting concept toward TrustScan-centered passive trust intelligence.
 - TrustScan V3 is passive-only; intrusive scanning, browser extension, scheduled monitoring, and team SaaS scope were excluded/deferred.
 - Implemented signals include Google Safe Browsing, DNS, TLS, HTTP headers, and RDAP.
@@ -331,6 +341,7 @@ The August portfolio taxonomy listed:
 **Important portfolio caveat:** the profile README decision on 12 November 2026 placed Mystify in Portfolio / Early Experimental rather than Featured, with CyberShield, HaloTask Pro, and StockSphere as Featured. The registry later gained `flagship: true` on 5 December without a recorded rationale. This is a genuine classification conflict. Do not silently resolve it. The Recruiter product specification names Mystify, CyberShield, and HaloTask Pro as the three flagship cards; portfolio/profile classification and Recruiter card taxonomy must be reconciled explicitly.
 
 AquaVeda evolution:
+
 ```text
 AquaVeda v0 (SIH prototype)
        |
@@ -359,6 +370,7 @@ Deployment claims and URLs must be rechecked against live deployments before the
 8. Recompute counts from actual registry data; never hardcode planning counts.
 
 Dependencies:
+
 - Schema ruling blocks typed Constraint/Tradeoff views.
 - Authored records block History, Constraints, Tradeoffs, and evidence-backed Category Integrity.
 - Relationship layer blocks cross-project traversal and recurring-constraint analysis.
@@ -369,6 +381,7 @@ Dependencies:
 Issues #7/#8 are substantially implemented but were still open in the latest architectural review.
 
 Complete the Projects feature as the shared content surface:
+
 - project overview and architecture;
 - Tradeoffs;
 - Constraints;
@@ -384,6 +397,7 @@ Do not duplicate Project content in Engineer Mode.
 Build after the data and relationship foundation is trustworthy.
 
 Recommended sequence from the latest architectural review:
+
 1. Engineer workspace and per-mode shell configuration.
 2. Constraints and Tradeoffs views (once schema/content is approved).
 3. History, reusing AquaVeda's evolution chain.
@@ -398,6 +412,7 @@ Level 2 requires subsystem data. A representative CyberShield Threat Engine exam
 ### Priority 3 — Explorer
 
 Explorer depends on Engineer work per the current planning sequence and also requires:
+
 - Entity and Sector registries (defined in Doc 4 but absent from current RegistryData);
 - Discovery population;
 - authored discovery content;
@@ -411,6 +426,7 @@ Discovery state must not write back into the canonical registry.
 The shared-app strategy is approved: one implementation, three presentations.
 
 Planned specification/build order:
+
 1. Projects App — highest priority and dependency for Recruiter project navigation.
 2. Profile App — identity, timeline, engineering philosophy, resume, contact.
 3. Lab — experiments and discovery-oriented content.
@@ -423,11 +439,13 @@ The older August order placed shell primitives, shell systems (Status Bar, Dock,
 Mystify is a special case: portfolio, graph, OS, knowledge base, flagship/container. A provisional record already exists, so this is a correction/completion task, not a first creation.
 
 Confirmed identity fields:
+
 - Thesis: `Truth exists before presentation.`
 - Entry question: `Why does this portfolio exist?`
 - Engineering identity: `Ontological Design`
 
 Unresolved:
+
 - `signal` and `capability` definitions/values.
 - `type` and `consumers` semantics.
 - Actual deployment status.
@@ -489,6 +507,7 @@ Do not allow these to displace schema, content, and shared Projects dependencies
 ## 9. Implementation and PR review rules
 
 For every implementation task:
+
 1. Define the bounded system and its owning module.
 2. Identify canonical data/state ownership.
 3. Reuse existing shared modules instead of duplicating them.
@@ -499,6 +518,7 @@ For every implementation task:
 8. Update documentation only where the change alters a contract or current state.
 
 For PR reviews:
+
 - Inspect actual diff, surrounding code, tests, and CI.
 - Separate blockers/regressions from non-blocking polish.
 - Do not invent requirements.
@@ -549,11 +569,13 @@ Wireframe labels and example records must be treated as illustrative unless inde
 Master Context is the architectural checksum for implementation.
 
 When a change conflicts with this snapshot:
+
 - If implementation violates an approved decision, fix the implementation.
 - If new evidence or an explicit user decision changes the architecture, update the relevant governing document and increment the Master Context version.
 - Never silently change schema, ownership, relationship semantics, mode truth, or portfolio classification.
 
 Every future update should record:
+
 - date/version;
 - changed decision or state;
 - evidence/source;
@@ -565,6 +587,7 @@ Every future update should record:
 ## Provenance and known limitations
 
 This snapshot consolidates:
+
 - Master Context v2.0 (August 2026).
 - Locked Wireframe PDF (7 pages).
 - PR #39 review summary.
