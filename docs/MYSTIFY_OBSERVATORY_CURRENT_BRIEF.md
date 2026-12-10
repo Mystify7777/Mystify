@@ -157,6 +157,7 @@ Do not replace this structure wholesale. Reuse the working shell and feature bou
 ### What is implemented at the baseline commit
 
 **Application and shell**
+
 - Home route renders `ObservatoryShell`.
 - Global Observatory boot sequence precedes the main experience.
 - Status bar, window manager, dock, notifications, command palette, and registered app contracts exist.
@@ -164,6 +165,7 @@ Do not replace this structure wholesale. Reuse the working shell and feature bou
 - CSS custom properties and Tailwind color tokens exist, although some values are duplicated rather than derived from one token source.
 
 **Mode gateway**
+
 - Selector presents Recruiter, Explorer, and Engineer; Recruiter is visibly recommended.
 - Keyboard arrow navigation and responsive card layout exist.
 - Mode is committed when the visitor enters.
@@ -173,11 +175,13 @@ Do not replace this structure wholesale. Reuse the working shell and feature bou
 - A consistent, always-available mode-switch control is not yet implemented across all modes.
 
 **Recruiter**
+
 - Recruiter workspace contains evidence card, flagship sequence, cross-project signal, and contact card.
 - Project selection from Recruiter can open the shared Projects window.
 - PR #39's review summary is historical evidence about that PR's scope, not a complete assessment of the current Recruiter workspace.
 
 **Projects**
+
 - Shared Projects app exists with registry-backed index and shared project detail renderer.
 - Project view models apply mode depth rules.
 - Project visualization and AquaVeda evolution-chain presentation exist.
@@ -187,12 +191,14 @@ Do not replace this structure wholesale. Reuse the working shell and feature bou
 - Recheck original #7/#8 acceptance criteria before closing them.
 
 **Profile**
+
 - Profile app component, view model, typed authored content, and sections exist.
 - Current profile content includes education, Category Integrity as a candidate identity, separations, project lessons, scope steps, candidate pattern, and selected achievements.
 - Content source comments refer to Master Context v2. Do not assume every desired Profile section, especially open-source contributions and a full timeline, is already presented.
 - Verify app reachability and end-to-end integration before calling Profile complete.
 
 **Other**
+
 - Contact API route and tests exist.
 - Resume PDF is present at `public/resume.pdf`.
 - Placeholder Foundation window exists to exercise shared app/window lifecycle.
@@ -252,6 +258,7 @@ If an older document conflicts with this brief, do not silently follow the older
 Engineer Mode should feel like an investigation, not a list of blog posts.
 
 Useful formats:
+
 - Interactive architecture walkthroughs.
 - Cause/effect investigations.
 - Timelines of a problem, discovery, decision, and correction.
@@ -263,6 +270,7 @@ Useful formats:
 Example direction (not a locked title/spec):
 
 **HaloTask Pro — “The Queue Is a Promise”**
+
 - Follow an offline task mutation from local persistence through the queue to server reconciliation.
 - Inspect account identity binding and session changes.
 - Explore transient failure, expired session, and successful acknowledgement paths.
@@ -270,6 +278,7 @@ Example direction (not a locked title/spec):
 - Label explanatory models clearly when they are not live simulations.
 
 Stories material already reviewed suggests case-study topics:
+
 - HaloTask Pro: offline mutation lifecycle, account isolation, synchronization, history reconciliation, Growth Tree authority.
 - CyberShield: TrustScan evolution, explainable scoring, service boundaries, passive-only scope, confidence and unavailable-signal handling. Some queue/worker infrastructure in its history is planned rather than implemented.
 - DevLens: event capture versus presentation, EventBus/EventStore, plugin boundaries, network instrumentation, session restoration, framework independence.
@@ -311,6 +320,7 @@ Skip completed pieces. Do not rebuild existing functionality just to follow this
 ### Agent task instructions
 
 Every implementation task should state:
+
 - User-visible outcome.
 - Relevant route/component/feature.
 - Existing implementation to reuse.

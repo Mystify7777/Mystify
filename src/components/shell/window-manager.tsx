@@ -21,7 +21,7 @@ export function WindowManager({ children, windowId }: WindowManagerProps) {
   return (
     <section
       aria-label={window.title}
-      className="absolute left-1/2 top-1/2 w-[min(90vw,720px)] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border border-white/10 bg-observatory-panel shadow-2xl"
+      className="fixed left-1/2 top-1/2 w-[min(90vw,720px)] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border border-white/10 bg-observatory-panel shadow-2xl"
       style={{ zIndex: window.zIndex }}
       onMouseDown={() => focusWindow(window.id)}
     >

@@ -4,35 +4,50 @@ const REPO = `https://github.com/Mystify7777/Halotask-Pro/blob/${REVISION}`;
 export const STORY_URL =
   "https://github.com/Mystify7777/stories/blob/b7851046466a850708fbe1abe650f1a7d1f7676e/stories/halotask-pro/03-the-queue-is-a-promise.md";
 
-const client = (path: string) => ({ label: path, href: `${REPO}/halotasks-client/src/${path}` });
-const server = (path: string) => ({ label: `server/${path}`, href: `${REPO}/halotasks-server/${path}` });
+const client = (path: string) => ({
+  label: path,
+  href: `${REPO}/halotasks-client/src/${path}`,
+});
+const server = (path: string) => ({
+  label: `server/${path}`,
+  href: `${REPO}/halotasks-server/${path}`,
+});
 
 export const STAGES = [
   {
     id: "persist",
     name: "Save locally",
-    claim: "The changed task list and its queue entry are written in one IndexedDB transaction.",
+    claim:
+      "The changed task list and its queue entry are written in one IndexedDB transaction.",
     detail: [
       "Both are stored or neither is, so a reload cannot show a change that has nothing queued to carry it.",
       "The screen renders after the commit resolves.",
     ],
-    evidence: [client("offline/localMutations.ts"), client("offline/localMutations.test.ts")],
+    evidence: [
+      client("offline/localMutations.ts"),
+      client("offline/localMutations.test.ts"),
+    ],
   },
   {
     id: "queue",
     name: "Queue intent",
-    claim: "Each account has its own queue, which keeps current intent rather than every keystroke.",
+    claim:
+      "Each account has its own queue, which keeps current intent rather than every keystroke.",
     detail: [
       "Later edits fold into a pending create or update.",
       "Completing and re-opening are events, so completion entries are never merged or dropped by a delete.",
       "The old ownerless queue is discarded instead of being given to whoever signs in next.",
     ],
-    evidence: [client("offline/syncQueue.ts"), client("offline/syncQueue.test.ts")],
+    evidence: [
+      client("offline/syncQueue.ts"),
+      client("offline/syncQueue.test.ts"),
+    ],
   },
   {
     id: "identity",
     name: "Bind identity",
-    claim: "A run captures the account and token together and uses both until it ends.",
+    claim:
+      "A run captures the account and token together and uses both until it ends.",
     detail: [
       "The request interceptor checks the session and applies the bound token with no await in between.",
       "If either changed, the request is refused before it is sent.",
@@ -47,7 +62,8 @@ export const STAGES = [
   {
     id: "send",
     name: "Send safely",
-    claim: "Retries are recognised by the server, with a different key for each kind of change.",
+    claim:
+      "Retries are recognised by the server, with a different key for each kind of change.",
     detail: [
       "A mutation ID is stored before anything is sent, then entries go out in batches.",
       "Create: the local ID is unique per user. Update: mutation ID plus fingerprint, for the last 25 per task.",
@@ -63,13 +79,17 @@ export const STAGES = [
   {
     id: "settle",
     name: "Reconcile",
-    claim: "An answer settles only what was sent; work done while it was in flight survives.",
+    claim:
+      "An answer settles only what was sent; work done while it was in flight survives.",
     detail: [
       "The queue and task list are re-read and written in one transaction.",
       "An edit merged in mid-request stays queued as an update.",
       "A task deleted while its create was in flight gets a queued delete.",
     ],
-    evidence: [client("offline/syncQueue.ts"), client("offline/reconcile.realdb.test.ts")],
+    evidence: [
+      client("offline/syncQueue.ts"),
+      client("offline/reconcile.realdb.test.ts"),
+    ],
   },
 ];
 
