@@ -1,10 +1,10 @@
 # Mystify Observatory — Current Product & Implementation Brief
 
-**Version:** 1.0  
+**Version:** 1.1  
 **Updated:** 10 December 2026  
 **Repository:** https://github.com/Mystify7777/Mystify  
-**Baseline commit:** `6fab42dfd0f891e1e28d87cdaa2a484fbb3be0c1` (PR #59 merge)  
-**Status:** Working brief for implementation agents
+**Repository snapshot:** `f5b79ed02ba339114000bb627d7f3050ced4a061` (PR #70 merge)  
+**Status:** Current working brief for implementation agents
 
 > This is the current working brief for product direction and implementation. It is not a constitution, a complete architecture specification, or proof that every described feature exists. Repository reality records what was present at the baseline commit; product direction records the user's current decisions. Where they differ, preserve the product decision and record the implementation gap.
 
@@ -42,7 +42,7 @@ Treat these as the current product direction. Do not silently replace them with 
 - On consecutive visits, restore the visitor's last selected mode.
 - A shared mode-switch control should remain available after entering a mode.
 
-**Implementation note:** current code persists mode in `sessionStorage`, which survives navigation/reloads within a tab session but does not reliably restore choice across separate visits/browser sessions. Move to `localStorage` or another proportionate persistent mechanism. Do not claim this requirement is already satisfied.
+**Implementation note:** the current implementation persists the selected mode in browser `localStorage`. The smoke test confirmed mode switching, but did not independently verify persistence across a fresh browser session.
 
 ### Mode presentation
 
@@ -119,15 +119,14 @@ This is presentation order, not a claim that all four are deployed or equally ma
 
 ## 3. Repository reality check
 
-### Baseline and housekeeping
+### Repository snapshot and housekeeping
 
-PR **#59** (`chore: clean up repository and simplify CI`) was merged on 10 December 2026.
+This brief reflects `master` at **`f5b79ed02ba339114000bb627d7f3050ced4a061`**, the merge commit for PR **#70** (`feat: add Credentials app and related functionality`) on 10 December 2026. Refresh this snapshot after material repository changes.
 
-- Merge commit: `6fab42dfd0f891e1e28d87cdaa2a484fbb3be0c1`
-- The PR branch's Quality workflow passed.
-- Post-merge Quality workflow run **#237** completed successfully.
-- Historical documents were moved under `docs/archive/`; no historical source files were deleted.
-- Prettier remains available through `npm run format`, but is no longer a push/PR quality gate.
+- PR #59's repository cleanup remains in effect: historical documents are under `docs/archive/`; no historical source files were deleted.
+- Prettier remains available through `npm run format`, but is not a push/PR quality gate.
+- PR #70 added the Credentials app and an Engine Room foundation/inspection experience, wired Credentials into `ObservatoryShell`, and added tests for these features.
+- Explorer and Engineer are no longer placeholders. Both have working surfaces, with remaining work tracked by #71 and #72.
 
 ### Stack and quality workflow
 
@@ -154,7 +153,7 @@ CI runs `npm ci`, tests, type-check, lint, and build. Keep checks proportionate 
 
 Do not replace this structure wholesale. Reuse the working shell and feature boundaries, then simplify only where implementation demonstrates a real need.
 
-### What is implemented at the baseline commit
+### What is implemented at the current repository snapshot
 
 **Application and shell**
 
@@ -164,15 +163,14 @@ Do not replace this structure wholesale. Reuse the working shell and feature bou
 - Dark visual foundation and responsive Tailwind layout exist.
 - CSS custom properties and Tailwind color tokens exist, although some values are duplicated rather than derived from one token source.
 
-**Mode gateway**
+**Mode gateway and shared shell**
 
 - Selector presents Recruiter, Explorer, and Engineer; Recruiter is visibly recommended.
-- Keyboard arrow navigation and responsive card layout exist.
-- Mode is committed when the visitor enters.
-- Mode state is held in Zustand and persisted through `sessionStorage`.
-- Recruiter has its own boot sequence.
-- Explorer and Engineer currently reach a placeholder/reserved-mode surface, not finished experiences.
-- A consistent, always-available mode-switch control is not yet implemented across all modes.
+- Keyboard navigation and responsive mode selection exist.
+- Mode state is held in Zustand and persisted through browser `localStorage`.
+- The Observatory shell includes the window manager, dock, command palette, notifications, app registration, and shared app lifecycle.
+- A global boot sequence precedes the main experience. A separate Recruiter boot sequence also exists.
+- Smoke testing confirmed perspective switching and access to shared shell controls. Cross-session preference persistence should still be explicitly verified.
 
 **Recruiter**
 
@@ -180,15 +178,15 @@ Do not replace this structure wholesale. Reuse the working shell and feature bou
 - Project selection from Recruiter can open the shared Projects window.
 - PR #39's review summary is historical evidence about that PR's scope, not a complete assessment of the current Recruiter workspace.
 
-**Projects**
+**Projects, Explorer, and Engineer**
 
 - Shared Projects app exists with registry-backed index and shared project detail renderer.
-- Project view models apply mode depth rules.
-- Project visualization and AquaVeda evolution-chain presentation exist.
-- Project navigation uses stable project IDs and includes back-to-index and missing-project handling.
-- Shell coordinates the Projects window and project commands.
-- Full mode integration and reliable reachability from Explorer/Engineer remain open work, tracked by Issues #58 and #56.
-- Recheck original #7/#8 acceptance criteria before closing them.
+- Project view models apply mode depth rules; navigation uses stable IDs, back-to-index behavior, and missing-project handling.
+- Project visualization and the AquaVeda v0 → v1 → v2 evolution chain exist.
+- Explorer now supports the project discovery surface, including the catalogue, search/filtering, and project inspection. Remaining practical discovery work is tracked by #71.
+- Engineer now includes the Engine Room inspection foundation and evidence/limit views. Integration and the first complete evidence-backed inspection remain tracked by #72.
+- Shell-to-Projects integration/navigation is tracked by #58; shell discoverability, viewport, responsive, and accessibility polish is tracked by #56.
+- Recheck original #7/#8 acceptance criteria before closing them; do not close them solely because a UI exists.
 
 **Profile**
 
@@ -197,16 +195,17 @@ Do not replace this structure wholesale. Reuse the working shell and feature bou
 - Content source comments refer to Master Context v2. Do not assume every desired Profile section, especially open-source contributions and a full timeline, is already presented.
 - Verify app reachability and end-to-end integration before calling Profile complete.
 
-**Other**
+**Profile, Credentials, and other apps**
 
-- Contact API route and tests exist.
+- Profile app component, view model, typed authored content, and sections exist; verify reachability and completeness before calling Profile finished.
+- Credentials app was added in PR #70 and is wired into the shell. The Smart India Hackathon 2024 finalist record currently has no verification reference and is marked unverified; see #75.
+- Contact API route and tests exist. Without a valid `CONTACT_WEBHOOK_URL`, it intentionally returns HTTP 503 with `not_configured`; production delivery has not been verified. See #73.
 - Resume PDF is present at `public/resume.pdf`.
-- Placeholder Foundation window exists to exercise shared app/window lifecycle.
-- No finished Explorer environment, Engineer/Engine Room investigation experience, Lab, or Certifications experience was confirmed in this check.
+- Check Lab and remaining Profile work against the current backlog before implementation; an issue's existence is not evidence of completion.
 
 ### Current registry snapshot
 
-At the baseline commit, `src/data/registry/data.ts` contains:
+At `f5b79ed`, `src/data/registry/data.ts` contains:
 
 - **12 Project records**, including three distinct AquaVeda records (v0, v1, v2).
 - **0 Constraint records**.
@@ -215,19 +214,56 @@ At the baseline commit, `src/data/registry/data.ts` contains:
 - **1 Pattern record**: Category Integrity (`pat-01`), marked `DERIVED`.
 - **0 Discovery records**.
 
-The Pattern has no supporting Observation records in the current arrays. Do not present it as a validated derived pattern. Profile code presents Category Integrity as a candidate.
+The Pattern has no supporting Observation records in the current arrays. Do not present it as a validated derived pattern. Profile code presents Category Integrity as a candidate. Empty collections are repository facts, not a mandate to invent records. Evidence reconstruction is tracked by #74.
 
 Project IDs: `cybershield`, `halotask`, `stocksphere`, `aquaveda-v0`, `aquaveda-v1`, `aquaveda-v2`, `devlens`, `mystify`, `shopstock`, `sweety`, `good-finds`, and `word-wizards`.
 
 These are repository counts, not a claim that the portfolio should display raw registry totals. Do not recreate unsupported August 2026 population counts from older context documents.
 
-### Immediate known gaps from the issue tracker
+### Current backlog and smoke-test follow-ups
 
-- **#58 — Complete mode integration and project navigation:** Projects must be reachable in all three modes using the same project data and renderer, with correct depth boundaries.
-- **#56 — Index reachability and responsive shell polish:** command-palette discoverability, window positioning, mobile visualization label readability, accessible descriptions, and investigation of a reported first-load hydration error (#418).
-- **#6 — Recruiter flagship cards/contact completion:** recheck acceptance against current implementation.
-- **#7/#8 — Shared project view engine and project index:** recheck original acceptance criteria before closing.
-- Explorer, Engineer, Profile, Lab, Certifications, and release work remain in the backlog. Reassess older issue scopes against this brief before assigning implementation; the old blueprint is not a mandatory build sequence.
+The 10 December 2026 local smoke test passed the main Recruiter, Explorer, and Engineer journeys, the shared shell, and a 390×844 mobile viewport. It also confirmed the resume endpoint returned HTTP 200. This was a local test, not deployed-production verification.
+
+New focused follow-ups:
+
+- **#73 — Contact delivery:** configure `CONTACT_WEBHOOK_URL` and verify real end-to-end delivery. The route currently returns `not_configured` when no valid webhook is configured.
+- **#74 — Evidence/content integrity:** reconcile project technology/deployment completeness, reconstruct only defensible engineering evidence, and verify or revise the Recruiter “Across six projects” statement.
+- **#75 — SIH finalist verification:** find an authoritative source or retain the explicitly unverified status.
+- **#76 — First-visit boot experience:** make Skip Intro available immediately and shorten the roughly 10–11 second default sequence.
+- **#77 — Node test compatibility:** investigate why Node 26.8.1 needed `NODE_OPTIONS=--no-experimental-webstorage`; CI currently uses Node 20 and `package.json` allows Node >=20.9.
+- **#78 — ESLint warning:** remove the anonymous default-export warning in `eslint.config.mjs` without changing lint rules.
+
+Related existing issues:
+
+- **#56 — Index reachability and responsive shell polish:** viewport positioning, discoverability, mobile visualization labels, accessible descriptions, and the reported hydration error #418.
+- **#58 — Complete mode integration and project navigation:** shared Projects access and navigation contract across all three modes.
+- **#71 — Explorer practical discovery experience.**
+- **#72 — Engine Room integration and first evidence-backed Engineer inspection.**
+- **#18 — Final visual, interaction, mobile, and accessibility polish.**
+- **#19 — Production deployment/readiness:** deployed smoke test, contact verification, external links, metadata/Open Graph, and release runbook.
+- **#6/#7/#8:** recheck original acceptance criteria against current implementation before closing.
+
+Coordinate focused issues with their umbrella issue. Do not duplicate work from the older blueprint.
+
+
+### Local smoke-test snapshot — 10 December 2026
+
+The following results came from a local development/production-build smoke test, not a deployed production environment:
+
+- Recruiter, Explorer, Engineer, shared shell, project index, Credentials window, command palette, and perspective switching passed the tested desktop flows.
+- Explorer exposed all 12 projects; search/filtering, project inspection, related links, and full project opening passed.
+- Engineer lifecycle, failure-path, evidence, and limitations views passed the tested flows.
+- A 390×844 mobile viewport showed no horizontal overflow. This is one viewport, not a full responsive or accessibility audit.
+- `/resume.pdf` returned HTTP 200 (47,010 bytes).
+- Production build and type-check passed.
+- Tests: under Node 26.8.1, the default `npm test` run reported 51 failures and 593 passes. With `NODE_OPTIONS=--no-experimental-webstorage`, all 45 test files and 644 tests passed. Do not treat the first result as 51 independent product bugs; investigate the runtime interaction in #77.
+- Lint reported one warning for the anonymous default export in `eslint.config.mjs` (#78).
+- Contact submission returned HTTP 503 with `not_configured` because `CONTACT_WEBHOOK_URL` was not configured. No delivery was tested (#73).
+- The global boot sequence totals 11 seconds from configured stage durations. The skip control is only offered after three visits, so first-time visitors cannot skip (#76).
+- The SIH 2024 finalist credential has no verification reference and remains unverified (#75).
+- The content audit found 0 Constraints, 0 Tradeoffs, and 0 Observations; 8/12 projects without deployment information; 4 projects without technology information; and an unclear basis for the Recruiter “Across six projects” wording (#74).
+
+Not covered: deployed production behavior, actual contact delivery, external-link availability, multiple browsers, additional mobile sizes, full WCAG review, or a formal performance audit. Treat these as release/polish work under #18 and #19 rather than claiming they passed.
 
 ## 4. Project content and source-of-truth rules
 
@@ -294,16 +330,16 @@ Use this loop:
 
 ### Build order
 
-1. **Repository reality check** — complete for this baseline; repeat only when repository materially changes.
-2. **Landing and mode navigation** — polish first-visit gateway, explanatory copy, persistence, shared mode switching, and responsive behavior.
+1. **Repository reality check** — refreshed at `f5b79ed`; repeat after material repository changes.
+2. **Landing and mode navigation** — verify cross-session persistence and shared mode switching; address the first-visit boot/skip experience in #76.
 3. **Recruiter journey** — finish the 90-second evaluation path, correct featured order, project proof, resume, contact, and clear navigation.
 4. **Shared Projects experience** — complete index reachability, project detail, responsive behavior, and mode depth.
 5. **Populate/polish strongest projects** — begin with AquaVeda, HaloTask Pro, CyberShield, and StockSphere in the agreed order; validate content and status.
-6. **Explorer** — categories, technologies, project cards, evolution, related work; relationship map only if it adds real value.
-7. **Engineer** — evidence-backed interactive investigations and technical inspection.
+6. **Explorer** — the core surface exists; complete practical category/technology discovery and project navigation under #71.
+7. **Engineer** — the Engine Room foundation exists; finish shell integration and one evidence-backed inspection under #72.
 8. **Profile, Lab, Certifications** — include open-source contributions as a distinct Profile section.
 9. **Responsive and visual polish** — accessibility, motion, performance, typography, spacing, browser review.
-10. **Deployment and release** — after a meaningful experience is complete; verify every public link and project status with the user.
+10. **Deployment and release** — configure and verify contact delivery (#73), metadata/share presentation, external links, and deployed visitor journeys under #19.
 
 Skip completed pieces. Do not rebuild existing functionality just to follow this sequence.
 
@@ -350,12 +386,12 @@ For reversible implementation choices, use the simplest reasonable option and re
 
 ## 8. Immediate next work
 
-1. Reconcile Issue #56 and #58 scope; keep shell reachability and mode integration distinct but coordinated.
-2. Make the mode gateway satisfy first-visit and return-visit behavior, including persistence across visits and a visible shared mode switch.
-3. Ensure shared Projects is reachable from all three modes before investing in full Explorer/Engineer surfaces.
-4. Align Recruiter featured content with the current order and confirm project status/links before presenting them as live.
-5. Start Explorer with useful category/technology browsing.
-6. Build Engineer Mode as a small number of excellent, evidence-backed investigations rather than a generic article feed.
+1. **Truth and content:** address #74 and #75. Preserve empty evidence collections until records can be reconstructed from defensible source material; correct any Recruiter claim that cannot be mapped to its evidence.
+2. **Visitor experience:** address #76 so first-time visitors can skip the intro and reach the portfolio quickly.
+3. **Contact/release readiness:** configure and verify contact delivery under #73, then complete deployed checks and metadata/link verification under #19.
+4. **Runtime reliability:** investigate the Node 26 Web Storage test interaction under #77; clean the isolated lint warning under #78 when convenient.
+5. **Existing feature follow-through:** coordinate #56/#58 and complete Explorer #71 and Engineer #72 without duplicating shell or project-renderer work.
+6. **Original acceptance criteria:** re-evaluate #6/#7/#8 against current behavior before closing them.
 
 **Working principle**
 
