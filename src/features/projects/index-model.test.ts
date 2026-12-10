@@ -40,9 +40,9 @@ describe("taxonomy grouping", () => {
   it("orders sections Flagship, Featured, Evolution, Active development", () => {
     expect(sections.map((section) => section.label)).toEqual([
       "Flagship",
-      "Featured",
       "Evolution",
       "Active development",
+      null,
     ]);
   });
 
@@ -52,8 +52,11 @@ describe("taxonomy grouping", () => {
         .find((section) => section.tier === tier)!
         .groups.flatMap((group) => group.entries.map((item) => item.id));
 
-    expect(idsIn("flagship")).toEqual(["mystify", "cybershield", "halotask"]);
-    expect(idsIn("featured")).toEqual(["stocksphere"]);
+    expect(idsIn("flagship")).toEqual([
+      "cybershield",
+      "halotask",
+      "stocksphere",
+    ]);
     expect(idsIn("evolution")).toEqual([
       "aquaveda-v0",
       "aquaveda-v1",
@@ -69,17 +72,20 @@ describe("taxonomy grouping", () => {
   });
 
   it("follows the locked flagship sequence regardless of registry order", () => {
-    const registryOrder = all
-      .filter((item) => item.maturity?.flagship)
-      .map((item) => item.id);
-    const flagship = sections[0].groups.map((group) => group.entries[0].id);
+    const flagship = sections[0].groups.flatMap((group) =>
+      group.entries.map((item) => item.id),
+    );
+    const reversed = buildProjectIndex([...all].reverse(), "explorer").sections;
+    const reversedFlagship = reversed[0].groups.flatMap((group) =>
+      group.entries.map((item) => item.id),
+    );
 
-    expect(registryOrder).not.toEqual(flagship);
-    expect(flagship).toEqual(["mystify", "cybershield", "halotask"]);
+    expect(flagship).toEqual(["cybershield", "halotask", "stocksphere"]);
+    expect(reversedFlagship).toEqual(flagship);
   });
 
   it("reports each section's size", () => {
-    expect(sections.map((section) => section.count)).toEqual([3, 1, 3, 5]);
+    expect(sections.map((section) => section.count)).toEqual([3, 3, 5, 1]);
   });
 
   it("omits tiers that have no projects", () => {

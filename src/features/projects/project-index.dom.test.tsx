@@ -59,17 +59,18 @@ describe("project index", () => {
     expect(screen.getByText("12 projects")).toBeTruthy();
   });
 
-  it("groups projects under the four locked tier headings", () => {
+  it("groups projects under the tiers represented in the registry", () => {
     render(<ProjectsApp projectId={null} />);
 
     expect(
       screen
         .getAllByRole("heading", { level: 3 })
         .map((heading) => heading.textContent),
-    ).toEqual(["Flagship3", "Featured1", "Evolution3", "Active development5"]);
+    ).toEqual(["Flagship3", "Evolution3", "Active development5"]);
+    expect(screen.getByText("12 projects")).toBeTruthy();
   });
 
-  it("keeps exactly three projects under Flagship and StockSphere under Featured", () => {
+  it("keeps exactly three projects under Flagship, including StockSphere", () => {
     render(<ProjectsApp projectId={null} />);
     const tier = (name: string) =>
       document.querySelector(`[data-tier="${name}"]`)!;
@@ -78,10 +79,15 @@ describe("project index", () => {
       tier("flagship").querySelectorAll("[data-project-entry]"),
     ).toHaveLength(3);
     expect(
-      tier("featured")
-        .querySelector("[data-project-entry]")!
-        .getAttribute("data-project-entry"),
-    ).toBe("stocksphere");
+      [...tier("flagship").querySelectorAll("[data-project-entry]")].map(
+        (node) => node.getAttribute("data-project-entry"),
+      ),
+    ).toEqual(["cybershield", "halotask", "stocksphere"]);
+    expect(
+      document
+        .querySelector('[data-project-entry="mystify"]')
+        ?.getAttribute("data-project-entry"),
+    ).toBe("mystify");
   });
 
   it("uses the entry question and engineering identity as the scan signals", () => {
