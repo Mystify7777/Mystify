@@ -155,6 +155,7 @@ function matchesQuery(project: ExplorerProject, query: string): boolean {
     project.summary,
     project.entryQuestion,
     project.engineeringIdentity,
+    project.thesis,
     project.typeLabel,
     project.statusLabel,
     ...project.technologies,
@@ -312,4 +313,63 @@ export function buildRelated(
     .sort((a, b) => b.sharedTechnologies.length - a.sharedTechnologies.length);
 
   return { evolution: project.evolution, sharedTechnology };
+}
+
+export const BROWSE_MODES = [
+  { value: "all", label: "All projects" },
+  { value: "type", label: "Kind" },
+  { value: "technology", label: "Technology" },
+  { value: "evolution", label: "Version history" },
+] as const;
+export type BrowseMode = (typeof BROWSE_MODES)[number]["value"];
+
+export interface ProjectGroup {
+  key: string;
+  /** Null for the flat list, which needs no heading. */
+  label: string | null;
+  projects: ExplorerProject[];
+}
+
+/**
+ * Arranges already-filtered results. A project appears under every technology it
+ * lists; version groups hold one recorded chain each, oldest first.
+ */
+export function groupProjects(results: readonly ExplorerProject[], mode: BrowseMode): ProjectGroup[] {
+  if (mode === "all") return [{ key: "all", label: null, projects: [...results] }];
+
+  const groups = new Map<string, ProjectGroup>();
+  const add = (key: string, label: string, project: ExplorerProject) => {
+    const group = groups.get(key) ?? { key, label, projects: [] };
+    group.projects.push(project);
+    groups.set(key, group);
+  };
+
+  for (const project of results) {
+    if (mode === "type") add(project.type, project.typeLabel, project);
+    else if (mode === "technology") {
+      for (const technology of project.technologies) add(techKey(technology), technology, project);
+      if (project.technologies.length === 0) add("", "No technologies recorded", project);
+    } else if (project.evolution) {
+      const [first] = project.evolution;
+      add(first.id, `${first.name}: ${project.evolution.length} recorded versions`, project);
+    }
+  }
+
+  const list = [...groups.values()];
+  if (mode === "evolution") {
+    for (const group of list) {
+      const order = group.projects[0].evolution!.map((node) => node.id);
+      group.projects.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+    }
+  }
+  if (mode === "technology") {
+    // Most used first; the unrecorded group always last.
+    list.sort(
+      (a, b) =>
+        Number(a.key === "") - Number(b.key === "") ||
+        b.projects.length - a.projects.length ||
+        a.label!.localeCompare(b.label!),
+    );
+  }
+  return list;
 }

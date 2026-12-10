@@ -169,8 +169,9 @@ export function ProjectInspector({
           </>
         ) : (
           <p className="mt-2 text-xs text-observatory-muted">
-            No other project shares enough recorded technologies to suggest a
-            connection.
+            {project.technologies.length === 0
+              ? "No technologies are recorded here, so overlap can’t be assessed."
+              : "No other project shares enough recorded technologies to suggest a connection."}
           </p>
         )}
       </div>
