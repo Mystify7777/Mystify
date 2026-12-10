@@ -1,14 +1,8 @@
 # MYSTIFY OBSERVATORY — MASTER CONTEXT v2.1
-<<<<<<< HEAD
 
 **Status:** Implementation snapshot — registry foundation under reconciliation  
 **Snapshot date:** 9 December 2026  
 **Supersedes:** Master Context v2.0 (August 2026) as the current _state reference_  
-=======
-**Status:** Implementation snapshot — registry foundation under reconciliation  
-**Snapshot date:** 9 December 2026  
-**Supersedes:** Master Context v2.0 (August 2026) as the current *state reference*  
->>>>>>> 79917fe976c0dadbe0cdf9335d3de56d66f95454
 **Purpose:** Give an implementer or reviewer one accurate checkpoint for current implementation, architecture, registry state, approved decisions, proposals, dependencies, and next work.
 
 > This is a state snapshot, not a replacement for the Constitution, locked Architecture Documents, Doc 4 (Schema), or issue-level specifications. Those remain the authorities for their respective domains. This document records current implementation state and flags conflicts instead of silently resolving them.
@@ -47,10 +41,7 @@ Use the following status labels:
 - **DEFERRED:** intentionally postponed.
 
 Source precedence:
-<<<<<<< HEAD
 
-=======
->>>>>>> 79917fe976c0dadbe0cdf9335d3de56d66f95454
 1. Constitution and governing locked Architecture Documents.
 2. Locked Doc 4 schema and other domain-specific specifications, subject to explicit versioned amendments.
 3. Approved issue/PR decisions and explicit user confirmations.
@@ -62,7 +53,6 @@ A conflict between sources requires an explicit ruling and versioned documentati
 
 ## 3. Current implementation status
 
-<<<<<<< HEAD
 | Area                                       | Status                                               | Notes                                                                                                                                                  |
 | ------------------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Project identity, thesis, design direction | APPROVED                                             | Core philosophy and design language are established.                                                                                                   |
@@ -88,33 +78,6 @@ A conflict between sources requires an explicit ruling and versioned documentati
 | #52 | Merged                                 | Adds project-category-related records for ShopStock, Sweety, Good Finds, and Word Wizards.                                                                                                                                                       |
 | #53 | Merged                                 | Adds `ProjectCategory` and `PLANNED`; does not complete schema reconciliation.                                                                                                                                                                   |
 | #54 | Merged on 9 December 2026              | Corrects labels and adds canonical v1.0 fields compatibly. Re-audit the resulting registry implementation before relying on exact population totals.                                                                                             |
-=======
-| Area | Status | Notes |
-|---|---|---|
-| Project identity, thesis, design direction | APPROVED | Core philosophy and design language are established. |
-| Three visitor modes | APPROVED; PARTIAL implementation | Mode selector exists; Recruiter path is implemented; Explorer and Engineer remain placeholders. |
-| Recruiter boot and evidence surface | IMPLEMENTED / REVIEWED | PR #39 reviewed and approved against Issue #5. |
-| Recruiter registry-driven counts | IMPLEMENTED | Uses `getRegistryCounts()`; must never substitute planned counts for actual registry counts. |
-| Shared Projects feature | PARTIAL | Substantial view-model, depth, and evolution work exists in `src/features/projects/`; Issues #7/#8 were still open in the latest architectural review. |
-| Registry types/schema | UNDER RECONCILIATION | The old MC2 v1.0 schema conflicts with Doc 4 and implementation. |
-| Registry population | IN PROGRESS / NOT TRUSTWORTHY AS PREVIOUSLY REPORTED | The August population counts are not supported by the later repository audit. Reconstruction is evidence-first. |
-| Relationship graph / reader | NOT IMPLEMENTED | Explicit typed relationships and read-only traversal are required before cross-project navigation. |
-| Profile, Lab, Certifications apps | NOT COMPLETE | Shared-app strategy is approved; individual app specifications/implementations remain work. |
-| Explorer mode | NOT IMPLEMENTED | Mode-level spec exists in the older planning corpus, but required registries/content/integration are incomplete. |
-| Engineer / Engine Room | NOT IMPLEMENTED | Wireframes/specification exist; foundation and content dependencies remain. |
-| Mystify project registry entry | PARTIAL / SPECIAL CASE | A provisional `mystify` project record exists; do not treat it as a complete, validated entry. |
-| Global Observatory startup | DEFERRED | Keep separate from the Recruiter-specific boot sequence. |
-| Assistant, mobile scope, final polish | DEFERRED | Do not pull into foundational work. |
-
-### 3.1 Confirmed PR checkpoints
-
-| PR | Latest recorded state | Correct interpretation |
-|---|---|---|
-| #39 | Reviewed and approved | Recruiter implementation satisfies Issue #5 at reviewed head `03635ad...`; review summary reports green Quality workflow. Do not infer that all Recruiter workspace features are complete. |
-| #52 | Merged | Adds project-category-related records for ShopStock, Sweety, Good Finds, and Word Wizards. |
-| #53 | Merged | Adds `ProjectCategory` and `PLANNED`; does not complete schema reconciliation. |
-| #54 | Merged on 9 December 2026 | Corrects labels and adds canonical v1.0 fields compatibly. Re-audit the resulting registry implementation before relying on exact population totals. |
->>>>>>> 79917fe976c0dadbe0cdf9335d3de56d66f95454
 | #57 | Open at the 9 December 2026 checkpoint | Implements the standalone Profile App. Review identified unresolved provenance/content issues around `pat-01` and Category Integrity wording; the module is not yet mounted in `ObservatoryShell`. Do not treat Profile as user-facing complete. |
 
 PR #54 was merged after the earlier architectural report checkpoint. PR #57 remains open. Issue #58 now tracks the remaining Projects mode integration/navigation work from #7/#8, with shell polish tracked separately in #56. Re-check GitHub before treating any PR or issue status as current; this table is a dated checkpoint, not a live status feed.
@@ -203,11 +166,7 @@ interface Reachable {
 interface RelationshipReader {
   neighbors(
     from: NodeRef,
-<<<<<<< HEAD
     q?: { edge?: EdgeType; direction?: "out" | "in" },
-=======
-    q?: { edge?: EdgeType; direction?: "out" | "in" }
->>>>>>> 79917fe976c0dadbe0cdf9335d3de56d66f95454
   ): Reachable;
 }
 ```
@@ -219,10 +178,6 @@ This interface is **proposed for explicit adoption/versioning**, not a claim tha
 `src/features/projects/` is the shared Project View implementation, not a second registry or independent content database.
 
 Known pieces from the latest architectural review:
-<<<<<<< HEAD
-
-=======
->>>>>>> 79917fe976c0dadbe0cdf9335d3de56d66f95454
 - Project view model.
 - Mode/depth policy in `depth.ts`.
 - Evolution presentation.
@@ -240,10 +195,6 @@ Engineer Mode distinguishes:
 - `SIMULATION`: explicitly labeled, stoppable, and never silently active.
 
 State view conditions:
-<<<<<<< HEAD
-
-=======
->>>>>>> 79917fe976c0dadbe0cdf9335d3de56d66f95454
 - Deployed and running: live signals may be shown.
 - Deployed but dormant: partial state, with the gap stated.
 - Not deployed: architectural intent only.
@@ -281,10 +232,6 @@ The six intended registries are:
 **Do not treat Master Context v2 §6.1 as the sole current implementation schema.** Its fields conflict with the Constitution/Doc 4 and current code.
 
 Examples of known conflict:
-<<<<<<< HEAD
-
-=======
->>>>>>> 79917fe976c0dadbe0cdf9335d3de56d66f95454
 - MC2 Constraint fields include `severity`, `impact`, `response`, `review`, `cost`, and `nature`; Doc 4 rejects several of these and instead models constraint meaning through relationships.
 - MC2 Tradeoff includes `alternatives`; Doc 4 excludes it, but the locked Engineer Level 1 Tradeoffs view requires at least one alternative.
 - MC2 Observation is a prose fact with `occurred`, `context`, `evidence`; Doc 4/code uses typed subject, observer, timestamp, scope, provenance, and metadata.
@@ -298,10 +245,6 @@ Examples of known conflict:
 The latest Issue #9 architectural review recommends:
 
 **Constraint node**
-<<<<<<< HEAD
-
-=======
->>>>>>> 79917fe976c0dadbe0cdf9335d3de56d66f95454
 - Follow Doc 4 §2.1 unchanged.
 - Keep node identity and summary.
 - Do not add `severity`, `impact`, `nature`, or `review`.
@@ -310,10 +253,6 @@ The latest Issue #9 architectural review recommends:
 - Constraint response/cost should be derived from linked Tradeoffs; if no response Tradeoff exists, state honestly that no response is recorded.
 
 **Tradeoff node**
-<<<<<<< HEAD
-
-=======
->>>>>>> 79917fe976c0dadbe0cdf9335d3de56d66f95454
 - Follow Doc 4 §2.2, with proposed additive fields:
   - `alternatives: string[]` (at least one).
   - `cost?: string`.
@@ -322,10 +261,6 @@ The latest Issue #9 architectural review recommends:
 - Do not add severity, impact, confidence, or category to the node.
 
 **Relationship declarations**
-<<<<<<< HEAD
-
-=======
->>>>>>> 79917fe976c0dadbe0cdf9335d3de56d66f95454
 - `AFFECTS`: Constraint → Project; owned by ConstraintRegistry; carries per-project status.
 - `RESPONSE_TO`: Tradeoff → Constraint; owned by TradeoffRegistry.
 - `EMBODIED_BY`: Tradeoff → Project; owned by TradeoffRegistry.
@@ -337,10 +272,6 @@ These are proposed changes pending explicit approval, MC2 v2.1, and a Doc 4 amen
 ### 5.4 Population: corrected state
 
 The August 2026 Master Context v2 claimed:
-<<<<<<< HEAD
-
-=======
->>>>>>> 79917fe976c0dadbe0cdf9335d3de56d66f95454
 - Project: 8
 - Constraint: 8
 - Tradeoff: 9
@@ -349,10 +280,6 @@ The August 2026 Master Context v2 claimed:
 - Discovery: 0
 
 A later repository audit at commit `433908d` found:
-<<<<<<< HEAD
-
-=======
->>>>>>> 79917fe976c0dadbe0cdf9335d3de56d66f95454
 - Project records: 8, including three AquaVeda versions.
 - Constraint records: 0.
 - Tradeoff records: 0.
@@ -365,10 +292,6 @@ The one Pattern record is currently `DERIVED` despite having zero supporting Obs
 **Therefore the earlier 8/9/10 population counts must not be repeated as actual registry counts.** They are unsupported by the later repository audit. PR #52/#53/#54 subsequently changed project-category/schema-related implementation, but a fresh post-merge code audit is required before publishing new exact totals.
 
 Registry population must remain evidence-backed:
-<<<<<<< HEAD
-
-=======
->>>>>>> 79917fe976c0dadbe0cdf9335d3de56d66f95454
 - Constraints are conditions that restrict available decisions, not generic implementation requirements.
 - Tradeoffs require a real decision, alternatives, rationale, and defensible gained/sacrificed exchange.
 - Observations are pure facts: no conclusions, lessons, or interpretations.
@@ -380,10 +303,6 @@ Registry population must remain evidence-backed:
 ### 5.5 Reconstruction work
 
 Registry reconstruction is underway, beginning with CyberShield. Current recovered facts include:
-<<<<<<< HEAD
-
-=======
->>>>>>> 79917fe976c0dadbe0cdf9335d3de56d66f95454
 - CyberShield evolved from a broad awareness/community/reporting concept toward TrustScan-centered passive trust intelligence.
 - TrustScan V3 is passive-only; intrusive scanning, browser extension, scheduled monitoring, and team SaaS scope were excluded/deferred.
 - Implemented signals include Google Safe Browsing, DNS, TLS, HTTP headers, and RDAP.
@@ -400,7 +319,6 @@ For other projects, authored content must be reconstructed and confirmed project
 
 The August portfolio taxonomy listed:
 
-<<<<<<< HEAD
 | Project             | Role in portfolio                      | Thesis                                                      | Engineering identity    |
 | ------------------- | -------------------------------------- | ----------------------------------------------------------- | ----------------------- |
 | Mystify Observatory | Special flagship / portfolio container | Truth exists before presentation.                           | Ontological Design      |
@@ -409,24 +327,10 @@ The August portfolio taxonomy listed:
 | StockSphere         | Featured                               | Business software succeeds by modeling ownership correctly. | Business Boundaries     |
 | AquaVeda            | Evolution chain: v0 → v1 → v2          | Information should become coordinated action.               | Coordinated Systems     |
 | DevLens             | Active development                     | Architecture should be observable.                          | Developer Observability |
-=======
-| Project | Role in portfolio | Thesis | Engineering identity |
-|---|---|---|---|
-| Mystify Observatory | Special flagship / portfolio container | Truth exists before presentation. | Ontological Design |
-| CyberShield | Flagship | Trust decisions should be explainable. | Evidence Aggregation |
-| HaloTask Pro | Flagship | Productivity software should survive interruption. | Resilient Execution |
-| StockSphere | Featured | Business software succeeds by modeling ownership correctly. | Business Boundaries |
-| AquaVeda | Evolution chain: v0 → v1 → v2 | Information should become coordinated action. | Coordinated Systems |
-| DevLens | Active development | Architecture should be observable. | Developer Observability |
->>>>>>> 79917fe976c0dadbe0cdf9335d3de56d66f95454
 
 **Important portfolio caveat:** the profile README decision on 12 November 2026 placed Mystify in Portfolio / Early Experimental rather than Featured, with CyberShield, HaloTask Pro, and StockSphere as Featured. The registry later gained `flagship: true` on 5 December without a recorded rationale. This is a genuine classification conflict. Do not silently resolve it. The Recruiter product specification names Mystify, CyberShield, and HaloTask Pro as the three flagship cards; portfolio/profile classification and Recruiter card taxonomy must be reconciled explicitly.
 
 AquaVeda evolution:
-<<<<<<< HEAD
-
-=======
->>>>>>> 79917fe976c0dadbe0cdf9335d3de56d66f95454
 ```text
 AquaVeda v0 (SIH prototype)
        |
@@ -455,10 +359,6 @@ Deployment claims and URLs must be rechecked against live deployments before the
 8. Recompute counts from actual registry data; never hardcode planning counts.
 
 Dependencies:
-<<<<<<< HEAD
-
-=======
->>>>>>> 79917fe976c0dadbe0cdf9335d3de56d66f95454
 - Schema ruling blocks typed Constraint/Tradeoff views.
 - Authored records block History, Constraints, Tradeoffs, and evidence-backed Category Integrity.
 - Relationship layer blocks cross-project traversal and recurring-constraint analysis.
@@ -469,10 +369,6 @@ Dependencies:
 Issues #7/#8 are substantially implemented but were still open in the latest architectural review.
 
 Complete the Projects feature as the shared content surface:
-<<<<<<< HEAD
-
-=======
->>>>>>> 79917fe976c0dadbe0cdf9335d3de56d66f95454
 - project overview and architecture;
 - Tradeoffs;
 - Constraints;
@@ -488,10 +384,6 @@ Do not duplicate Project content in Engineer Mode.
 Build after the data and relationship foundation is trustworthy.
 
 Recommended sequence from the latest architectural review:
-<<<<<<< HEAD
-
-=======
->>>>>>> 79917fe976c0dadbe0cdf9335d3de56d66f95454
 1. Engineer workspace and per-mode shell configuration.
 2. Constraints and Tradeoffs views (once schema/content is approved).
 3. History, reusing AquaVeda's evolution chain.
@@ -506,10 +398,6 @@ Level 2 requires subsystem data. A representative CyberShield Threat Engine exam
 ### Priority 3 — Explorer
 
 Explorer depends on Engineer work per the current planning sequence and also requires:
-<<<<<<< HEAD
-
-=======
->>>>>>> 79917fe976c0dadbe0cdf9335d3de56d66f95454
 - Entity and Sector registries (defined in Doc 4 but absent from current RegistryData);
 - Discovery population;
 - authored discovery content;
@@ -523,10 +411,6 @@ Discovery state must not write back into the canonical registry.
 The shared-app strategy is approved: one implementation, three presentations.
 
 Planned specification/build order:
-<<<<<<< HEAD
-
-=======
->>>>>>> 79917fe976c0dadbe0cdf9335d3de56d66f95454
 1. Projects App — highest priority and dependency for Recruiter project navigation.
 2. Profile App — identity, timeline, engineering philosophy, resume, contact.
 3. Lab — experiments and discovery-oriented content.
@@ -539,19 +423,11 @@ The older August order placed shell primitives, shell systems (Status Bar, Dock,
 Mystify is a special case: portfolio, graph, OS, knowledge base, flagship/container. A provisional record already exists, so this is a correction/completion task, not a first creation.
 
 Confirmed identity fields:
-<<<<<<< HEAD
-
-=======
->>>>>>> 79917fe976c0dadbe0cdf9335d3de56d66f95454
 - Thesis: `Truth exists before presentation.`
 - Entry question: `Why does this portfolio exist?`
 - Engineering identity: `Ontological Design`
 
 Unresolved:
-<<<<<<< HEAD
-
-=======
->>>>>>> 79917fe976c0dadbe0cdf9335d3de56d66f95454
 - `signal` and `capability` definitions/values.
 - `type` and `consumers` semantics.
 - Actual deployment status.
@@ -613,10 +489,6 @@ Do not allow these to displace schema, content, and shared Projects dependencies
 ## 9. Implementation and PR review rules
 
 For every implementation task:
-<<<<<<< HEAD
-
-=======
->>>>>>> 79917fe976c0dadbe0cdf9335d3de56d66f95454
 1. Define the bounded system and its owning module.
 2. Identify canonical data/state ownership.
 3. Reuse existing shared modules instead of duplicating them.
@@ -627,10 +499,6 @@ For every implementation task:
 8. Update documentation only where the change alters a contract or current state.
 
 For PR reviews:
-<<<<<<< HEAD
-
-=======
->>>>>>> 79917fe976c0dadbe0cdf9335d3de56d66f95454
 - Inspect actual diff, surrounding code, tests, and CI.
 - Separate blockers/regressions from non-blocking polish.
 - Do not invent requirements.
@@ -681,19 +549,11 @@ Wireframe labels and example records must be treated as illustrative unless inde
 Master Context is the architectural checksum for implementation.
 
 When a change conflicts with this snapshot:
-<<<<<<< HEAD
-
-=======
->>>>>>> 79917fe976c0dadbe0cdf9335d3de56d66f95454
 - If implementation violates an approved decision, fix the implementation.
 - If new evidence or an explicit user decision changes the architecture, update the relevant governing document and increment the Master Context version.
 - Never silently change schema, ownership, relationship semantics, mode truth, or portfolio classification.
 
 Every future update should record:
-<<<<<<< HEAD
-
-=======
->>>>>>> 79917fe976c0dadbe0cdf9335d3de56d66f95454
 - date/version;
 - changed decision or state;
 - evidence/source;
@@ -705,10 +565,6 @@ Every future update should record:
 ## Provenance and known limitations
 
 This snapshot consolidates:
-<<<<<<< HEAD
-
-=======
->>>>>>> 79917fe976c0dadbe0cdf9335d3de56d66f95454
 - Master Context v2.0 (August 2026).
 - Locked Wireframe PDF (7 pages).
 - PR #39 review summary.
@@ -717,8 +573,4 @@ This snapshot consolidates:
 - December 2026 PR #52/#53/#54 status captured in recent project context.
 - December 9 CyberShield reconstruction context.
 
-<<<<<<< HEAD
 It does **not** claim a fresh checkout or live GitHub verification of the repository at the exact snapshot timestamp. PR #54 and post-audit registry totals require re-verification before implementation decisions rely on them.
-=======
-It does **not** claim a fresh checkout or live GitHub verification of the repository at the exact snapshot timestamp. PR #54 and post-audit registry totals require re-verification before implementation decisions rely on them.
->>>>>>> 79917fe976c0dadbe0cdf9335d3de56d66f95454
