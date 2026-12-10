@@ -147,7 +147,7 @@ describe("ExplorerExperience (real registry)", () => {
     await user.click(card("good-finds"));
     const inspector = document.querySelector("[data-explorer-inspector]")!;
     expect(inspector.textContent).toContain("No technologies are recorded");
-    expect(inspector.textContent).toContain("No other project shares enough");
+    expect(inspector.textContent).toContain("overlap can’t be assessed");
   });
 
   it("offers no open action unless the host provides one", async () => {
@@ -236,5 +236,31 @@ describe("ExplorerExperience (empty registry)", () => {
       document.querySelector('[data-explorer-empty="registry"]')?.textContent,
     ).toContain("no projects in the registry");
     expect(cards()).toEqual([]);
+  });
+});
+
+describe("ExplorerExperience browse modes", () => {
+  const mode = (name: string) =>
+    within(screen.getByRole("group", { name: "Browse by" })).getByRole("button", { name });
+
+  it("lists the AquaVeda chain oldest first", async () => {
+    render(<ExplorerExperience />);
+    await userEvent.click(mode("Version history"));
+    expect(cards()).toEqual(["aquaveda-v0", "aquaveda-v1", "aquaveda-v2"]);
+  });
+
+  it("groups by technology with unique ids and returns focus to the card used", async () => {
+    render(<ExplorerExperience />);
+    await userEvent.click(mode("Technology"));
+    expect(screen.getByRole("region", { name: "No technologies recorded" })).toBeTruthy();
+    const ids = [...document.querySelectorAll("[id]")].map((node) => node.id);
+    expect(new Set(ids).size).toBe(ids.length);
+
+    const repeats = document.querySelectorAll<HTMLElement>('[data-explorer-card="cybershield"]');
+    const last = repeats[repeats.length - 1];
+    expect(repeats.length).toBeGreaterThan(1);
+    await userEvent.click(last);
+    await userEvent.click(screen.getByRole("button", { name: /^close$/i }));
+    expect(document.activeElement).toBe(last);
   });
 });

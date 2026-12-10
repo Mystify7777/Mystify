@@ -8,12 +8,15 @@ export function ProjectCard({
   project,
   selected,
   onSelect,
+  idScope = "all",
 }: {
+  /** Keeps DOM ids unique when a project is listed under several groups. */
+  idScope?: string;
   project: ExplorerProject;
   selected: boolean;
   onSelect: (projectId: string) => void;
 }) {
-  const nameId = `explorer-card-${project.id}-name`;
+  const nameId = `explorer-card-${idScope}-${project.id}-name`.replace(/\s+/g, "-");
   const shown = project.technologies.slice(0, CARD_TECH_LIMIT);
   const extra = project.technologies.length - shown.length;
 

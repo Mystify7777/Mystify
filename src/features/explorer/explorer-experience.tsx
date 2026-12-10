@@ -4,7 +4,10 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { getProjects } from "@/data/registry/store";
 import type { ProjectRecord } from "@/data/registry/types";
 import {
+  BROWSE_MODES,
   EMPTY_FILTERS,
+  groupProjects,
+  type BrowseMode,
   buildExplorerProjects,
   buildFacets,
   buildRelated,
@@ -14,7 +17,7 @@ import {
   toggleValue,
   type ExplorerFilters,
 } from "@/features/explorer/explorer-model";
-import { ACCENT, FOCUS } from "@/features/explorer/explorer-styles";
+import { ACCENT, CHIP_BASE, CHIP_OFF, CHIP_ON, FOCUS } from "@/features/explorer/explorer-styles";
 import { FilterPanel } from "@/features/explorer/filter-panel";
 import { ProjectCard } from "@/features/explorer/project-card";
 import { ProjectInspector } from "@/features/explorer/project-inspector";
@@ -57,6 +60,8 @@ export function ExplorerExperience({
   const [filters, setFilters] = useState<ExplorerFilters>(EMPTY_FILTERS);
   const [selectedId, setSelectedId] = useState<string | null>(initialProjectId);
 
+  const [browse, setBrowse] = useState<BrowseMode>("all");
+
   const results = useMemo(
     () => filterProjects(projects, filters),
     [projects, filters],
@@ -65,6 +70,7 @@ export function ExplorerExperience({
     () => buildFacets(projects, filters),
     [projects, filters],
   );
+  const groups = useMemo(() => groupProjects(results, browse), [results, browse]);
   const selected = projects.find((project) => project.id === selectedId);
   const related = useMemo(
     () => (selected ? buildRelated(selected, projects) : null),
@@ -78,6 +84,7 @@ export function ExplorerExperience({
   const headingRef = useRef<HTMLHeadingElement>(null);
   const originRef = useRef<string | null>(null);
   const restoreFocusRef = useRef<string | null>(null);
+  const originElementRef = useRef<Element | null>(null);
   const firstRender = useRef(true);
   useEffect(() => {
     if (firstRender.current) {
@@ -92,7 +99,11 @@ export function ExplorerExperience({
     restoreFocusRef.current = null;
     if (!target) return;
     const root = rootRef.current;
-    const originCard = [
+    // The same project can be listed twice, so prefer the exact card used.
+    const used = originElementRef.current;
+    const exact =
+      used?.isConnected && used.getAttribute("data-explorer-card") === target ? (used as HTMLElement) : null;
+    const originCard = exact ?? [
       ...(root?.querySelectorAll<HTMLElement>("[data-explorer-card]") ?? []),
     ].find((node) => node.getAttribute("data-explorer-card") === target);
     // If filters have since hidden that card, fall back to the search field
@@ -114,6 +125,7 @@ export function ExplorerExperience({
 
   const selectFromCard = (projectId: string) => {
     originRef.current = projectId;
+    originElementRef.current = document.activeElement;
     select(projectId);
   };
 
@@ -192,6 +204,20 @@ export function ExplorerExperience({
                 : pluralize(projects.length, "project")}
             </p>
 
+            <div role="group" aria-label="Browse by" className="flex flex-wrap gap-2">
+              {BROWSE_MODES.map((mode) => (
+                <button
+                  key={mode.value}
+                  type="button"
+                  aria-pressed={browse === mode.value}
+                  onClick={() => setBrowse(mode.value)}
+                  className={`${CHIP_BASE} ${browse === mode.value ? CHIP_ON : CHIP_OFF}`}
+                >
+                  {mode.label}
+                </button>
+              ))}
+            </div>
+
             {selected && related ? (
               <ProjectInspector
                 project={selected}
@@ -224,17 +250,30 @@ export function ExplorerExperience({
                   Clear filters
                 </button>
               </div>
+            ) : groups.length === 0 ? (
+              <p className="text-sm text-observatory-muted">No matching project has a recorded version history.</p>
             ) : (
-              <ul className="grid gap-3 sm:grid-cols-2">
-                {results.map((project) => (
-                  <ProjectCard
-                    key={project.id}
-                    project={project}
-                    selected={project.id === selectedId}
-                    onSelect={selectFromCard}
-                  />
-                ))}
-              </ul>
+              groups.map((group) => (
+                <section key={group.key} aria-label={group.label ?? undefined} className="space-y-2">
+                  {group.label ? (
+                    <h2 className="text-sm font-semibold">
+                      {group.label}{" "}
+                      <span className="font-normal text-observatory-muted">({group.projects.length} shown)</span>
+                    </h2>
+                  ) : null}
+                  <ul className="grid gap-3 sm:grid-cols-2">
+                    {group.projects.map((project) => (
+                      <ProjectCard
+                        key={project.id}
+                        idScope={group.key}
+                        project={project}
+                        selected={project.id === selectedId}
+                        onSelect={selectFromCard}
+                      />
+                    ))}
+                  </ul>
+                </section>
+              ))
             )}
           </div>
         </div>
