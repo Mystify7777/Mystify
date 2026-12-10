@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { CommandPalette } from "@/components/shell/command-palette";
 import { Dock } from "@/components/shell/dock";
@@ -12,11 +12,12 @@ import { useShellCommand } from "@/components/shell/use-shell-command";
 import { useShellCommands } from "@/components/shell/use-shell-commands";
 import { RecruiterBootSequence } from "@/features/recruiter/boot-sequence";
 import { RecruiterWorkspace } from "@/features/recruiter/recruiter-workspace";
+import { HaloQueueInvestigation } from "@/features/engineer";
+import { ExplorerExperience } from "@/features/explorer";
 import { getProjects } from "@/data/registry/store";
 import { projectLabel } from "@/features/projects/portfolio";
 import { ProjectsApp } from "@/features/projects/projects-app";
 import { ObservatoryBootSequence } from "@/features/observatory-boot/boot-sequence";
-import { Surface } from "@/components/ui/surface";
 import { useObservatoryStore } from "@/state/use-observatory-store";
 
 const PLACEHOLDER_WINDOW = {
@@ -24,6 +25,9 @@ const PLACEHOLDER_WINDOW = {
   title: "Foundation",
   appId: "foundation",
 };
+
+const SHELL_BUTTON =
+  "rounded-xl border border-white/10 px-4 py-2 font-mono text-xs text-observatory-muted transition duration-observatory hover:bg-white/5 hover:text-observatory-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-observatory-amber";
 
 // The shell owns which project the shared Projects App shows. Recruiter cards
 // and the evolution chain both request a project through the same callback.
@@ -36,7 +40,6 @@ const PROJECTS_WINDOW = {
 export function ObservatoryShell() {
   const mode = useObservatoryStore((state) => state.mode);
   const hydrateMode = useObservatoryStore((state) => state.hydrateMode);
-  const clearMode = useObservatoryStore((state) => state.clearMode);
   const openWindow = useObservatoryStore((state) => state.openWindow);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [observatoryBootComplete, setObservatoryBootComplete] = useState(false);
@@ -75,6 +78,20 @@ export function ObservatoryShell() {
     setRequestedProjectId(null);
     openWindow(PROJECTS_WINDOW);
   }, [openWindow]);
+
+  // A shared link (?project=<id>) opens that project once. It waits for boot
+  // and for a mode, so first-time visitors still choose their perspective and
+  // the project renders at that depth. Unknown ids reach the not-found view.
+  const linkHandled = useRef(false);
+  useEffect(() => {
+    if (!observatoryBootComplete || mode === null || linkHandled.current)
+      return;
+    linkHandled.current = true;
+    const projectId = new URLSearchParams(window.location.search).get(
+      "project",
+    );
+    if (projectId) openProjects(projectId);
+  }, [observatoryBootComplete, mode, openProjects]);
 
   // Direct navigation: one command to open the index, plus one per registry
   // project, so any project can be reached deterministically by its id.
@@ -152,29 +169,37 @@ export function ObservatoryShell() {
                   <ModeSelector />
                 ) : mode === "recruiter" && !recruiterBootComplete ? (
                   <RecruiterBootSequence onComplete={completeRecruiterBoot} />
-                ) : mode === "recruiter" ? (
-                  <RecruiterWorkspace onViewProject={openProjects} />
                 ) : (
-                  <Surface className="mx-auto max-w-2xl text-center">
-                    <p className="font-mono text-xs uppercase tracking-[0.28em] text-observatory-muted">
-                      {mode} mode
-                    </p>
-                    <h1 className="mt-4 text-3xl font-medium tracking-tight sm:text-4xl">
-                      Observatory shell online.
-                    </h1>
-                    <p className="mx-auto mt-4 max-w-xl text-sm leading-6 text-observatory-muted sm:text-base">
-                      This mode is reserved for its implementation phase. Shared
-                      shell and session context remain available without
-                      exposing unfinished content.
-                    </p>
-                    <button
-                      type="button"
-                      className="mt-8 rounded-xl border border-white/10 px-4 py-2 font-mono text-xs text-observatory-muted transition duration-observatory hover:bg-white/5 hover:text-observatory-ink"
-                      onClick={clearMode}
-                    >
-                      Change mode
-                    </button>
-                  </Surface>
+                  <div className="space-y-4">
+                    <nav aria-label="Portfolio" className="flex justify-end">
+                      <button
+                        type="button"
+                        className={SHELL_BUTTON}
+                        onClick={showProjectsIndex}
+                      >
+                        Browse all projects
+                      </button>
+                    </nav>
+
+                    {mode === "recruiter" ? (
+                      <RecruiterWorkspace onViewProject={openProjects} />
+                    ) : mode === "explorer" ? (
+                      <ExplorerExperience onOpenProject={openProjects} />
+                    ) : (
+                      <>
+                        <HaloQueueInvestigation />
+                        <div className="flex justify-center">
+                          <button
+                            type="button"
+                            className={SHELL_BUTTON}
+                            onClick={() => openProjects("halotask")}
+                          >
+                            Open the HaloTask Pro project
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </div>
                 )}
               </motion.div>
             </div>

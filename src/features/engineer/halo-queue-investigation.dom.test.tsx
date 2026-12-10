@@ -5,7 +5,8 @@ import { HaloQueueInvestigation } from ".";
 import { REVISION, STAGES } from "./halo-queue-content";
 
 afterEach(cleanup);
-const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+const press = (name: string) =>
+  fireEvent.click(screen.getByRole("button", { name }));
 
 describe("HaloTask queue investigation", () => {
   it("walks every stage and then reaches the failure paths", () => {
