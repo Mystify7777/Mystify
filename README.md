@@ -27,3 +27,5 @@ npm run format
 ```
 
 The existing design documents and implementation history are retained under `docs/` and the legacy reference folders. They are references, not prerequisites for building the portfolio experience.
+
+The feature backlog is maintained in GitHub Issues, beginning with issue #1 and proceeding through the dependency order defined there.
