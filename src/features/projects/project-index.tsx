@@ -24,6 +24,7 @@ function EntryButton({
   const accent = MODE_ACCENT[mode];
   const nameId = `project-index-${entry.id}-name`;
   const signalId = `project-index-${entry.id}-signal`;
+  const identityId = `project-index-${entry.id}-identity`;
   const statusId = `project-index-${entry.id}-status`;
   const deploymentId = `project-index-${entry.id}-deployment`;
 
@@ -32,7 +33,14 @@ function EntryButton({
       type="button"
       data-project-entry={entry.id}
       aria-labelledby={nameId}
-      aria-describedby={`${signalId} ${statusId} ${deploymentId}`}
+      aria-describedby={[
+        signalId,
+        entry.engineeringIdentity ? identityId : null,
+        statusId,
+        deploymentId,
+      ]
+        .filter(Boolean)
+        .join(" ")}
       onClick={() => onOpenProject(entry.id)}
       className="block w-full rounded-xl border border-white/10 p-4 text-left transition duration-observatory ease-observatory hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-observatory-amber"
     >
@@ -54,7 +62,10 @@ function EntryButton({
       </span>
 
       {entry.engineeringIdentity ? (
-        <span className={`mt-1 block font-mono text-xs ${accent.text}`}>
+        <span
+          id={identityId}
+          className={`mt-1 block font-mono text-xs ${accent.text}`}
+        >
           {entry.engineeringIdentity}
         </span>
       ) : null}

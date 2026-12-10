@@ -41,6 +41,7 @@ export function ObservatoryShell() {
   const mode = useObservatoryStore((state) => state.mode);
   const hydrateMode = useObservatoryStore((state) => state.hydrateMode);
   const openWindow = useObservatoryStore((state) => state.openWindow);
+  const restoreWindow = useObservatoryStore((state) => state.restoreWindow);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [observatoryBootComplete, setObservatoryBootComplete] = useState(false);
   const [recruiterBootComplete, setRecruiterBootComplete] = useState(false);
@@ -93,6 +94,18 @@ export function ObservatoryShell() {
     if (projectId) openProjects(projectId);
   }, [observatoryBootComplete, mode, openProjects]);
 
+  // The dock returns to an open (or minimized) Projects window where the
+  // visitor left it; otherwise it opens the index.
+  const openProjectsFromDock = useCallback(() => {
+    const isOpen = useObservatoryStore
+      .getState()
+      .windows.some((item) => item.id === PROJECTS_WINDOW.id && item.isOpen);
+    if (isOpen) restoreWindow(PROJECTS_WINDOW.id);
+    else showProjectsIndex();
+  }, [restoreWindow, showProjectsIndex]);
+
+  const openPalette = useCallback(() => setPaletteOpen(true), []);
+
   // Direct navigation: one command to open the index, plus one per registry
   // project, so any project can be reached deterministically by its id.
   const projectCommands = useMemo(
@@ -126,9 +139,9 @@ export function ObservatoryShell() {
       label: "Open Command Palette",
       description: "Search registered Observatory actions.",
       keywords: ["command", "palette", "search"],
-      execute: () => setPaletteOpen(true),
+      execute: openPalette,
     }),
-    [],
+    [openPalette],
   );
   useShellCommand(command);
 
@@ -235,7 +248,17 @@ export function ObservatoryShell() {
       {observatoryBootComplete ? (
         <>
           <Notifications />
-          <Dock />
+          <Dock
+            projects={
+              mode === null
+                ? undefined
+                : {
+                    windowId: PROJECTS_WINDOW.id,
+                    onOpen: openProjectsFromDock,
+                  }
+            }
+            onOpenPalette={mode === null ? undefined : openPalette}
+          />
           <CommandPalette
             open={paletteOpen}
             onClose={() => setPaletteOpen(false)}

@@ -466,11 +466,10 @@ function GreetingMarquee({ reducedMotion }: { reducedMotion: boolean }) {
 
         <div
           ref={trackRef}
-          className="flex w-max items-center"
-          style={{
-            transform: "translate3d(0, 0, 0)",
-            willChange: reducedMotion ? "auto" : "transform",
-          }}
+          // The server cannot know the motion preference, so anything that
+          // depends on it in this markup is left to CSS to avoid a mismatch.
+          className="flex w-max items-center will-change-transform motion-reduce:will-change-auto"
+          style={{ transform: "translate3d(0, 0, 0)" }}
           aria-hidden="true"
         >
           {greetingTrack.map((greeting, index) => (

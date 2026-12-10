@@ -111,16 +111,18 @@ describe("project index", () => {
     expect(button.getAttribute("data-project-entry")).toBe("aquaveda-v1");
   });
 
-  it("describes each entry by its question, status and deployment", () => {
+  it("describes each entry by its question, identity, status and deployment", () => {
     render(<ProjectsApp projectId={null} />);
 
     expect(describedBy(entry("aquaveda-v1"))).toEqual([
       "How does information become coordinated action?",
+      "Coordinated Systems",
       "Completed",
       "No deployment recorded",
     ]);
     expect(describedBy(entry("cybershield"))).toEqual([
       "Why should I trust this conclusion?",
+      "Evidence Aggregation",
       "Completed",
       "Vercel · Production",
     ]);
@@ -134,7 +136,9 @@ describe("project index", () => {
     )) {
       const ids = button.getAttribute("aria-describedby")!.split(" ");
 
-      expect(ids).toHaveLength(3);
+      // Identity is only described for the projects that record one.
+      const hasIdentity = ids.some((id) => id.endsWith("-identity"));
+      expect(ids).toHaveLength(hasIdentity ? 4 : 3);
       for (const id of ids) {
         expect(button.querySelector(`[id="${id}"]`), id).not.toBeNull();
       }
@@ -156,7 +160,7 @@ describe("project index", () => {
       expect(button.textContent).toContain(part!);
     }
     expect(spoken).toBe(
-      "Why should I trust this conclusion? Completed Vercel · Production",
+      "Why should I trust this conclusion? Evidence Aggregation Completed Vercel · Production",
     );
   });
 

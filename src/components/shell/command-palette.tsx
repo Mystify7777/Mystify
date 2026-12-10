@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useObservatoryStore } from "@/state/use-observatory-store";
 
 interface CommandPaletteProps {
@@ -24,6 +24,17 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     );
   }, [commands, query]);
 
+  // Focus the search field, and hand focus back to whatever opened the palette.
+  // This cleanup runs before the effects of whatever a command opened, so a
+  // command that moves focus into its own view still wins.
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const opener = document.activeElement as HTMLElement | null;
+    inputRef.current?.focus();
+    return () => opener?.focus({ preventScroll: true });
+  }, [open]);
+
   if (!open) return null;
 
   return (
@@ -38,14 +49,15 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
         aria-label="Command Palette"
         className="mx-auto mt-[12vh] w-full max-w-xl overflow-hidden rounded-2xl border border-white/10 bg-observatory-panel shadow-2xl"
         onMouseDown={(event) => event.stopPropagation()}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") onClose();
+        }}
       >
         <input
-          autoFocus
+          ref={inputRef}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") onClose();
-          }}
+          aria-label="Search actions"
           placeholder="Search actions..."
           className="w-full border-b border-white/10 bg-transparent px-4 py-3 font-mono text-sm text-observatory-ink outline-none placeholder:text-observatory-muted"
         />
