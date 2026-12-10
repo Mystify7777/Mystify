@@ -1,11 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   useObservatoryStore,
   type ObservatoryMode,
 } from "@/state/use-observatory-store";
 
 const storage = new Map<string, string>();
-const sessionStorage = {
+const localStorage = {
   getItem: (key: string) => storage.get(key) ?? null,
   setItem: (key: string, value: string) => storage.set(key, value),
   removeItem: (key: string) => storage.delete(key),
@@ -14,8 +14,12 @@ const sessionStorage = {
 describe("observatory mode state", () => {
   beforeEach(() => {
     storage.clear();
-    vi.stubGlobal("window", { sessionStorage });
+    vi.stubGlobal("window", { localStorage });
     useObservatoryStore.setState({ mode: null });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it("starts without assuming a visitor mode", () => {
@@ -30,7 +34,7 @@ describe("observatory mode state", () => {
     },
   );
 
-  it("persists a selected mode for the current session", () => {
+  it("persists a selected mode in localStorage", () => {
     useObservatoryStore.getState().setMode("explorer");
 
     expect(storage.get("observatory.mode")).toBe("explorer");
@@ -68,5 +72,84 @@ describe("observatory mode state", () => {
     expect(useObservatoryStore.getState().mode).toBeNull();
     expect(useObservatoryStore.getState().windows).toEqual([]);
     expect(useObservatoryStore.getState().commands).toEqual([]);
+  });
+
+  it.each<ObservatoryMode>(["recruiter", "explorer", "engineer"])(
+    "restores %s in a freshly loaded store",
+    async (mode) => {
+      useObservatoryStore.getState().setMode(mode);
+
+      // A reload or new browser session re-evaluates the module.
+      vi.resetModules();
+      const fresh = await import("@/state/use-observatory-store");
+
+      // Nothing is read before mount, so server and client markup agree.
+      expect(fresh.useObservatoryStore.getState().mode).toBeNull();
+      fresh.useObservatoryStore.getState().hydrateMode();
+      expect(fresh.useObservatoryStore.getState().mode).toBe(mode);
+    },
+  );
+
+  it("stays on mode selection after a reset and reload", async () => {
+    useObservatoryStore.getState().setMode("explorer");
+    useObservatoryStore.getState().clearMode();
+
+    vi.resetModules();
+    const fresh = await import("@/state/use-observatory-store");
+    fresh.useObservatoryStore.getState().hydrateMode();
+
+    expect(fresh.useObservatoryStore.getState().mode).toBeNull();
+  });
+
+  it.each(["", "Recruiter", " engineer", "null", '"explorer"'])(
+    "falls back to mode selection for the stored value %j",
+    (value) => {
+      storage.set("observatory.mode", value);
+
+      useObservatoryStore.getState().hydrateMode();
+
+      expect(useObservatoryStore.getState().mode).toBeNull();
+    },
+  );
+
+  it("keeps working when storage operations throw", () => {
+    const fail = () => {
+      throw new Error("storage unavailable");
+    };
+    vi.stubGlobal("window", {
+      localStorage: { getItem: fail, setItem: fail, removeItem: fail },
+    });
+    const store = useObservatoryStore.getState();
+
+    expect(() => store.hydrateMode()).not.toThrow();
+    expect(useObservatoryStore.getState().mode).toBeNull();
+    store.setMode("recruiter");
+    expect(useObservatoryStore.getState().mode).toBe("recruiter");
+    store.clearMode();
+    expect(useObservatoryStore.getState().mode).toBeNull();
+  });
+
+  it("keeps working when accessing localStorage itself throws", () => {
+    vi.stubGlobal("window", {
+      get localStorage(): Storage {
+        throw new Error("SecurityError");
+      },
+    });
+    const store = useObservatoryStore.getState();
+
+    expect(() => store.hydrateMode()).not.toThrow();
+    store.setMode("engineer");
+    expect(useObservatoryStore.getState().mode).toBe("engineer");
+    store.clearMode();
+    expect(useObservatoryStore.getState().mode).toBeNull();
+  });
+
+  it("does not touch storage during server rendering", () => {
+    storage.set("observatory.mode", "recruiter");
+    vi.stubGlobal("window", undefined);
+
+    useObservatoryStore.getState().hydrateMode();
+
+    expect(useObservatoryStore.getState().mode).toBeNull();
   });
 });
