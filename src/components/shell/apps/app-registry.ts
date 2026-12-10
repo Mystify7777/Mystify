@@ -1,0 +1,9 @@
+import { createAppRegistry } from "@/components/shell/apps/registry";
+import { certificationsApp } from "@/features/certifications/app";
+
+/**
+ * The production app registry (ADR-0001). The shell mounts, launches and
+ * lists every app here. Projects is still wired by hand in the shell; add an
+ * app by appending its definition to this list.
+ */
+export const appRegistry = createAppRegistry([certificationsApp]);

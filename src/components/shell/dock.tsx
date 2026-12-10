@@ -7,6 +7,8 @@ import type { WindowId } from "@/components/shell/types";
 interface DockProps {
   /** Pinned Projects entry. It stands in for that window's own dock button. */
   projects?: { windowId: WindowId; onOpen: () => void };
+  /** Pinned registry apps. Each stands in for that window's own dock button. */
+  apps?: readonly { windowId: WindowId; title: string; onOpen: () => void }[];
   onOpenPalette?: () => void;
 }
 
@@ -16,16 +18,20 @@ const ACTIVE = "bg-white/5 text-observatory-ink";
 const IDLE =
   "text-observatory-muted hover:bg-white/5 hover:text-observatory-ink";
 
-export function Dock({ projects, onOpenPalette }: DockProps) {
+export function Dock({ projects, apps = [], onOpenPalette }: DockProps) {
   const windows = useObservatoryStore((state) => state.windows);
   const activeWindowId = useObservatoryStore((state) => state.activeWindowId);
   const restoreWindow = useObservatoryStore((state) => state.restoreWindow);
   const focusWindow = useObservatoryStore((state) => state.focusWindow);
 
+  const pinnedIds = new Set<WindowId>([
+    ...(projects ? [projects.windowId] : []),
+    ...apps.map((app) => app.windowId),
+  ]);
   const openWindows = windows.filter(
-    (window) => window.isOpen && window.id !== projects?.windowId,
+    (window) => window.isOpen && !pinnedIds.has(window.id),
   );
-  const hasLaunchers = Boolean(projects || onOpenPalette);
+  const hasLaunchers = Boolean(projects || apps.length > 0 || onOpenPalette);
 
   return (
     <nav
@@ -41,6 +47,16 @@ export function Dock({ projects, onOpenPalette }: DockProps) {
           Projects
         </button>
       ) : null}
+      {apps.map((app) => (
+        <button
+          key={app.windowId}
+          type="button"
+          className={`${BUTTON} ${activeWindowId === app.windowId ? ACTIVE : "text-observatory-ink hover:bg-white/5"}`}
+          onClick={app.onOpen}
+        >
+          {app.title}
+        </button>
+      ))}
       {onOpenPalette ? (
         <button
           type="button"
