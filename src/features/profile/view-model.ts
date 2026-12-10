@@ -66,6 +66,15 @@ export interface CandidateItem {
   provenance?: Provenance;
 }
 
+export interface ContributionItem {
+  id: string;
+  label: string;
+  kind: "community-program" | "open-source";
+  since?: number;
+  href?: string;
+  provenance?: Provenance;
+}
+
 export interface RecognitionItem {
   id: string;
   label: string;
@@ -104,6 +113,7 @@ export type ProfileSection =
       candidates: CandidateItem[];
     }
   | { id: "direction"; active: DirectionItem[]; planned: DirectionItem[] }
+  | { id: "contributions"; items: ContributionItem[] }
   | { id: "recognition"; items: RecognitionItem[] }
   | { id: "links"; links: readonly ProfileLink[] }
   | { id: "node"; kind: string; note: string; references: NodeReference[] };
@@ -327,6 +337,18 @@ export function buildProfileView({
     })),
   });
 
+  const contributions = (): ProfileSection => ({
+    id: "contributions",
+    items: profile.contributions.map((contribution) => ({
+      id: contribution.id,
+      label: contribution.label,
+      kind: contribution.kind,
+      since: contribution.since,
+      href: contribution.href,
+      provenance: authored(contribution.source),
+    })),
+  });
+
   const node = (): ProfileSection => {
     const via = new Map<RegistryId, Set<string>>();
     const note = (ids: readonly RegistryId[], reason: string) => {
@@ -371,6 +393,7 @@ export function buildProfileView({
     progression,
     principles,
     direction,
+    contributions,
     recognition,
     links: () => ({ id: "links", links: PROFILE_LINKS }),
   };

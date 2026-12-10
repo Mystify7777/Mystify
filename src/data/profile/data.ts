@@ -7,6 +7,9 @@ const MC = "Master Context v2";
  * Master Context v2, with its section recorded in `source`. Do not add a line
  * here that is not in a source document; add it to the source first.
  *
+ * Contributions are listed apart from achievements and carry only what a
+ * source states. Do not add counts, dates or impact that no source gives.
+ *
  * Deliberately absent: employment history, a skills matrix, dated timelines,
  * and the credentials line (CGPA, SIH) the Evidence Card already carries.
  */
@@ -155,9 +158,12 @@ export const profileData: ProfileData = Object.freeze<ProfileData>({
       label: "500+ LeetCode problems solved",
       source: `${MC} · Appendix`,
     },
+  ],
+  contributions: [
     {
       id: "hacktoberfest",
       label: "Hacktoberfest contributor",
+      kind: "community-program",
       since: 2023,
       source: `${MC} · Appendix`,
     },

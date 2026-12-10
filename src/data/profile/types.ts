@@ -27,6 +27,22 @@ export interface ProfileAchievement extends Sourced {
   readonly since?: number;
 }
 
+/**
+ * Open-source and community work, kept apart from general recognition. Only
+ * record what a source document states: no PR counts, merge counts, impact
+ * claims or dates the source does not give. Add a link or repository only once
+ * it has been verified.
+ */
+export interface ProfileContribution extends Sourced {
+  readonly id: string;
+  readonly label: string;
+  readonly kind: "community-program" | "open-source";
+  /** Year it began, when the source gives one. */
+  readonly since?: number;
+  /** Verified public link to the contribution itself. Omit until confirmed. */
+  readonly href?: string;
+}
+
 /** One thing the engineering identity keeps from turning into another. */
 export interface ProfileSeparation extends Sourced {
   readonly id: string;
@@ -82,4 +98,5 @@ export interface ProfileData {
   readonly scopeSteps: readonly ProfileScopeStep[];
   readonly candidates: readonly ProfileCandidate[];
   readonly achievements: readonly ProfileAchievement[];
+  readonly contributions: readonly ProfileContribution[];
 }

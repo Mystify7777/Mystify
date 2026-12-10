@@ -220,6 +220,39 @@ export function SectionBody({
         </Block>
       );
 
+    case "contributions":
+      return (
+        <Block id="contributions" title="Open source & community">
+          <ul className="space-y-1 text-sm leading-6 text-observatory-ink">
+            {section.items.map((item) => (
+              <li key={item.id} data-contribution={item.id}>
+                {item.href ? (
+                  <a
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline-offset-2 hover:underline"
+                  >
+                    {item.label}
+                  </a>
+                ) : (
+                  item.label
+                )}
+                <span className="text-observatory-muted">
+                  {" "}
+                  ·{" "}
+                  {item.kind === "open-source"
+                    ? "open source"
+                    : "community program"}
+                  {item.since ? ` · since ${item.since}` : ""}
+                </span>
+                <ProvenanceTag provenance={item.provenance} />
+              </li>
+            ))}
+          </ul>
+        </Block>
+      );
+
     case "recognition":
       return (
         <Block id="recognition" title="Recognition">
