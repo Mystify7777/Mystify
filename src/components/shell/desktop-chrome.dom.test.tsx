@@ -75,7 +75,7 @@ describe("dock", () => {
     const user = renderShell("recruiter");
 
     await user.click(dockButton("Engine Room"));
-    await user.click(screen.getByRole("button", { name: "Switch mode" }));
+    await user.click(screen.getByRole("button", { name: "Switch Mode" }));
 
     expect(useObservatoryStore.getState().mode).toBe("engineer");
     expect(dockButton("Engine Room").getAttribute("data-state")).toBe("active");

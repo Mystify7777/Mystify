@@ -11,6 +11,8 @@ const PATHS = {
   credentials: "M12 14a5 5 0 100-10 5 5 0 000 10zM9 13l-2 8 5-3 5 3-2-8",
   assistant: "M5 8h14v11H5zM12 4v4M9 13h.01M15 13h.01M9 16h6",
   trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
+  window: "M4 5h16v14H4zM4 9h16",
+  lock: "M6 11h12v9H6zM9 11V8a3 3 0 016 0v3",
   search: "M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4",
 } as const;
 
