@@ -24,15 +24,30 @@ const REDUCED_MOTION_STAGE_DURATION_MS = 180;
 export const INTRO_SEEN_KEY = "mystify-observatory:intro-seen";
 export const RECRUITER_INTRO_SEEN_KEY =
   "mystify-observatory:recruiter-intro-seen";
-/** Raise this only when returning visitors need to see an intro again. */
-export const INTRO_VERSION = "1";
+
+/**
+ * Each sequence has its own version. Raise one only when returning visitors
+ * should see that sequence again; the other is untouched. Both start at "1",
+ * the value already stored for visitors who have seen them.
+ */
+export const OBSERVATORY_INTRO_VERSION = "1";
+export const RECRUITER_INTRO_VERSION = "1";
+
+const INTRO_VERSIONS: Record<string, string> = {
+  [INTRO_SEEN_KEY]: OBSERVATORY_INTRO_VERSION,
+  [RECRUITER_INTRO_SEEN_KEY]: RECRUITER_INTRO_VERSION,
+};
 
 type IntroStorage = Pick<Storage, "getItem" | "setItem">;
 
 // Storage is best-effort: if it is unavailable the intro simply plays again.
-export function hasSeenIntro(key: string, storage?: IntroStorage): boolean {
+export function hasSeenIntro(
+  key: string,
+  storage?: IntroStorage,
+  version = INTRO_VERSIONS[key],
+): boolean {
   try {
-    return (storage ?? window.localStorage).getItem(key) === INTRO_VERSION;
+    return (storage ?? window.localStorage).getItem(key) === version;
   } catch {
     return false;
   }
@@ -40,9 +55,20 @@ export function hasSeenIntro(key: string, storage?: IntroStorage): boolean {
 
 export function markIntroSeen(key: string, storage?: IntroStorage): void {
   try {
-    (storage ?? window.localStorage).setItem(key, INTRO_VERSION);
+    (storage ?? window.localStorage).setItem(key, INTRO_VERSIONS[key]);
   } catch {
     // Nothing to do; the visitor can still continue.
+  }
+}
+
+export function clearIntroSeen(
+  key: string,
+  storage?: Pick<Storage, "removeItem">,
+): void {
+  try {
+    (storage ?? window.localStorage).removeItem(key);
+  } catch {
+    // Nothing to do; the intro just keeps being skipped.
   }
 }
 

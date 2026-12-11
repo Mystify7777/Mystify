@@ -33,6 +33,7 @@ import { ObservatoryBootSequence } from "@/features/observatory-boot/boot-sequen
 import {
   INTRO_SEEN_KEY,
   RECRUITER_INTRO_SEEN_KEY,
+  clearIntroSeen,
   hasSeenIntro,
   markIntroSeen,
 } from "@/features/observatory-boot/boot-state";
@@ -64,6 +65,7 @@ const PROJECTS_WINDOW = {
 export function ObservatoryShell() {
   const mode = useObservatoryStore((state) => state.mode);
   const hydrateMode = useObservatoryStore((state) => state.hydrateMode);
+  const setMode = useObservatoryStore((state) => state.setMode);
   const openWindow = useObservatoryStore((state) => state.openWindow);
   const restoreWindow = useObservatoryStore((state) => state.restoreWindow);
   const addNotification = useObservatoryStore((state) => state.addNotification);
@@ -284,20 +286,44 @@ export function ObservatoryShell() {
   );
   useShellCommand(command);
 
-  const replayIntroCommand = useMemo(
-    () => ({
-      id: "shell.replay-intro",
-      label: "Replay intro",
-      description: "Play the Observatory startup animation again.",
-      keywords: ["intro", "boot", "animation", "greeting"],
-      execute: () => {
-        setPaletteOpen(false);
-        setIntro("playing");
+  const introCommands = useMemo(
+    () => [
+      {
+        id: "shell.replay-intro",
+        label: "Replay Observatory intro",
+        description: "Play the startup animation again.",
+        keywords: ["intro", "boot", "animation", "greeting", "startup"],
+        execute: () => setIntro("playing"),
       },
-    }),
-    [],
+      {
+        id: "shell.replay-recruiter-loader",
+        label: "Replay Recruiter loader",
+        description: "Switch to Recruiter mode and show its loader again.",
+        keywords: ["intro", "boot", "loader", "recruiter"],
+        execute: () => {
+          setMode("recruiter");
+          setRecruiterBootComplete(false);
+        },
+      },
+      {
+        id: "shell.reset-intro-skip",
+        label: "Reset intro skip",
+        description: "Show both intros again on your next visit.",
+        keywords: ["intro", "skip", "reset", "first visit"],
+        execute: () => {
+          clearIntroSeen(INTRO_SEEN_KEY);
+          clearIntroSeen(RECRUITER_INTRO_SEEN_KEY);
+          addNotification({
+            id: `intro-reset-${Date.now()}`,
+            createdAt: Date.now(),
+            message: "Both intros will play on your next visit.",
+          });
+        },
+      },
+    ],
+    [addNotification, setMode],
   );
-  useShellCommand(replayIntroCommand);
+  useShellCommands(introCommands);
 
   const foundationCommand = useMemo(
     () => ({

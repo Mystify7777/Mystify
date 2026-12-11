@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   INTRO_SEEN_KEY,
+  RECRUITER_INTRO_SEEN_KEY,
+  clearIntroSeen,
   OBSERVATORY_BOOT_STAGES,
   getNextObservatoryBootStage,
   getObservatoryBootDuration,
@@ -87,6 +89,34 @@ describe("Observatory boot state", () => {
     expect(hasSeenIntro(INTRO_SEEN_KEY, storage)).toBe(false);
     markIntroSeen(INTRO_SEEN_KEY, storage);
     expect(hasSeenIntro(INTRO_SEEN_KEY, storage)).toBe(true);
+  });
+
+  it("versions the two intros independently", () => {
+    const storage = createStorage();
+    markIntroSeen(INTRO_SEEN_KEY, storage);
+    markIntroSeen(RECRUITER_INTRO_SEEN_KEY, storage);
+
+    // Bumping one version replays only that sequence.
+    expect(hasSeenIntro(INTRO_SEEN_KEY, storage, "2")).toBe(false);
+    expect(hasSeenIntro(RECRUITER_INTRO_SEEN_KEY, storage)).toBe(true);
+    expect(hasSeenIntro(RECRUITER_INTRO_SEEN_KEY, storage, "2")).toBe(false);
+    expect(hasSeenIntro(INTRO_SEEN_KEY, storage)).toBe(true);
+  });
+
+  it("keeps honouring flags that earlier visits already stored", () => {
+    const storage = createStorage();
+    storage.setItem(INTRO_SEEN_KEY, "1");
+    storage.setItem(RECRUITER_INTRO_SEEN_KEY, "1");
+
+    expect(hasSeenIntro(INTRO_SEEN_KEY, storage)).toBe(true);
+    expect(hasSeenIntro(RECRUITER_INTRO_SEEN_KEY, storage)).toBe(true);
+  });
+
+  it("clears a seen flag", () => {
+    const store = new Map([[INTRO_SEEN_KEY, "1"]]);
+    clearIntroSeen(INTRO_SEEN_KEY, { removeItem: (k) => void store.delete(k) });
+
+    expect(store.has(INTRO_SEEN_KEY)).toBe(false);
   });
 
   it("safely handles storage failures", () => {
