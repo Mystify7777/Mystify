@@ -6,6 +6,7 @@ import { CommandPalette } from "@/components/shell/command-palette";
 import { Dock } from "@/components/shell/dock";
 import { ModeSelector } from "@/components/modes/mode-selector";
 import { Notifications } from "@/components/shell/notifications";
+import { EnvironmentBackground } from "./environment-background";
 import { StatusBar } from "@/components/shell/status-bar";
 import { WindowManager } from "@/components/shell/window-manager";
 import { useShellCommand } from "@/components/shell/use-shell-command";
@@ -226,7 +227,8 @@ export function ObservatoryShell() {
   useShellCommand(foundationCommand);
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-observatory-surface font-sans text-observatory-ink">
+    <main className="relative isolate min-h-screen overflow-hidden bg-observatory-surface font-sans text-observatory-ink">
+      {observatoryBootComplete && <EnvironmentBackground mode={mode} />}
       <StatusBar />
 
       <div className="relative min-h-[calc(100vh-2.5rem)]">
@@ -234,11 +236,6 @@ export function ObservatoryShell() {
           <ObservatoryBootSequence onComplete={completeObservatoryBoot} />
         ) : (
           <>
-            <div
-              className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(201,146,74,0.08),transparent_32%)]"
-              aria-hidden="true"
-            />
-
             <div className="relative mx-auto flex min-h-[calc(100vh-2.5rem)] max-w-7xl items-center justify-center p-4 pb-24 sm:p-8 sm:pb-24">
               <motion.div
                 className="w-full"
