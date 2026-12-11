@@ -153,3 +153,33 @@ describe("observatory mode state", () => {
     expect(useObservatoryStore.getState().mode).toBeNull();
   });
 });
+
+describe("window focus order", () => {
+  const win = (id: string) => ({ id, title: id, appId: id });
+  const reset = () =>
+    useObservatoryStore.setState({
+      windows: [],
+      activeWindowId: null,
+      nextZIndex: 1,
+    });
+
+  it("hands focus to the next window down when the active one closes or minimizes", () => {
+    reset();
+    const store = useObservatoryStore.getState();
+    store.openWindow(win("a"));
+    store.openWindow(win("b"));
+    store.openWindow(win("c"));
+    expect(useObservatoryStore.getState().activeWindowId).toBe("c");
+
+    useObservatoryStore.getState().minimizeWindow("c");
+    expect(useObservatoryStore.getState().activeWindowId).toBe("b");
+    useObservatoryStore.getState().closeWindow("b");
+    expect(useObservatoryStore.getState().activeWindowId).toBe("a");
+    useObservatoryStore.getState().restoreWindow("c");
+    expect(useObservatoryStore.getState().activeWindowId).toBe("c");
+    useObservatoryStore.getState().closeWindow("c");
+    useObservatoryStore.getState().closeWindow("a");
+    expect(useObservatoryStore.getState().activeWindowId).toBeNull();
+    reset();
+  });
+});

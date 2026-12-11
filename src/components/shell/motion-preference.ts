@@ -1,0 +1,53 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+const STORAGE_KEY = "observatory.motion";
+const QUERY = "(prefers-reduced-motion: reduce)";
+
+/** Stops CSS animations and transitions when the visitor asks for it here. */
+export const REDUCED_MOTION_CSS =
+  "html[data-motion=reduced] *,html[data-motion=reduced] *::before,html[data-motion=reduced] *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}";
+
+/**
+ * Motion preference. The system setting always wins; otherwise the visitor's
+ * choice is kept in this browser and applied as `data-motion` on <html>.
+ */
+export function useMotionPreference() {
+  const [chosen, setChosen] = useState(false);
+  const [system, setSystem] = useState(false);
+
+  useEffect(() => {
+    try {
+      setChosen(window.localStorage.getItem(STORAGE_KEY) === "reduced");
+    } catch {
+      // Storage can be unavailable; the toggle still works for this visit.
+    }
+    const media = window.matchMedia?.(QUERY);
+    if (!media) return;
+    const read = () => setSystem(media.matches);
+    read();
+    media.addEventListener?.("change", read);
+    return () => media.removeEventListener?.("change", read);
+  }, []);
+
+  const reduced = chosen || system;
+
+  useEffect(() => {
+    if (reduced) document.documentElement.dataset.motion = "reduced";
+    else delete document.documentElement.dataset.motion;
+  }, [reduced]);
+
+  const toggle = () => {
+    if (system) return;
+    const next = !chosen;
+    setChosen(next);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, next ? "reduced" : "full");
+    } catch {
+      // As above.
+    }
+  };
+
+  return { reduced, system, toggle };
+}

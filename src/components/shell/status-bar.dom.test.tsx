@@ -41,6 +41,9 @@ describe("StatusBar mode switch", () => {
     await user.click(pill());
     expect(option(/Recruiter/).getAttribute("aria-pressed")).toBe("true");
     await user.click(option(/Engineer/));
+    // Picking only selects; nothing changes until it is confirmed.
+    expect(useObservatoryStore.getState().mode).toBe("recruiter");
+    await user.click(screen.getByRole("button", { name: "Switch mode" }));
 
     expect(panel()).toBeNull();
     expect(useObservatoryStore.getState().mode).toBe("engineer");

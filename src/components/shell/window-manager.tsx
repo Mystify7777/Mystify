@@ -1,62 +1,299 @@
 "use client";
 
-import type { PropsWithChildren } from "react";
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type PropsWithChildren,
+} from "react";
+import { effectiveMode } from "@/components/shell/apps/registry";
+import type { ShellWindow, WindowId } from "@/components/shell/types";
+import {
+  clampRect,
+  defaultRect,
+  KEY_STEP,
+  moveRect,
+  resizeRect,
+  type Rect,
+  type Size,
+} from "@/components/shell/window-geometry";
 import { useObservatoryStore } from "@/state/use-observatory-store";
-import type { WindowId } from "@/components/shell/types";
 
 interface WindowManagerProps extends PropsWithChildren {
   windowId: WindowId;
 }
 
+/** Below this width windows are a single centred sheet: no drag or resize. */
+const DESKTOP_QUERY = "(min-width: 768px)";
+
+function subscribeDesktop(onChange: () => void) {
+  const query = window.matchMedia?.(DESKTOP_QUERY);
+  query?.addEventListener("change", onChange);
+  return () => query?.removeEventListener("change", onChange);
+}
+
+export function useIsDesktop() {
+  return useSyncExternalStore(
+    subscribeDesktop,
+    () => window.matchMedia?.(DESKTOP_QUERY).matches ?? false,
+    () => false,
+  );
+}
+
+const CONTROL =
+  "flex h-7 w-7 items-center justify-center rounded hover:bg-white/10 hover:text-observatory-ink focus-visible:outline focus-visible:outline-1";
+
+const ARROWS: Record<string, readonly [number, number]> = {
+  ArrowLeft: [-KEY_STEP, 0],
+  ArrowRight: [KEY_STEP, 0],
+  ArrowUp: [0, -KEY_STEP],
+  ArrowDown: [0, KEY_STEP],
+};
+
+// Once a window leaves the screen, hand focus to the next one, or back to the
+// desktop. Deferred so a caller that restores focus itself goes first.
+function recoverFocus() {
+  window.setTimeout(() => {
+    const focused = document.activeElement;
+    if (focused && focused !== document.body && !focused.closest("[hidden]"))
+      return;
+    const next = useObservatoryStore.getState().activeWindowId;
+    document
+      .querySelector<HTMLElement>(
+        next ? `[data-window="${next}"]` : "[data-shell-surface]",
+      )
+      ?.focus({ preventScroll: true });
+  }, 0);
+}
+
 export function WindowManager({ children, windowId }: WindowManagerProps) {
-  const window = useObservatoryStore((state) =>
-    state.windows.find((item) => item.id === windowId),
+  const item = useObservatoryStore((state) =>
+    state.windows.find((entry) => entry.id === windowId),
+  );
+  // Geometry lives in the frame, so closing a window forgets it and nothing is
+  // persisted. Minimizing keeps the frame mounted, so content keeps its state.
+  return item?.isOpen ? <Frame item={item}>{children}</Frame> : null;
+}
+
+function Frame({ item, children }: PropsWithChildren<{ item: ShellWindow }>) {
+  const mode = useObservatoryStore((state) => state.mode);
+  const windows = useObservatoryStore((state) => state.windows);
+  const active = useObservatoryStore(
+    (state) => state.activeWindowId === item.id,
   );
   const focusWindow = useObservatoryStore((state) => state.focusWindow);
   const minimizeWindow = useObservatoryStore((state) => state.minimizeWindow);
   const closeWindow = useObservatoryStore((state) => state.closeWindow);
 
-  if (!window?.isOpen || window.isMinimized) return null;
+  const desktop = useIsDesktop();
+  // Recruiter uses fixed layouts; Explorer and Engineer float freely.
+  const floating = desktop && effectiveMode(mode) !== "recruiter";
+  const spaceRef = useRef<HTMLDivElement>(null);
+  const [space, setSpace] = useState<Size | null>(null);
+  const [rect, setRect] = useState<Rect | null>(null);
+  const [maximized, setMaximized] = useState(false);
+  const drag = useRef<{ x: number; y: number; from: Rect } | null>(null);
+  const shown = !item.isMinimized;
 
-  // Fixed to the viewport, between the status bar and the dock, so the title
-  // bar and its controls stay on screen however far the page has scrolled. A
-  // window taller than that space scrolls its own body.
+  useLayoutEffect(() => {
+    if (!floating || !shown) return;
+    const measure = () => {
+      const box = spaceRef.current?.getBoundingClientRect();
+      setSpace({
+        width: box?.width || window.innerWidth,
+        height: box?.height || window.innerHeight - 168,
+      });
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [floating, shown]);
+
+  useEffect(() => {
+    if (!space) return;
+    setRect((current) => {
+      if (current) return clampRect(current, space);
+      const index = useObservatoryStore
+        .getState()
+        .windows.findIndex((entry) => entry.id === item.id);
+      return defaultRect(space, Math.max(index, 0));
+    });
+  }, [space, item.id]);
+
+  // Stack by focus order, in a small range that stays under the status bar
+  // and dock however often focus changes.
+  const zIndex =
+    10 + windows.filter((entry) => entry.zIndex < item.zIndex).length;
+
+  const visible = windows.filter((entry) => !entry.isMinimized);
+  const split = desktop && !floating && visible.length > 1;
+  const primary = visible[0]?.id === item.id;
+
+  const nudge = (
+    event: React.KeyboardEvent,
+    change: typeof moveRect | typeof resizeRect,
+  ) => {
+    const step = ARROWS[event.key];
+    if (!step || !space) return;
+    event.preventDefault();
+    setRect((current) => current && change(current, ...step, space));
+  };
+
+  const dragProps = (change: typeof moveRect | typeof resizeRect) => ({
+    onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
+      if (event.button !== 0 || !rect) return;
+      drag.current = { x: event.clientX, y: event.clientY, from: rect };
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    },
+    onPointerMove: (event: React.PointerEvent) => {
+      const start = drag.current;
+      if (!start || !space) return;
+      setRect(
+        change(
+          start.from,
+          event.clientX - start.x,
+          event.clientY - start.y,
+          space,
+        ),
+      );
+    },
+    onPointerUp: () => {
+      drag.current = null;
+    },
+    onPointerCancel: () => {
+      drag.current = null;
+    },
+  });
+
+  const movable = floating && !maximized;
+  const placed = movable && rect;
+
   return (
+    // Fixed between the status bar and the dock, so the title bar and its
+    // controls stay on screen. Content scrolls inside the window.
     <div
-      className="pointer-events-none fixed inset-x-0 bottom-[var(--shell-bottom,5rem)] top-12 flex items-center justify-center"
-      style={{ zIndex: window.zIndex }}
+      ref={spaceRef}
+      hidden={!shown}
+      className={`pointer-events-none fixed inset-x-0 bottom-[var(--shell-bottom,5rem)] top-10 ${
+        !shown
+          ? ""
+          : floating
+            ? "block"
+            : split
+              ? `flex px-2 ${primary ? "justify-start" : "justify-end"}`
+              : "flex items-center justify-center px-2"
+      }`}
+      style={{ zIndex }}
     >
       <section
-        aria-label={window.title}
-        data-window={window.id}
+        aria-label={item.title}
+        data-window={item.id}
+        data-active={active || undefined}
+        data-layout={
+          floating
+            ? maximized
+              ? "maximized"
+              : "floating"
+            : split
+              ? primary
+                ? "primary"
+                : "secondary"
+              : "single"
+        }
         tabIndex={-1}
-        className="pointer-events-auto flex max-h-full w-[min(90vw,720px)] flex-col overflow-hidden rounded-2xl border border-white/10 bg-observatory-panel shadow-2xl"
-        onMouseDown={() => focusWindow(window.id)}
+        className={`pointer-events-auto flex max-h-full flex-col overflow-hidden rounded-lg border bg-observatory-panel shadow-2xl ${
+          active ? "border-white/30" : "border-white/10"
+        } ${
+          floating
+            ? maximized
+              ? "absolute inset-x-2 inset-y-0"
+              : "absolute"
+            : split
+              ? primary
+                ? "h-full w-[calc(70%-0.25rem)]"
+                : "h-full w-[calc(30%-0.25rem)]"
+              : desktop
+                ? "h-full w-full max-w-7xl"
+                : "w-[min(95vw,720px)]"
+        }`}
+        style={
+          placed
+            ? {
+                left: rect.x,
+                top: rect.y,
+                width: rect.width,
+                height: rect.height,
+              }
+            : undefined
+        }
+        onPointerDown={() => focusWindow(item.id)}
+        onFocus={() => focusWindow(item.id)}
       >
-        <div className="flex h-9 shrink-0 items-center justify-between border-b border-white/10 px-3 font-mono text-[11px] text-observatory-muted">
-          <span>{window.title}</span>
-          <div className="flex items-center gap-1">
+        <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-white/10 pl-3 pr-1 font-mono text-[11px] text-observatory-muted">
+          {movable ? (
             <button
               type="button"
-              className="rounded px-2 py-1 hover:bg-white/5 hover:text-observatory-ink"
-              aria-label={`Minimize ${window.title}`}
-              onClick={() => minimizeWindow(window.id)}
+              aria-label={`Move ${item.title} (drag, or use the arrow keys)`}
+              className="h-full min-w-0 flex-1 cursor-move touch-none truncate text-left focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1"
+              onKeyDown={(event) => nudge(event, moveRect)}
+              {...dragProps(moveRect)}
+            >
+              {item.title}
+            </button>
+          ) : (
+            <span className="truncate">{item.title}</span>
+          )}
+          <div className="flex shrink-0 items-center">
+            <button
+              type="button"
+              className={CONTROL}
+              aria-label={`Minimize ${item.title}`}
+              onClick={() => {
+                minimizeWindow(item.id);
+                recoverFocus();
+              }}
             >
               —
             </button>
+            {floating ? (
+              <button
+                type="button"
+                className={CONTROL}
+                aria-label={`${maximized ? "Restore size of" : "Maximize"} ${item.title}`}
+                onClick={() => setMaximized((value) => !value)}
+              >
+                {maximized ? "❐" : "□"}
+              </button>
+            ) : null}
             <button
               type="button"
-              className="rounded px-2 py-1 hover:bg-white/5 hover:text-observatory-ink"
-              aria-label={`Close ${window.title}`}
-              onClick={() => closeWindow(window.id)}
+              className={CONTROL}
+              aria-label={`Close ${item.title}`}
+              onClick={() => {
+                closeWindow(item.id);
+                recoverFocus();
+              }}
             >
               ×
             </button>
           </div>
         </div>
-        <div className="flex min-h-0 flex-col overflow-y-auto p-4">
+        <div className="flex min-h-0 flex-1 flex-col overflow-auto overscroll-contain p-4">
           {children}
         </div>
+        {movable ? (
+          <button
+            type="button"
+            aria-label={`Resize ${item.title} (drag, or use the arrow keys)`}
+            className="absolute bottom-0 right-0 h-5 w-5 cursor-se-resize touch-none rounded-tl text-observatory-muted focus-visible:outline focus-visible:outline-1"
+            onKeyDown={(event) => nudge(event, resizeRect)}
+            {...dragProps(resizeRect)}
+          >
+            <span aria-hidden="true">◢</span>
+          </button>
+        ) : null}
       </section>
     </div>
   );

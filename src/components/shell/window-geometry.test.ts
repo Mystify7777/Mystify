@@ -1,0 +1,45 @@
+import { describe, expect, it } from "vitest";
+import {
+  clampRect,
+  defaultRect,
+  MIN_WINDOW,
+  moveRect,
+  resizeRect,
+} from "@/components/shell/window-geometry";
+
+const space = { width: 1000, height: 600 };
+
+describe("window geometry", () => {
+  it("never moves a window off the workspace", () => {
+    const rect = { x: 100, y: 100, width: 400, height: 300 };
+    expect(moveRect(rect, -999, -999, space)).toMatchObject({ x: 0, y: 0 });
+    expect(moveRect(rect, 9999, 9999, space)).toMatchObject({
+      x: 600,
+      y: 300,
+    });
+  });
+
+  it("stops resizing at the minimum and at the workspace edge", () => {
+    const rect = { x: 100, y: 100, width: 400, height: 300 };
+    expect(resizeRect(rect, -999, -999, space)).toMatchObject(MIN_WINDOW);
+    expect(resizeRect(rect, 9999, 9999, space)).toMatchObject({
+      width: 900,
+      height: 500,
+    });
+  });
+
+  it("fits a window larger than a small workspace", () => {
+    const tiny = { width: 300, height: 200 };
+    const rect = clampRect({ x: 50, y: 50, width: 900, height: 500 }, tiny);
+    expect(rect).toEqual({ x: 0, y: 0, ...tiny });
+  });
+
+  it("cascades default positions and keeps them in bounds", () => {
+    const first = defaultRect(space, 0);
+    const second = defaultRect(space, 1);
+    expect(second.x).toBeGreaterThan(first.x);
+    expect(
+      defaultRect(space, 40).x + defaultRect(space, 40).width,
+    ).toBeLessThanOrEqual(space.width);
+  });
+});
