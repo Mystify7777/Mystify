@@ -1,9 +1,9 @@
 # Mystify Observatory — Current Product & Implementation Brief
 
-**Version:** 1.1  
-**Updated:** 10 December 2026  
+**Version:** 1.2  
+**Updated:** 11 December 2026  
 **Repository:** https://github.com/Mystify7777/Mystify  
-**Repository snapshot:** `f5b79ed02ba339114000bb627d7f3050ced4a061` (PR #70 merge)  
+**Repository snapshot:** `73874c978145501068c6ada473905791653b27c0`  
 **Status:** Current working brief for implementation agents
 
 > This is the current working brief for product direction and implementation. It is not a constitution, a complete architecture specification, or proof that every described feature exists. Repository reality records what was present at the baseline commit; product direction records the user's current decisions. Where they differ, preserve the product decision and record the implementation gap.
@@ -264,6 +264,27 @@ The following results came from a local development/production-build smoke test,
 - The content audit found 0 Constraints, 0 Tradeoffs, and 0 Observations; 8/12 projects without deployment information; 4 projects without technology information; and an unclear basis for the Recruiter “Across six projects” wording (#74).
 
 Not covered: deployed production behavior, actual contact delivery, external-link availability, multiple browsers, additional mobile sizes, full WCAG review, or a formal performance audit. Treat these as release/polish work under #18 and #19 rather than claiming they passed.
+
+### Background asset preparation — 11 December 2026
+
+Five generated Recruiter-mode background candidates have been prepared and optimized as 16:9 WebP files (maximum 1440×810, quality 78):
+
+- `recruiter-observatory-01.webp` — restrained, dark observatory arch with a quiet central composition; recommended first candidate for implementation.
+- `recruiter-observatory-02.webp` — panoramic observatory terrace and distant celestial vista.
+- `recruiter-observatory-03.webp` — branded concept variant with prominent decorative elements; review carefully before production use.
+- `recruiter-observatory-04.webp` — central celestial instrument and domed observatory composition.
+- `recruiter-observatory-05.webp` — panoramic galaxy-facing observatory with strong central sky detail.
+
+**Asset status:** generated and packaged for review, but not yet committed to the repository. The prepared pack is named `observatory-background-assets.zip`. Intended repository destination: `public/images/backgrounds/`.
+
+These are five alternatives for the **same Recruiter/amber environment**, not five separate interface backgrounds. Do not ship all five as runtime backgrounds by default; select the best candidate during visual integration and keep the rest as design alternatives if useful.
+
+Still outstanding:
+- Explorer — violet/indigo celestial cartography or navigation chamber.
+- Engineer — cyan/teal technical systems observatory.
+- Mode gateway — neutral shared environment that does not bias the three perspectives.
+
+The existing CSS gradients remain the fallback and should not be removed. No background should contain baked-in UI, readable text, logos, or decorative branding that competes with the actual interface. Keep image contrast subdued beneath content overlays.
 
 ## 4. Project content and source-of-truth rules
 
