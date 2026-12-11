@@ -1,3 +1,6 @@
+/** Registry id of the investigated project. */
+export const PROJECT_ID = "halotask";
+
 /** Claims were read from HaloTask Pro at REVISION. Update the revision only after re-checking them. */
 export const REVISION = "a86b6bc4bd4a9db72c4297662c78f7a52db22652";
 const REPO = `https://github.com/Mystify7777/Halotask-Pro/blob/${REVISION}`;

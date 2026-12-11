@@ -8,6 +8,7 @@ import {
   STAGES,
   STORY_URL,
   VERIFICATION,
+  PROJECT_ID,
 } from "./halo-queue-content";
 
 const VIEWS = ["Lifecycle", "Failure paths", "Evidence and limits"] as const;
@@ -20,7 +21,12 @@ const choice = (active: boolean) =>
       : "border-white/10 text-observatory-muted hover:text-observatory-ink"
   }`;
 
-export function HaloQueueInvestigation() {
+export function HaloQueueInvestigation({
+  onOpenProject,
+}: {
+  /** Navigation only; the shell decides what opening a project means. */
+  onOpenProject?: (projectId: string) => void;
+}) {
   const [view, setView] = useState<(typeof VIEWS)[number]>("Lifecycle");
   const [step, setStep] = useState(0);
   const [outcomeId, setOutcomeId] = useState(OUTCOMES[0].id);
@@ -193,6 +199,18 @@ export function HaloQueueInvestigation() {
           </p>
         </section>
       )}
+
+      {onOpenProject ? (
+        <div className="flex justify-center">
+          <button
+            type="button"
+            className={choice(false)}
+            onClick={() => onOpenProject(PROJECT_ID)}
+          >
+            Open the HaloTask Pro project
+          </button>
+        </div>
+      ) : null}
     </article>
   );
 }

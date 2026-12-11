@@ -99,6 +99,29 @@ describe("Projects in every mode", () => {
     expect(within(projectsWindow()!).queryByText("Registry id")).toBeNull();
   });
 
+  it("keeps the selection through every mode, minimized or not", async () => {
+    renderShell("explorer", "/?project=aquaveda-v1");
+    const facts = () =>
+      within(projectsWindow()!).getByRole("heading", { level: 2 }).textContent;
+    const original = facts();
+    await click("Minimize Projects");
+
+    for (const mode of ["engineer", "recruiter", "explorer"]) {
+      await userEvent.selectOptions(screen.getByRole("combobox"), mode);
+      // Switching alone never reopens the window the visitor put away.
+      expect(projectsWindow()).toBeNull();
+    }
+    await userEvent.click(
+      within(
+        screen.getByRole("navigation", { name: "Applications" }),
+      ).getByRole("button", { name: "Projects" }),
+    );
+
+    expect(shownProject()).toBe("aquaveda-v1");
+    expect(shownMode()).toBe("explorer");
+    expect(facts()).toBe(original);
+  });
+
   it("opens the shared renderer from an Explorer card", async () => {
     renderShell("explorer");
     await userEvent.click(
