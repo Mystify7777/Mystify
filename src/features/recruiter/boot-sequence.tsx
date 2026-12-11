@@ -13,7 +13,7 @@ interface RecruiterBootSequenceProps {
   stepDurationMs?: number;
 }
 
-const DEFAULT_STEP_DURATION_MS = 900;
+const DEFAULT_STEP_DURATION_MS = 250;
 
 export function RecruiterBootSequence({
   onComplete,
@@ -35,7 +35,7 @@ export function RecruiterBootSequence({
 
   return (
     <div
-      className="flex min-h-[calc(100vh-2.5rem)] items-center justify-center px-4 py-16"
+      className="flex min-h-[60svh] items-center justify-center px-4 py-8"
       aria-label="Recruiter mode boot sequence"
     >
       <div className="w-full max-w-xl text-center">
@@ -60,6 +60,13 @@ export function RecruiterBootSequence({
           </motion.p>
         </div>
         <p className="mt-3 text-xs text-observatory-muted">Recruiter Mode</p>
+        <button
+          type="button"
+          onClick={onComplete}
+          className="mt-6 min-h-10 rounded-full border border-observatory-amber/40 px-4 font-mono text-xs text-observatory-ink hover:border-observatory-amber focus-visible:outline focus-visible:outline-2 focus-visible:outline-observatory-amber"
+        >
+          Skip
+        </button>
       </div>
     </div>
   );

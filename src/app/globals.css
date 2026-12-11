@@ -77,7 +77,11 @@ a {
       rgb(11 13 16 / var(--env-shade-edge))
     ),
     var(--env-image),
-    radial-gradient(circle at top, color-mix(in srgb, var(--env-accent) 9%, transparent), transparent 38%);
+    radial-gradient(
+      circle at top,
+      color-mix(in srgb, var(--env-accent) 9%, transparent),
+      transparent 38%
+    );
   background-position: center, var(--env-focus), center;
   background-size: cover;
   background-repeat: no-repeat;
@@ -133,4 +137,19 @@ a {
     --dock-offset: 2.75rem;
     --shell-bottom: 7.5rem;
   }
+}
+
+/*
+ * The intro fills exactly the visible screen. svh excludes mobile browser
+ * toolbars, which vh does not; vh stays as the fallback.
+ */
+.observatory-boot-shell {
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
+.observatory-boot {
+  height: calc(100vh - 2.5rem);
+  height: calc(100svh - 2.5rem);
+  min-height: 18rem;
 }
