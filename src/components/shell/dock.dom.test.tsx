@@ -1,0 +1,149 @@
+// @vitest-environment jsdom
+import React from "react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ObservatoryShell } from "@/components/shell/observatory-shell";
+import {
+  useObservatoryStore,
+  type ObservatoryMode,
+} from "@/state/use-observatory-store";
+
+vi.mock("@/features/observatory-boot/boot-sequence", () => ({
+  ObservatoryBootSequence: ({ onComplete }: { onComplete: () => void }) => {
+    React.useEffect(() => onComplete(), [onComplete]);
+    return null;
+  },
+}));
+vi.mock("@/features/recruiter/boot-sequence", () => ({
+  RecruiterBootSequence: ({ onComplete }: { onComplete: () => void }) => {
+    React.useEffect(() => onComplete(), [onComplete]);
+    return null;
+  },
+}));
+
+const reset = (mode: ObservatoryMode | null) =>
+  act(() =>
+    useObservatoryStore.setState({
+      mode,
+      windows: [],
+      activeWindowId: null,
+      nextZIndex: 1,
+      notifications: [],
+    }),
+  );
+
+const renderShell = (mode: ObservatoryMode) => {
+  window.localStorage.setItem("observatory.mode", mode);
+  reset(mode);
+  render(<ObservatoryShell />);
+  return userEvent.setup();
+};
+
+afterEach(() => {
+  cleanup();
+  window.localStorage.clear();
+  reset(null);
+});
+
+const dock = () =>
+  within(screen.getByRole("navigation", { name: "Applications" }));
+const dockButton = (name: string) => dock().getByRole("button", { name });
+const notice = () =>
+  screen.queryByRole("dialog", { name: "Not available here" });
+
+describe("dock launchers", () => {
+  it.each(["recruiter", "explorer", "engineer"] as const)(
+    "keeps the canonical order in %s mode, with Commands last",
+    (mode) => {
+      renderShell(mode);
+
+      expect(
+        dock()
+          .getAllByRole("button")
+          .map((button) => button.textContent),
+      ).toEqual([
+        "Profile",
+        "Projects",
+        "Engine Room",
+        "Terminal",
+        "Lab",
+        "Credentials",
+        "Assistant",
+        "Trash",
+        "Commands",
+      ]);
+    },
+  );
+
+  it.each(["recruiter", "explorer"] as const)(
+    "restricts the Engine Room in %s mode",
+    (mode) => {
+      renderShell(mode);
+
+      expect(dockButton("Engine Room").getAttribute("data-state")).toBe(
+        "restricted",
+      );
+    },
+  );
+
+  it("marks a minimized window as open, not active", async () => {
+    const user = renderShell("explorer");
+    await user.click(dockButton("Lab"));
+
+    await user.click(screen.getByRole("button", { name: "Minimize Lab" }));
+    expect(dockButton("Lab").getAttribute("data-state")).toBe("open");
+
+    await user.click(dockButton("Lab"));
+    expect(dockButton("Lab").getAttribute("data-state")).toBe("active");
+    expect(useObservatoryStore.getState().windows).toHaveLength(1);
+  });
+});
+
+describe("restricted Engine Room notice", () => {
+  it.each(["Maybe Later", "Dismiss"])(
+    "closes with %s and returns focus",
+    async (name) => {
+      const user = renderShell("recruiter");
+      await user.click(dockButton("Engine Room"));
+
+      await user.click(screen.getByRole("button", { name }));
+
+      expect(notice()).toBeNull();
+      expect(document.activeElement).toBe(dockButton("Engine Room"));
+      expect(useObservatoryStore.getState().mode).toBe("recruiter");
+    },
+  );
+
+  it("closes on Escape from the keyboard and returns focus", async () => {
+    const user = renderShell("recruiter");
+    dockButton("Engine Room").focus();
+    await user.keyboard("{Enter}");
+
+    await user.keyboard("{Escape}");
+
+    expect(notice()).toBeNull();
+    expect(document.activeElement).toBe(dockButton("Engine Room"));
+  });
+
+  it("closes on an outside click", async () => {
+    const user = renderShell("recruiter");
+    await user.click(dockButton("Engine Room"));
+
+    await user.click(document.body);
+
+    expect(notice()).toBeNull();
+  });
+
+  it("switches mode, keeps open windows, and keeps focus in the dock", async () => {
+    const user = renderShell("recruiter");
+    await user.click(dockButton("Projects"));
+    await user.click(dockButton("Engine Room"));
+
+    await user.click(screen.getByRole("button", { name: "Switch Mode" }));
+
+    expect(useObservatoryStore.getState().mode).toBe("engineer");
+    expect(useObservatoryStore.getState().windows[0]?.isOpen).toBe(true);
+    expect(document.activeElement).toBe(dockButton("Engine Room"));
+  });
+});
