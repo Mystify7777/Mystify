@@ -10,9 +10,14 @@ import { RECRUITER_CONTACT } from "@/features/recruiter/recruiter-content";
 describe("recruiter workspace", () => {
   const markup = renderToStaticMarkup(<RecruiterWorkspace />);
 
-  it("renders exactly three flagship cards", () => {
-    expect(markup.match(/data-flagship="/g)).toHaveLength(3);
-    for (const id of ["cybershield", "halotask", "stocksphere"]) {
+  it("renders exactly the four featured cards", () => {
+    expect(markup.match(/data-flagship="/g)).toHaveLength(4);
+    for (const id of [
+      "aquaveda-v2",
+      "halotask",
+      "cybershield",
+      "stocksphere",
+    ]) {
       expect(markup).toContain(`data-flagship="${id}"`);
     }
     expect(markup).not.toContain('data-flagship="mystify"');
@@ -20,18 +25,18 @@ describe("recruiter workspace", () => {
   });
 
   it("offers a View Project action on every card", () => {
-    expect(markup.match(/View Project</g)).toHaveLength(3);
+    expect(markup.match(/View Project</g)).toHaveLength(4);
   });
 
   it("does not present the Observatory itself as a flagship", () => {
     expect(markup).not.toMatch(/currently exploring/);
   });
 
-  it("orders identity, flagships, why this emerged, then contact", () => {
+  it("orders identity, projects, examples, then contact", () => {
     const positions = [
       markup.indexOf("Evidence Card"),
-      markup.indexOf("Flagship projects"),
-      markup.indexOf("Why this emerged"),
+      markup.indexOf("Featured projects"),
+      markup.indexOf("Where it shows up"),
       markup.indexOf("Interested in working together?"),
     ];
 
@@ -41,10 +46,10 @@ describe("recruiter workspace", () => {
 
   it("keeps the cross-project explanation out of the evidence card", () => {
     expect(renderToStaticMarkup(<RecruiterEvidenceCard />)).not.toContain(
-      "Why this emerged",
+      "Where it shows up",
     );
     expect(renderToStaticMarkup(<RecruiterCrossProjectSignal />)).toContain(
-      "Why this emerged",
+      "Where it shows up",
     );
   });
 

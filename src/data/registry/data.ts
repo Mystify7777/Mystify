@@ -13,7 +13,7 @@ const projects: RegistryData["projects"] = [
     deployment: {
       platform: "VERCEL",
       environment: "PRODUCTION",
-      url: "https://cybershield.vercel.app",
+      url: "https://cyber-shield-eight.vercel.app",
     },
     repository: { host: "GITHUB", owner: "Mystify7777", repo: "CyberShield" },
     entryQuestion: "Why should I trust this conclusion?",
@@ -60,6 +60,7 @@ const projects: RegistryData["projects"] = [
     deployment: {
       platform: "VERCEL",
       environment: "PRODUCTION",
+      url: "https://stock-sphere-sable.vercel.app",
     },
     repository: { host: "GITHUB", owner: "Mystify7777", repo: "StockSphere" },
     entryQuestion:
@@ -114,13 +115,26 @@ const projects: RegistryData["projects"] = [
     type: "APPLICATION",
     uiSurface: "Next.js application",
     status: "ACTIVE",
-    repository: { host: "GITHUB", owner: "Mystify7777", repo: "AquaVeda" },
+    deployment: {
+      platform: "VERCEL",
+      environment: "PRODUCTION",
+      url: "https://aquaveda-v2-one.vercel.app",
+    },
+    repository: { host: "GITHUB", owner: "Mystify7777", repo: "aquaveda-v2" },
     entryQuestion: "How does information become coordinated action?",
     thesis: "Information should become coordinated action.",
     engineeringIdentity: "Coordinated Systems",
     version: 2,
     predecessor: "aquaveda-v1",
     successor: null,
+    technologies: [
+      "Next.js",
+      "React",
+      "TypeScript",
+      "Express",
+      "MongoDB",
+      "Leaflet",
+    ],
   },
   {
     id: "devlens",

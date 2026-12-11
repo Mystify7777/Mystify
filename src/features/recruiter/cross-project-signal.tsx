@@ -6,7 +6,7 @@ import { getCategoryIntegrityExamples } from "@/features/recruiter/recruiter-con
 
 const EXPLANATION_ID = "cross-project-explanation";
 
-/** "Why this emerged": the cross-project explanation, rendered independently of the evidence card. */
+/** "Where it shows up": project examples, rendered independently of the evidence card. */
 export function RecruiterCrossProjectSignal() {
   const [showExplanation, setShowExplanation] = useState(false);
   const examples = getCategoryIntegrityExamples(getProjects());
@@ -18,7 +18,7 @@ export function RecruiterCrossProjectSignal() {
           <p className="font-mono text-xs uppercase tracking-[0.2em] text-observatory-muted">
             Cross-project signal
           </p>
-          <h2 className="mt-2 text-xl font-medium">Why this emerged</h2>
+          <h2 className="mt-2 text-xl font-medium">Where it shows up</h2>
         </div>
         <button
           type="button"
@@ -27,7 +27,7 @@ export function RecruiterCrossProjectSignal() {
           onClick={() => setShowExplanation((current) => !current)}
           className="rounded-xl border border-white/10 px-4 py-2 font-mono text-xs text-observatory-muted transition duration-observatory hover:bg-white/5 hover:text-observatory-ink"
         >
-          See why this emerged →
+          See project examples →
         </button>
       </div>
 
@@ -58,9 +58,9 @@ export function RecruiterCrossProjectSignal() {
           )}
         </div>
         <p className="mt-5 text-xs leading-5 text-observatory-muted">
-          The pattern is derived from the project theses and engineering
-          identities represented in the canonical registry. Deeper evidence
-          belongs to Engineer Mode.
+          These are the stated theses and engineering identities from the
+          project records, not observed evidence. Deeper detail belongs to
+          Engineer Mode.
         </p>
       </div>
     </section>

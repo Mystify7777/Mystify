@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { getFlagshipProjects, getProject } from "@/data/registry/store";
+import { getFlagshipProjects, getProjects } from "@/data/registry/store";
 import type { ProjectRecord } from "@/data/registry/types";
 import {
   FLAGSHIP_SEQUENCE,
   formatTechLine,
-  getFlagshipCardModels,
+  getRecruiterCardModels,
+  RECRUITER_SEQUENCE,
   toFlagshipCardModel,
 } from "@/features/recruiter/flagship-content";
 
@@ -18,52 +19,39 @@ const project = (overrides: Partial<ProjectRecord>): ProjectRecord =>
     ...overrides,
   }) as ProjectRecord;
 
-describe("flagship selection", () => {
-  it("renders exactly the three locked flagships in locked order from the real registry", () => {
-    const ids = getFlagshipCardModels(getFlagshipProjects()).map(
-      (model) => model.projectId,
-    );
+describe("recruiter project selection", () => {
+  const ids = (projects = getProjects()) =>
+    getRecruiterCardModels(projects).map((model) => model.projectId);
 
-    expect(ids).toEqual(["cybershield", "halotask", "stocksphere"]);
+  it("presents the four featured projects in order from the real registry", () => {
+    expect(ids()).toEqual([
+      "aquaveda-v2",
+      "halotask",
+      "cybershield",
+      "stocksphere",
+    ]);
+    expect(ids()).toEqual([...RECRUITER_SEQUENCE]);
   });
 
-  it("never promotes Mystify, AquaVeda or DevLens", () => {
-    const ids = getFlagshipCardModels(getFlagshipProjects()).map(
-      (model) => model.projectId,
-    );
+  it("names the AquaVeda version rather than flattening it", () => {
+    expect(getRecruiterCardModels(getProjects())[0].name).toBe("AquaVeda v2");
+  });
 
-    for (const excluded of [
-      "mystify",
-      "aquaveda-v0",
-      "aquaveda-v1",
-      "aquaveda-v2",
-      "devlens",
-    ]) {
-      expect(ids).not.toContain(excluded);
-      expect(getProject(excluded)?.maturity?.flagship).not.toBe(true);
+  it("leaves the flagship tier at three, separate from Featured", () => {
+    expect(
+      getFlagshipProjects()
+        .map((p) => p.id)
+        .sort(),
+    ).toEqual([...FLAGSHIP_SEQUENCE].sort());
+    for (const flagship of getFlagshipProjects()) {
+      expect(flagship.maturity?.featured, flagship.id).not.toBe(true);
     }
   });
 
-  it("ignores a flagship flag on a project outside the locked sequence", () => {
-    const stray = project({ id: "mystify", name: "Mystify Observatory" });
-    const models = getFlagshipCardModels([
-      project({ id: "stocksphere", name: "StockSphere" }),
-      stray,
-      project({ id: "halotask", name: "HaloTask Pro" }),
-    ]);
-
-    expect(models.map((model) => model.projectId)).toEqual([
-      "halotask",
-      "stocksphere",
-    ]);
-  });
-
-  it("keeps the sequence definition aligned with the locked order", () => {
-    expect(FLAGSHIP_SEQUENCE).toEqual([
-      "cybershield",
-      "halotask",
-      "stocksphere",
-    ]);
+  it("ignores projects outside the sequence", () => {
+    expect(
+      ids([project({ id: "mystify" }), project({ id: "halotask" })]),
+    ).toEqual(["halotask"]);
   });
 });
 

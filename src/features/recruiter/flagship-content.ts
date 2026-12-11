@@ -1,14 +1,27 @@
 import type { ProjectRecord, RegistryId } from "@/data/registry/types";
+import { projectLabel } from "@/features/projects/portfolio";
 
 /**
  * Locked Recruiter flagship order. Supersedes Master Context v2, section 7.5
  * (see Documentation/decisions/0001-recruiter-flagship-set.md).
  * Order is presentation; membership is registry truth (`maturity.flagship`).
- * Mystify, AquaVeda and DevLens are never promoted into this sequence.
+ * Mystify, AquaVeda and DevLens are never part of the flagship tier.
  */
 export const FLAGSHIP_SEQUENCE: readonly RegistryId[] = [
   "cybershield",
   "halotask",
+  "stocksphere",
+];
+
+/**
+ * The four projects Recruiter presents, in the brief's featured order (see
+ * Documentation/decisions/0002-recruiter-featured-four.md). This is a
+ * presentation list: it does not change the registry's flagship tier.
+ */
+export const RECRUITER_SEQUENCE: readonly RegistryId[] = [
+  "aquaveda-v2",
+  "halotask",
+  "cybershield",
   "stocksphere",
 ];
 
@@ -39,7 +52,7 @@ export function formatTechLine(
 export function toFlagshipCardModel(project: ProjectRecord): FlagshipCardModel {
   return {
     projectId: project.id,
-    name: project.name,
+    name: projectLabel(project),
     engineeringIdentity: project.engineeringIdentity ?? project.name,
     description: project.signal ?? project.capability ?? project.summary,
     techLine: formatTechLine(project.technologies),
@@ -47,19 +60,13 @@ export function toFlagshipCardModel(project: ProjectRecord): FlagshipCardModel {
   };
 }
 
-/**
- * Returns the flagship cards in locked order. A project appears only if the
- * registry marks it flagship AND it belongs to the locked sequence, so a
- * stray flag in the data can never silently grow the Recruiter grid.
- */
-export function getFlagshipCardModels(
-  flagshipProjects: readonly ProjectRecord[],
+/** Cards in presentation order; an id missing from the registry is skipped. */
+export function getRecruiterCardModels(
+  projects: readonly ProjectRecord[],
 ): FlagshipCardModel[] {
-  const byId = new Map(
-    flagshipProjects.map((project) => [project.id, project]),
-  );
+  const byId = new Map(projects.map((project) => [project.id, project]));
 
-  return FLAGSHIP_SEQUENCE.flatMap((id) => {
+  return RECRUITER_SEQUENCE.flatMap((id) => {
     const project = byId.get(id);
     return project ? [toFlagshipCardModel(project)] : [];
   });
