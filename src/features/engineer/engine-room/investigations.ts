@@ -1,3 +1,4 @@
+import { getProject } from "@/data/registry/store";
 import type { RegistryId } from "@/data/registry/types";
 
 /**
@@ -80,7 +81,17 @@ export function refreshAccepted(
   return account === "ACTIVE" && session.generation === userGeneration;
 }
 
-const REPOSITORY = "https://github.com/Mystify7777/aquaveda-v2";
+const PROJECT_ID: RegistryId = "aquaveda-v2";
+
+// The repository comes from the registry record, never a second copy, so the
+// investigation and the portfolio cannot name different repositories.
+const registryRepository = getProject(PROJECT_ID)?.repository;
+if (!registryRepository || registryRepository.host !== "GITHUB") {
+  throw new Error(
+    `${PROJECT_ID} needs a GitHub repository in the registry to source this investigation.`,
+  );
+}
+const REPOSITORY = `https://github.com/${registryRepository.owner}/${registryRepository.repo}`;
 const REVISION = "d2dc6d4e5ee83b974076a33ed1e6f28c411dc187";
 const at = (path: string, from: number, to?: number): EvidenceLink => ({
   label: `${path.replace(/^server\//, "")} L${from}${to ? `–L${to}` : ""}`,
@@ -93,7 +104,7 @@ const RACE_TESTS = "server/tests/restoration-session-race.test.js";
 
 export const restorationRace: Investigation = {
   id: "aquaveda-restoration-race",
-  projectId: "aquaveda-v2",
+  projectId: PROJECT_ID,
   title: "When a stale worker loses the race",
   question:
     "A suspended account can be restored by four paths at once. How does a worker that lost still avoid deleting the fresh session of the restored user?",
@@ -289,7 +300,6 @@ export const restorationRace: Investigation = {
     "A code comment at this revision says the expiry sweeps are not scheduled yet.",
     "Governance state and audit events are separate writes. Atomicity between them is not delivered here and is tracked as #204 in the repository's own documents.",
     "If cleanup fails, stale session documents can remain stored until reconciliation or their TTL. They cannot be used.",
-    "The repository linked here is aquaveda-v2. The registry's repository field for AquaVeda v2 names a different repository, which has not been reconciled.",
   ],
 };
 

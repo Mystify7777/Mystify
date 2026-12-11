@@ -43,12 +43,22 @@ describe("investigation content", () => {
   });
 });
 
-describe("open questions", () => {
-  it("keeps the registry/repository mismatch as an explicit unresolved limit", () => {
-    expect(restorationRace.limits.join(" ")).toMatch(
-      /registry.*repository field.*not been reconciled/,
+describe("repository identity", () => {
+  it("names the same repository as the registry record for its project", () => {
+    const repository = getProject(restorationRace.projectId)?.repository;
+    expect(repository).toBeDefined();
+    const expected = `https://github.com/${repository!.owner}/${repository!.repo}`;
+    expect(restorationRace.source.repository).toBe(expected);
+    for (const step of restorationRace.steps) {
+      for (const link of step.evidence)
+        expect(link.href.startsWith(`${expected}/blob/`), link.href).toBe(true);
+    }
+  });
+
+  it("no longer carries a repository-mismatch limit now that the registry agrees", () => {
+    expect(restorationRace.limits.join(" ")).not.toMatch(
+      /not been reconciled|different repository/,
     );
-    expect(getProject("aquaveda-v2")?.repository).toBeDefined();
   });
 });
 
