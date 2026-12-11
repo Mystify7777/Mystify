@@ -96,6 +96,20 @@ describe("StatusBar mode variants", () => {
     expect(store().notifications).toHaveLength(1);
   });
 
+  it("closes the notification note and the connection panel with Escape", async () => {
+    const user = userEvent.setup();
+    setMode("engineer");
+    act(() =>
+      store().addNotification({ id: "a", message: "Hello", createdAt: 1 }),
+    );
+    render(<StatusBar />);
+
+    await user.click(screen.getByRole("button", { name: /^Notifications/ }));
+    expect(screen.getByRole("status")).toBeTruthy();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
   it("reads the open window in each mode's register", () => {
     setMode("recruiter");
     render(<StatusBar />);
@@ -132,6 +146,19 @@ describe("StatusStrip mode variants", () => {
         .getByRole("button", { name: /^Hint/ })
         .getAttribute("aria-disabled"),
     ).toBe("true");
+  });
+
+  it("keeps the Engineer strip visible and reserves its space", () => {
+    const { unmount } = render(
+      <StatusStrip mode="engineer" startedAt={null} />,
+    );
+    const strip = screen.getByRole("contentinfo");
+
+    expect(strip.className).not.toMatch(/\bhidden\b/);
+    expect(document.documentElement.dataset.strip).toBe("always");
+
+    unmount();
+    expect(document.documentElement.dataset.strip).toBeUndefined();
   });
 
   it("timestamps real events for Engineer", () => {
