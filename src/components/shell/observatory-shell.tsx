@@ -7,6 +7,8 @@ import { Dock } from "@/components/shell/dock";
 import { ModeSelector } from "@/components/modes/mode-selector";
 import { Notifications } from "@/components/shell/notifications";
 import { StatusBar } from "@/components/shell/status-bar";
+import { StatusStrip } from "@/components/shell/status-strip";
+import { RoutePanel, SystemPanels } from "@/components/shell/side-panels";
 import { WindowManager } from "@/components/shell/window-manager";
 import { useShellCommand } from "@/components/shell/use-shell-command";
 import { useShellCommands } from "@/components/shell/use-shell-commands";
@@ -64,8 +66,12 @@ export function ObservatoryShell() {
     Partial<Record<AppId, AppIntent>>
   >({});
 
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const surfaceRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     hydrateMode();
+    setStartedAt(Date.now());
   }, [hydrateMode]);
 
   useEffect(() => {
@@ -120,6 +126,19 @@ export function ObservatoryShell() {
   }, [restoreWindow, showProjectsIndex]);
 
   const openPalette = useCallback(() => setPaletteOpen(true), []);
+
+  const togglePalette = useCallback(() => setPaletteOpen((open) => !open), []);
+
+  // The Engine Room is the Engineer surface itself, not a window: get the
+  // windows out of the way and move focus to it.
+  const showEngineRoom = useCallback(() => {
+    const state = useObservatoryStore.getState();
+    state.windows
+      .filter((item) => item.isOpen && !item.isMinimized)
+      .forEach((item) => state.minimizeWindow(item.id));
+    window.scrollTo?.({ top: 0 });
+    surfaceRef.current?.focus({ preventScroll: true });
+  }, []);
 
   // Launch a registry app. The plan (window budget, mode surfacing, target
   // support) is decided by planLaunch; a refusal is said, never silent.
@@ -225,9 +244,19 @@ export function ObservatoryShell() {
   );
   useShellCommand(foundationCommand);
 
+  const chromeReady = observatoryBootComplete && mode !== null;
+  const showPanels = mode === "recruiter" && recruiterBootComplete;
+
   return (
-    <main className="relative min-h-screen overflow-hidden bg-observatory-surface font-sans text-observatory-ink">
-      <StatusBar />
+    <main className="relative min-h-screen overflow-x-clip bg-observatory-surface font-sans text-observatory-ink">
+      <StatusBar
+        onTogglePalette={observatoryBootComplete ? togglePalette : undefined}
+        onOpenProfile={
+          observatoryBootComplete && appRegistry.get("profile")
+            ? () => launchApp({ appId: "profile" })
+            : undefined
+        }
+      />
 
       <div className="relative min-h-[calc(100vh-2.5rem)]">
         {!observatoryBootComplete ? (
@@ -239,9 +268,19 @@ export function ObservatoryShell() {
               aria-hidden="true"
             />
 
-            <div className="relative mx-auto flex min-h-[calc(100vh-2.5rem)] max-w-7xl items-center justify-center p-4 pb-24 sm:p-8 sm:pb-24">
+            <div
+              ref={surfaceRef}
+              tabIndex={-1}
+              className={`relative mx-auto flex min-h-[calc(100vh-2.5rem)] items-center justify-center gap-4 p-4 pb-[calc(var(--shell-bottom,5rem)+1rem)] outline-none sm:p-8 sm:pb-[calc(var(--shell-bottom,5rem)+1rem)] ${showPanels ? "max-w-[96rem]" : "max-w-7xl"}`}
+            >
+              {showPanels ? (
+                <div className="hidden w-52 shrink-0 space-y-3 self-start xl:block">
+                  <SystemPanels startedAt={startedAt} />
+                </div>
+              ) : null}
+
               <motion.div
-                className="w-full"
+                className="w-full min-w-0 flex-1"
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.18, ease: "easeOut" }}
@@ -272,6 +311,12 @@ export function ObservatoryShell() {
                   </div>
                 )}
               </motion.div>
+
+              {showPanels ? (
+                <div className="hidden w-52 shrink-0 self-start xl:block">
+                  <RoutePanel onOpenProjects={openProjectsFromDock} />
+                </div>
+              ) : null}
             </div>
           </>
         )}
@@ -343,8 +388,12 @@ export function ObservatoryShell() {
                     onOpen: () => launchApp({ appId: app.id }),
                   }))
             }
+            onOpenEngineRoom={showEngineRoom}
             onOpenPalette={mode === null ? undefined : openPalette}
           />
+          {chromeReady ? (
+            <StatusStrip mode={mode} startedAt={startedAt} />
+          ) : null}
           <CommandPalette
             open={paletteOpen}
             onClose={() => setPaletteOpen(false)}
