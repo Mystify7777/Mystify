@@ -57,6 +57,60 @@ a {
   }
 }
 
+/*
+ * Mode backdrop. Layers, top first: shading, image, accent gradient. If the
+ * image fails to load, the gradient and surface colour remain.
+ */
+.observatory-env {
+  --env-focus: center;
+  --env-shade-center: 0.88;
+  --env-shade-edge: 0.62;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--observatory-surface);
+  background-image:
+    radial-gradient(
+      ellipse 90% 80% at 50% 50%,
+      rgb(11 13 16 / var(--env-shade-center)) 55%,
+      rgb(11 13 16 / var(--env-shade-edge))
+    ),
+    var(--env-image),
+    radial-gradient(circle at top, color-mix(in srgb, var(--env-accent) 9%, transparent), transparent 38%);
+  background-position: center, var(--env-focus), center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+.observatory-env[data-environment="gateway"] {
+  --env-image: url("/images/backgrounds/gateway.webp");
+  --env-accent: var(--observatory-ink);
+}
+
+.observatory-env[data-environment="recruiter"] {
+  --env-image: url("/images/backgrounds/recruiter.webp");
+  --env-accent: var(--observatory-amber);
+}
+
+.observatory-env[data-environment="explorer"] {
+  --env-image: url("/images/backgrounds/explorer.webp");
+  --env-accent: var(--observatory-violet);
+}
+
+.observatory-env[data-environment="engineer"] {
+  --env-image: url("/images/backgrounds/engineer.webp");
+  --env-accent: var(--observatory-cyan);
+}
+
+/* Narrow screens put text edge to edge, so shade evenly. Tune --env-focus per image here. */
+@media (max-width: 640px) {
+  .observatory-env {
+    --env-focus: center top;
+    --env-shade-edge: 0.88;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

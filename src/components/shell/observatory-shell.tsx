@@ -6,6 +6,7 @@ import { CommandPalette } from "@/components/shell/command-palette";
 import { Dock } from "@/components/shell/dock";
 import { ModeSelector } from "@/components/modes/mode-selector";
 import { Notifications } from "@/components/shell/notifications";
+import { EnvironmentBackground } from "./environment-background";
 import { StatusBar } from "@/components/shell/status-bar";
 import { StatusStrip } from "@/components/shell/status-strip";
 import { RoutePanel, SystemPanels } from "@/components/shell/side-panels";
@@ -290,7 +291,8 @@ export function ObservatoryShell() {
   const showPanels = mode === "recruiter" && recruiterBootComplete;
 
   return (
-    <main className="relative min-h-screen overflow-x-clip bg-observatory-surface font-sans text-observatory-ink">
+    <main className="relative isolate min-h-screen overflow-x-clip bg-observatory-surface font-sans text-observatory-ink">
+      {observatoryBootComplete && <EnvironmentBackground mode={mode} />}
       <StatusBar
         onTogglePalette={observatoryBootComplete ? togglePalette : undefined}
         onOpenProfile={
@@ -305,11 +307,6 @@ export function ObservatoryShell() {
           <ObservatoryBootSequence onComplete={completeObservatoryBoot} />
         ) : (
           <>
-            <div
-              className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(201,146,74,0.08),transparent_32%)]"
-              aria-hidden="true"
-            />
-
             <div
               ref={surfaceRef}
               tabIndex={-1}
