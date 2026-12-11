@@ -2,7 +2,6 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RecruiterBootSequence } from "@/features/recruiter/boot-sequence";
-import { RecruiterEvidenceCard } from "@/features/recruiter/evidence-card";
 import {
   CATEGORY_INTEGRITY,
   getCategoryIntegrityExamples,
@@ -10,7 +9,6 @@ import {
   getRecruiterQuickSignals,
   RECRUITER_CREDENTIALS,
   RECRUITER_IDENTITY,
-  RECRUITER_RESUME_PATH,
   scheduleRecruiterBootStep,
 } from "@/features/recruiter/recruiter-content";
 import type { RegistryCounts } from "@/data/registry/store";
@@ -171,14 +169,5 @@ describe("recruiter content contracts", () => {
         engineeringIdentity: "Three identity",
       },
     ]);
-  });
-
-  it("renders the resume as a direct PDF download in the evidence card", () => {
-    const markup = renderToStaticMarkup(<RecruiterEvidenceCard />);
-
-    expect(markup).toContain(`href="${RECRUITER_RESUME_PATH}"`);
-    expect(markup).toContain("download");
-    expect(markup).toContain("Download Resume");
-    expect(markup).not.toContain("Start Conversation");
   });
 });

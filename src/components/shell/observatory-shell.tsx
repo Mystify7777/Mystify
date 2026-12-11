@@ -13,7 +13,8 @@ import { WindowManager } from "@/components/shell/window-manager";
 import { useShellCommand } from "@/components/shell/use-shell-command";
 import { useShellCommands } from "@/components/shell/use-shell-commands";
 import { RecruiterBootSequence } from "@/features/recruiter/boot-sequence";
-import { RecruiterWorkspace } from "@/features/recruiter/recruiter-workspace";
+import { RecruiterContactCard } from "@/features/recruiter/contact-card";
+import { RecruiterDashboard } from "@/features/recruiter/recruiter-dashboard";
 import { HaloQueueInvestigation } from "@/features/engineer";
 import { ExplorerExperience } from "@/features/explorer";
 import { appRegistry } from "@/components/shell/apps/app-registry";
@@ -34,6 +35,12 @@ const PLACEHOLDER_WINDOW = {
   id: "foundation",
   title: "Foundation",
   appId: "foundation",
+};
+
+const CONTACT_WINDOW = {
+  id: "contact",
+  title: "Contact",
+  appId: "contact",
 };
 
 const SHELL_BUTTON =
@@ -193,6 +200,41 @@ export function ObservatoryShell() {
   );
   useShellCommands(appCommands);
 
+  // Dashboard actions move focus into the window they open, and hand it back
+  // to the same control once that window is closed.
+  const dashboardOrigin = useRef<{
+    windowId: string;
+    control: HTMLElement;
+    entered: boolean;
+  } | null>(null);
+  const fromDashboard = (windowId: string, open: () => void) => {
+    const control = document.activeElement as HTMLElement;
+    dashboardOrigin.current = { windowId, control, entered: false };
+    open();
+  };
+  useEffect(() => {
+    const origin = dashboardOrigin.current;
+    if (!origin) return;
+    const isOpen = windows.some(
+      (item) => item.id === origin.windowId && item.isOpen,
+    );
+    if (isOpen && !origin.entered) {
+      origin.entered = true;
+      const target = document.querySelector<HTMLElement>(
+        `[data-window="${origin.windowId}"]`,
+      );
+      if (target && !target.contains(document.activeElement)) {
+        target.focus({ preventScroll: true });
+      }
+    } else if (!isOpen) {
+      // Closed, or refused by the window limit (focus never left).
+      dashboardOrigin.current = null;
+      if (origin.entered && origin.control.isConnected) {
+        origin.control.focus({ preventScroll: true });
+      }
+    }
+  }, [windows]);
+
   // Direct navigation: one command to open the index, plus one per registry
   // project, so any project can be reached deterministically by its id.
   const projectCommands = useMemo(
@@ -302,7 +344,26 @@ export function ObservatoryShell() {
                     </nav>
 
                     {mode === "recruiter" ? (
-                      <RecruiterWorkspace onViewProject={openProjects} />
+                      <RecruiterDashboard
+                        onOpenProfile={() =>
+                          fromDashboard("profile", () =>
+                            launchApp({ appId: "profile" }),
+                          )
+                        }
+                        onViewProject={(projectId) =>
+                          fromDashboard(PROJECTS_WINDOW.id, () =>
+                            openProjects(projectId),
+                          )
+                        }
+                        onBrowseProjects={() =>
+                          fromDashboard(PROJECTS_WINDOW.id, showProjectsIndex)
+                        }
+                        onContact={() =>
+                          fromDashboard(CONTACT_WINDOW.id, () =>
+                            openWindow(CONTACT_WINDOW),
+                          )
+                        }
+                      />
                     ) : mode === "explorer" ? (
                       <ExplorerExperience onOpenProject={openProjects} />
                     ) : (
@@ -328,6 +389,12 @@ export function ObservatoryShell() {
               onSelectProject={setRequestedProjectId}
               onShowIndex={() => setRequestedProjectId(null)}
             />
+          </WindowManager>
+        ) : null}
+
+        {observatoryBootComplete ? (
+          <WindowManager windowId={CONTACT_WINDOW.id}>
+            <RecruiterContactCard defaultOpen />
           </WindowManager>
         ) : null}
 

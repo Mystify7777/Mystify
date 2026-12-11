@@ -30,9 +30,14 @@ const LABEL_CLASS =
 
 const FORM_ID = "recruiter-contact-form";
 
-export function RecruiterContactCard() {
+export function RecruiterContactCard({
+  defaultOpen = false,
+}: {
+  /** True where opening the card was already the visitor's request. */
+  defaultOpen?: boolean;
+} = {}) {
   const formRef = useRef<HTMLFormElement>(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [status, setStatus] = useState<FormStatus>("idle");
   const [errors, setErrors] = useState<FieldErrors>({});
 

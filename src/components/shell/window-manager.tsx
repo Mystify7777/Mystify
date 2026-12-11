@@ -28,6 +28,8 @@ export function WindowManager({ children, windowId }: WindowManagerProps) {
     >
       <section
         aria-label={window.title}
+        data-window={window.id}
+        tabIndex={-1}
         className="pointer-events-auto flex max-h-full w-[min(90vw,720px)] flex-col overflow-hidden rounded-2xl border border-white/10 bg-observatory-panel shadow-2xl"
         onMouseDown={() => focusWindow(window.id)}
       >
