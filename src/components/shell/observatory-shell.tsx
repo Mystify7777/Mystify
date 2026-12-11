@@ -267,18 +267,7 @@ export function ObservatoryShell() {
                     ) : mode === "explorer" ? (
                       <ExplorerExperience onOpenProject={openProjects} />
                     ) : (
-                      <>
-                        <HaloQueueInvestigation />
-                        <div className="flex justify-center">
-                          <button
-                            type="button"
-                            className={SHELL_BUTTON}
-                            onClick={() => openProjects("halotask")}
-                          >
-                            Open the HaloTask Pro project
-                          </button>
-                        </div>
-                      </>
+                      <HaloQueueInvestigation onOpenProject={openProjects} />
                     )}
                   </div>
                 )}
