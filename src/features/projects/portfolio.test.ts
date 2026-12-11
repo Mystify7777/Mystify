@@ -8,10 +8,7 @@ import {
   getPortfolioTier,
   projectLabel,
 } from "@/features/projects/portfolio";
-import {
-  FLAGSHIP_SEQUENCE,
-  getFlagshipCardModels,
-} from "@/features/recruiter/flagship-content";
+import { FLAGSHIP_SEQUENCE } from "@/features/recruiter/flagship-content";
 
 const tierOf = (id: string) =>
   getPortfolioTier(getProjects().find((item) => item.id === id)!);
@@ -47,7 +44,7 @@ describe("locked portfolio taxonomy", () => {
     expect(tierOf("mystify")).toBeNull();
   });
 
-  it("keeps exactly the three flagships, matching the Recruiter sequence", () => {
+  it("keeps exactly the three flagships, matching the locked sequence", () => {
     const flagships = getProjects()
       .filter((record) => getPortfolioTier(record) === "flagship")
       .map((record) => record.id)
@@ -59,11 +56,6 @@ describe("locked portfolio taxonomy", () => {
         .map((record) => record.id)
         .sort(),
     ).toEqual(flagships);
-    expect(
-      getFlagshipCardModels(getFlagshipProjects()).map(
-        (model) => model.projectId,
-      ),
-    ).toEqual(["cybershield", "halotask", "stocksphere"]);
   });
 
   it("promotes StockSphere to flagship", () => {

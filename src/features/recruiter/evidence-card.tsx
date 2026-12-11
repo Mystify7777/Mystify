@@ -40,8 +40,8 @@ export function RecruiterEvidenceCard() {
             {RECRUITER_IDENTITY.thesis}
           </p>
           <p className="mt-4 text-sm leading-6 text-observatory-muted">
-            Most portfolios show what was built. This one shows why decisions
-            were made.
+            Where something has not been recorded, it is marked as not
+            available.
           </p>
         </div>
 
@@ -50,13 +50,13 @@ export function RecruiterEvidenceCard() {
             {CATEGORY_INTEGRITY.title}
           </p>
           <p className="mt-3 text-sm leading-6 text-observatory-ink">
-            Across six projects, one principle emerged independently every time:
+            A principle I am testing across my projects:
           </p>
           <p className="mt-3 text-base font-medium leading-7 text-observatory-ink">
             &ldquo;{RECRUITER_IDENTITY.engineeringPrinciple}&rdquo;
           </p>
           <p className="mt-3 text-xs leading-5 text-observatory-muted">
-            Not imposed top-down. Discovered repeatedly.
+            A candidate pattern, not yet backed by recorded observations.
           </p>
         </div>
 
@@ -79,12 +79,18 @@ export function RecruiterEvidenceCard() {
           {getRecruiterQuickSignals(counts).map((signal) => (
             <div
               key={signal.label}
-              className="rounded-2xl border border-white/10 p-4"
+              className="min-w-0 rounded-2xl border border-white/10 p-3 sm:p-4"
             >
-              <p className="text-2xl font-medium tracking-tight">
+              <p
+                className={
+                  typeof signal.value === "number"
+                    ? "text-2xl font-medium tracking-tight"
+                    : "text-sm leading-8 text-observatory-muted"
+                }
+              >
                 {signal.value}
               </p>
-              <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.16em] text-observatory-muted">
+              <p className="mt-1 font-mono text-[11px] uppercase text-observatory-muted sm:tracking-[0.16em]">
                 {signal.label}
               </p>
             </div>

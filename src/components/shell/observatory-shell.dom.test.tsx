@@ -280,7 +280,7 @@ describe("direct project navigation", () => {
     ).not.toBeNull();
   });
 
-  it("keeps Recruiter flagship cards unchanged: exactly three, in locked order", async () => {
+  it("shows the four featured Recruiter cards in order", async () => {
     render(<ObservatoryShell />);
     await screen.findByRole("button", { name: "View Project: CyberShield" });
 
@@ -288,7 +288,12 @@ describe("direct project navigation", () => {
       (node) => node.getAttribute("data-flagship"),
     );
 
-    expect(cards).toEqual(["cybershield", "halotask", "stocksphere"]);
+    expect(cards).toEqual([
+      "aquaveda-v2",
+      "halotask",
+      "cybershield",
+      "stocksphere",
+    ]);
   });
 
   it("removes its commands when the shell unmounts", async () => {

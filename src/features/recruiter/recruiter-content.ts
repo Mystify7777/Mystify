@@ -7,7 +7,7 @@ export const RECRUITER_IDENTITY = {
   institution: "BCET Durgapur",
   graduationYear: "2026",
   thesis:
-    "Every project in this portfolio is backed by structured engineering evidence. Constraints, tradeoffs, observations, and design decisions are stored as first-class data rather than hidden implementation history.",
+    "Each project in this portfolio has its own record. Open one to see what it is, the question behind it, and what has been recorded so far.",
   engineeringIdentity: "Category Integrity",
   engineeringPrinciple:
     "Different kinds of truth remain separate so each can stay honest in its own domain.",
@@ -15,10 +15,16 @@ export const RECRUITER_IDENTITY = {
 
 export const RECRUITER_RESUME_PATH = "/resume.pdf";
 
+// An empty collection means nothing has been recorded, not a measured zero.
+const NOT_AVAILABLE = "Not available";
+const orNotAvailable = (count: number) => (count > 0 ? count : NOT_AVAILABLE);
+const bootCount = (count: number, noun: string) =>
+  count > 0 ? `${count} ${noun}` : `${noun} not available`;
+
 export function getRecruiterBootSteps(counts: RegistryCounts) {
   return [
     "initializing observatory...",
-    `loading knowledge graph... ${counts.projects} projects · ${counts.constraints} constraints · ${counts.tradeoffs} tradeoffs`,
+    `loading knowledge graph... ${bootCount(counts.projects, "projects")} · ${bootCount(counts.constraints, "constraints")} · ${bootCount(counts.tradeoffs, "tradeoffs")}`,
     "visitor context: unknown",
     "rendering truth layer... complete",
     "select your lens",
@@ -32,7 +38,7 @@ export const RECRUITER_CREDENTIALS = [
   },
   {
     label: "Credential",
-    value: "CGPA 8.52 · SIH 2024 Finalist",
+    value: "CGPA 8.4 · SIH 2024 Finalist",
   },
 ] as const;
 
@@ -56,10 +62,10 @@ export const RECRUITER_CONTACT = {
 
 export function getRecruiterQuickSignals(counts: RegistryCounts) {
   return [
-    { label: "Projects", value: counts.projects },
-    { label: "Constraints", value: counts.constraints },
-    { label: "Tradeoffs", value: counts.tradeoffs },
-    { label: "Observations", value: counts.observations },
+    { label: "Projects", value: orNotAvailable(counts.projects) },
+    { label: "Constraints", value: orNotAvailable(counts.constraints) },
+    { label: "Tradeoffs", value: orNotAvailable(counts.tradeoffs) },
+    { label: "Observations", value: orNotAvailable(counts.observations) },
   ];
 }
 

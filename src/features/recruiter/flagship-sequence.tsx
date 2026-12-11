@@ -1,7 +1,7 @@
-import { getFlagshipProjects } from "@/data/registry/store";
+import { getProjects } from "@/data/registry/store";
 import { FlagshipCard } from "@/features/recruiter/flagship-card";
 import {
-  getFlagshipCardModels,
+  getRecruiterCardModels,
   type FlagshipCardModel,
 } from "@/features/recruiter/flagship-content";
 
@@ -13,7 +13,7 @@ interface FlagshipSequenceProps {
 
 export function FlagshipSequence({
   onViewProject,
-  models = getFlagshipCardModels(getFlagshipProjects()),
+  models = getRecruiterCardModels(getProjects()),
 }: FlagshipSequenceProps) {
   if (models.length === 0) return null;
 
@@ -23,9 +23,9 @@ export function FlagshipSequence({
         id="recruiter-flagships-heading"
         className="font-mono text-xs uppercase tracking-[0.2em] text-observatory-muted"
       >
-        Flagship projects
+        Featured projects
       </h2>
-      <div className="mt-5 grid gap-4 lg:grid-cols-3">
+      <div className="mt-5 grid gap-4 md:grid-cols-2">
         {models.map((model) => (
           <FlagshipCard
             key={model.projectId}

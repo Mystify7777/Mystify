@@ -128,7 +128,7 @@ describe("profile data: no repetition of the Evidence Card", () => {
   it("leaves out the credentials the card already carries", () => {
     const text = authoredStrings().join(" ").toLowerCase();
     expect(text).not.toContain("cgpa");
-    expect(text).not.toContain("8.52");
+    expect(text).not.toContain("8.4");
     expect(text).not.toContain("sih");
   });
 

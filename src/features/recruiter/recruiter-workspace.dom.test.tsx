@@ -34,7 +34,7 @@ describe("recruiter workspace interactions", () => {
     const user = userEvent.setup();
     render(<RecruiterWorkspace />);
     const toggle = screen.getByRole("button", {
-      name: /See why this emerged/,
+      name: /See project examples/,
     });
     const target = () =>
       document.getElementById(toggle.getAttribute("aria-controls") ?? "");
@@ -49,11 +49,11 @@ describe("recruiter workspace interactions", () => {
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     expect(target()?.hidden).toBe(false);
     expect(
-      screen.getByText(/pattern is derived from the project theses/),
+      screen.getByText(/not observed evidence/),
     ).toBeTruthy();
     expect(
       screen.getAllByRole("button", { name: /^View Project/ }),
-    ).toHaveLength(3);
+    ).toHaveLength(4);
 
     await user.click(toggle);
 

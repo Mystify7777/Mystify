@@ -33,7 +33,7 @@ export function FlagshipCard({ model, onViewProject }: FlagshipCardProps) {
         </p>
       ) : null}
 
-      <div className="mt-6">
+      <div className="my-6">
         <button
           type="button"
           aria-label={`View Project: ${model.name}`}

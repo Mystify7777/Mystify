@@ -45,11 +45,11 @@ describe("recruiter content contracts", () => {
       },
       {
         label: "Credential",
-        value: "CGPA 8.52 · SIH 2024 Finalist",
+        value: "CGPA 8.4 · SIH 2024 Finalist",
       },
     ]);
     expect(RECRUITER_IDENTITY.thesis).toContain(
-      "Every project in this portfolio is backed by structured engineering evidence.",
+      "Each project in this portfolio has its own record.",
     );
     expect(CATEGORY_INTEGRITY.statement).toBe(
       "Different kinds of truth remain separate so each can stay honest in its own domain.",
@@ -102,6 +102,20 @@ describe("recruiter content contracts", () => {
       { label: "Tradeoffs", value: 11 },
       { label: "Observations", value: 10 },
     ]);
+  });
+
+  it("says not available instead of showing a zero", () => {
+    const empty = { ...counts, constraints: 0, tradeoffs: 0, observations: 0 };
+
+    expect(getRecruiterQuickSignals(empty).map((s) => s.value)).toEqual([
+      6,
+      "Not available",
+      "Not available",
+      "Not available",
+    ]);
+    expect(getRecruiterBootSteps(empty)[1]).toBe(
+      "loading knowledge graph... 6 projects · constraints not available · tradeoffs not available",
+    );
   });
 
   it("keeps only canonical project evidence and limits it to three examples", () => {
