@@ -69,6 +69,7 @@ async function switchMode(mode: string) {
       screen.getByRole("dialog", { name: "Switch perspective" }),
     ).getByRole("button", { name: new RegExp(`^${mode}`, "i") }),
   );
+  await userEvent.click(screen.getByRole("button", { name: "Switch mode" }));
 }
 
 describe("Projects in every mode", () => {

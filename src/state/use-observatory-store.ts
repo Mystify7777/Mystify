@@ -46,6 +46,12 @@ function writeStoredMode(mode: ObservatoryMode | null) {
   }
 }
 
+// When the active window leaves the screen, the next one down takes focus.
+function topmostShowing(windows: readonly ShellWindow[]): WindowId | null {
+  const showing = windows.filter((item) => item.isOpen && !item.isMinimized);
+  return showing.sort((a, b) => b.zIndex - a.zIndex)[0]?.id ?? null;
+}
+
 interface ObservatoryState {
   mode: ObservatoryMode | null;
   windows: ShellWindow[];
@@ -144,13 +150,18 @@ export const useObservatoryStore = create<ObservatoryState>((set) => ({
       };
     }),
   minimizeWindow: (windowId) =>
-    set((state) => ({
-      windows: state.windows.map((window) =>
+    set((state) => {
+      const windows = state.windows.map((window) =>
         window.id === windowId ? { ...window, isMinimized: true } : window,
-      ),
-      activeWindowId:
-        state.activeWindowId === windowId ? null : state.activeWindowId,
-    })),
+      );
+      return {
+        windows,
+        activeWindowId:
+          state.activeWindowId === windowId
+            ? topmostShowing(windows)
+            : state.activeWindowId,
+      };
+    }),
   restoreWindow: (windowId) =>
     set((state) => {
       const target = state.windows.find(
@@ -175,10 +186,13 @@ export const useObservatoryStore = create<ObservatoryState>((set) => ({
       );
       if (!targetExists) return state;
 
+      const windows = state.windows.filter((window) => window.id !== windowId);
       return {
-        windows: state.windows.filter((window) => window.id !== windowId),
+        windows,
         activeWindowId:
-          state.activeWindowId === windowId ? null : state.activeWindowId,
+          state.activeWindowId === windowId
+            ? topmostShowing(windows)
+            : state.activeWindowId,
       };
     }),
   addNotification: (notification) =>

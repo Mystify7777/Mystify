@@ -11,11 +11,13 @@ import { StatusBar } from "@/components/shell/status-bar";
 import { StatusStrip } from "@/components/shell/status-strip";
 import { RoutePanel, SystemPanels } from "@/components/shell/side-panels";
 import { WindowManager } from "@/components/shell/window-manager";
+import { useWindowBudget } from "@/components/shell/use-window-budget";
+import { ModalOverlay } from "@/components/shell/modal-overlay";
+import { QuickAccessDesktop } from "@/features/recruiter/quick-access";
 import { useShellCommand } from "@/components/shell/use-shell-command";
 import { useShellCommands } from "@/components/shell/use-shell-commands";
 import { RecruiterBootSequence } from "@/features/recruiter/boot-sequence";
 import { RecruiterContactCard } from "@/features/recruiter/contact-card";
-import { RecruiterDashboard } from "@/features/recruiter/recruiter-dashboard";
 import { HaloQueueInvestigation } from "@/features/engineer";
 import { ExplorerExperience } from "@/features/explorer";
 import { appRegistry } from "@/components/shell/apps/app-registry";
@@ -61,6 +63,7 @@ export function ObservatoryShell() {
   const openWindow = useObservatoryStore((state) => state.openWindow);
   const restoreWindow = useObservatoryStore((state) => state.restoreWindow);
   const addNotification = useObservatoryStore((state) => state.addNotification);
+  const { openWithinLimit, notice, dismissNotice } = useWindowBudget();
   const windows = useObservatoryStore((state) => state.windows);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [observatoryBootComplete, setObservatoryBootComplete] = useState(false);
@@ -98,16 +101,14 @@ export function ObservatoryShell() {
 
   const openProjects = useCallback(
     (projectId: string) => {
-      setRequestedProjectId(projectId);
-      openWindow(PROJECTS_WINDOW);
+      if (openWithinLimit(PROJECTS_WINDOW)) setRequestedProjectId(projectId);
     },
-    [openWindow],
+    [openWithinLimit],
   );
 
   const showProjectsIndex = useCallback(() => {
-    setRequestedProjectId(null);
-    openWindow(PROJECTS_WINDOW);
-  }, [openWindow]);
+    if (openWithinLimit(PROJECTS_WINDOW)) setRequestedProjectId(null);
+  }, [openWithinLimit]);
 
   // A shared link (?project=<id>) opens that project once. It waits for boot
   // and for a mode, so first-time visitors still choose their perspective and
@@ -170,17 +171,22 @@ export function ObservatoryShell() {
         openWindow(plan.window);
         return;
       }
+      if (plan.kind === "window-limit") {
+        openWithinLimit({
+          id: request.appId,
+          appId: request.appId,
+          title: appRegistry.get(request.appId)?.title ?? request.appId,
+        });
+        return;
+      }
       const title = appRegistry.get(request.appId)?.title ?? request.appId;
       addNotification({
         id: `launch-${request.appId}-${Date.now()}`,
         createdAt: Date.now(),
-        message:
-          plan.kind === "window-limit"
-            ? `Close a window to open ${title}: ${effectiveMode(currentMode)} mode keeps ${plan.limit} open at a time.`
-            : `${title} is not available here.`,
+        message: `${title} is not available here.`,
       });
     },
-    [openWindow, addNotification],
+    [openWindow, openWithinLimit, addNotification],
   );
 
   const surfacedApps = appRegistry.forMode(mode);
@@ -281,9 +287,9 @@ export function ObservatoryShell() {
       label: "Open Foundation",
       description: "Open the placeholder application window.",
       keywords: ["foundation", "window", "shell"],
-      execute: () => openWindow(PLACEHOLDER_WINDOW),
+      execute: () => openWithinLimit(PLACEHOLDER_WINDOW),
     }),
-    [openWindow],
+    [openWithinLimit],
   );
   useShellCommand(foundationCommand);
 
@@ -309,6 +315,7 @@ export function ObservatoryShell() {
           <>
             <div
               ref={surfaceRef}
+              data-shell-surface
               tabIndex={-1}
               className={`relative mx-auto flex min-h-[calc(100vh-2.5rem)] items-center justify-center gap-4 p-4 pb-[calc(var(--shell-bottom,5rem)+1rem)] outline-none sm:p-8 sm:pb-[calc(var(--shell-bottom,5rem)+1rem)] ${showPanels ? "max-w-[96rem]" : "max-w-7xl"}`}
             >
@@ -341,7 +348,7 @@ export function ObservatoryShell() {
                     </nav>
 
                     {mode === "recruiter" ? (
-                      <RecruiterDashboard
+                      <QuickAccessDesktop
                         onOpenProfile={() =>
                           fromDashboard("profile", () =>
                             launchApp({ appId: "profile" }),
@@ -357,7 +364,7 @@ export function ObservatoryShell() {
                         }
                         onContact={() =>
                           fromDashboard(CONTACT_WINDOW.id, () =>
-                            openWindow(CONTACT_WINDOW),
+                            openWithinLimit(CONTACT_WINDOW),
                           )
                         }
                       />
@@ -457,6 +464,18 @@ export function ObservatoryShell() {
           />
           {chromeReady ? (
             <StatusStrip mode={mode} startedAt={startedAt} />
+          ) : null}
+          {notice ? (
+            <ModalOverlay title={notice.title} onClose={dismissNotice}>
+              <p className="text-observatory-muted">{notice.message}</p>
+              <button
+                type="button"
+                className="mt-4 min-h-10 rounded-lg border border-white/10 px-5 hover:bg-white/5"
+                onClick={dismissNotice}
+              >
+                Got it
+              </button>
+            </ModalOverlay>
           ) : null}
           <CommandPalette
             open={paletteOpen}

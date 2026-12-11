@@ -117,9 +117,11 @@ describe("window budget", () => {
     await user.click(dock().getByRole("button", { name: "Credentials" }));
 
     expect(credentialsWindow()).toBeNull();
-    const notes = within(
-      screen.getByRole("complementary", { name: "Notifications" }),
+    const limit = within(
+      screen.getByRole("dialog", { name: "Window limit reached" }),
     );
-    expect(notes.getByText(/Close a window to open Credentials/)).toBeTruthy();
+    expect(limit.getByText(/Close one to open Credentials/)).toBeTruthy();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "Window limit reached" })).toBeNull();
   });
 });

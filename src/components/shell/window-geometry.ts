@@ -1,0 +1,70 @@
+/** Pure geometry for floating windows. Coordinates are workspace-relative. */
+export interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface Size {
+  width: number;
+  height: number;
+}
+
+export const MIN_WINDOW: Size = { width: 320, height: 240 };
+export const KEY_STEP = 16;
+const CASCADE = 28;
+
+const between = (value: number, low: number, high: number) =>
+  Math.min(Math.max(value, low), high);
+
+/** Keeps the whole window inside the workspace, respecting the minimum size. */
+export function clampRect(rect: Rect, space: Size): Rect {
+  const width = between(
+    rect.width,
+    Math.min(MIN_WINDOW.width, space.width),
+    space.width,
+  );
+  const height = between(
+    rect.height,
+    Math.min(MIN_WINDOW.height, space.height),
+    space.height,
+  );
+  return {
+    width,
+    height,
+    x: between(rect.x, 0, space.width - width),
+    y: between(rect.y, 0, space.height - height),
+  };
+}
+
+/** 16:9 and centred, each further window stepped down and right. */
+export function defaultRect(space: Size, index: number): Rect {
+  const width = Math.min(960, Math.round(space.width * 0.7));
+  const height = Math.max(Math.round((width * 9) / 16), 420);
+  const size = clampRect({ x: 0, y: 0, width, height }, space);
+  return clampRect(
+    {
+      ...size,
+      x: Math.round((space.width - size.width) / 2) + index * CASCADE,
+      y: Math.round((space.height - size.height) / 2) + index * CASCADE,
+    },
+    space,
+  );
+}
+
+export function moveRect(rect: Rect, dx: number, dy: number, space: Size) {
+  return clampRect({ ...rect, x: rect.x + dx, y: rect.y + dy }, space);
+}
+
+/** Grows from the bottom-right corner; the top-left corner stays put. */
+export function resizeRect(rect: Rect, dw: number, dh: number, space: Size) {
+  return clampRect(
+    {
+      ...rect,
+      width: Math.min(rect.width + dw, space.width - rect.x),
+      height: Math.min(rect.height + dh, space.height - rect.y),
+    },
+    space,
+  );
+}
