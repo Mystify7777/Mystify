@@ -6,6 +6,7 @@ import {
   buildFacets,
   buildRelated,
   filterProjects,
+  groupProjects,
   hasActiveFilters,
   toggleValue,
 } from "@/features/explorer/explorer-model";
@@ -221,5 +222,35 @@ describe("helpers", () => {
     expect(hasActiveFilters({ ...EMPTY_FILTERS, evolvedOnly: true })).toBe(
       true,
     );
+  });
+});
+
+describe("groupProjects", () => {
+  const catalogue = buildExplorerProjects(
+    [
+      make("x", { technologies: ["React"] }),
+      make("y", { type: "SYSTEM", technologies: ["React", "Docker"] }),
+      make("z", { type: "SYSTEM", status: "COMPLETED" }),
+    ],
+    { getProject: () => undefined },
+  );
+  const shape = (results: typeof catalogue, mode: "type" | "technology") =>
+    groupProjects(results, mode).map((group) => [group.key, group.projects.map((project) => project.id)]);
+
+  it("groups by recorded project type", () => {
+    expect(shape(catalogue, "type")).toEqual([
+      ["APPLICATION", ["x"]],
+      ["SYSTEM", ["y", "z"]],
+    ]);
+  });
+
+  it("groups only what survived the filters", () => {
+    const systems = filterProjects(catalogue, { ...EMPTY_FILTERS, types: ["SYSTEM"] });
+    expect(shape(systems, "technology")).toEqual([
+      ["docker", ["y"]],
+      ["react", ["y"]],
+      ["", ["z"]],
+    ]);
+    expect(groupProjects([], "type")).toEqual([]);
   });
 });
