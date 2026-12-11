@@ -32,6 +32,13 @@ import { getProjects } from "@/data/registry/store";
 import { projectLabel } from "@/features/projects/portfolio";
 import { ProjectsApp } from "@/features/projects/projects-app";
 import { ObservatoryBootSequence } from "@/features/observatory-boot/boot-sequence";
+import {
+  INTRO_SEEN_KEY,
+  RECRUITER_INTRO_SEEN_KEY,
+  clearIntroSeen,
+  hasSeenIntro,
+  markIntroSeen,
+} from "@/features/observatory-boot/boot-state";
 import { useObservatoryStore } from "@/state/use-observatory-store";
 
 const PLACEHOLDER_WINDOW = {
@@ -60,13 +67,19 @@ const PROJECTS_WINDOW = {
 export function ObservatoryShell() {
   const mode = useObservatoryStore((state) => state.mode);
   const hydrateMode = useObservatoryStore((state) => state.hydrateMode);
+  const setMode = useObservatoryStore((state) => state.setMode);
   const openWindow = useObservatoryStore((state) => state.openWindow);
   const restoreWindow = useObservatoryStore((state) => state.restoreWindow);
   const addNotification = useObservatoryStore((state) => state.addNotification);
   const { openWithinLimit, notice, dismissNotice } = useWindowBudget();
   const windows = useObservatoryStore((state) => state.windows);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [observatoryBootComplete, setObservatoryBootComplete] = useState(false);
+  // "checking" keeps the intro out of the server markup, so a returning
+  // visitor never sees it flash before storage has been read.
+  const [intro, setIntro] = useState<"checking" | "playing" | "done">(
+    "checking",
+  );
+  const observatoryBootComplete = intro === "done";
   const [recruiterBootComplete, setRecruiterBootComplete] = useState(false);
   const [requestedProjectId, setRequestedProjectId] = useState<string | null>(
     null,
@@ -82,20 +95,18 @@ export function ObservatoryShell() {
 
   useEffect(() => {
     hydrateMode();
+    setIntro(hasSeenIntro(INTRO_SEEN_KEY) ? "done" : "playing");
+    setRecruiterBootComplete(hasSeenIntro(RECRUITER_INTRO_SEEN_KEY));
     setStartedAt(Date.now());
   }, [hydrateMode]);
 
-  useEffect(() => {
-    if (mode !== "recruiter") {
-      setRecruiterBootComplete(false);
-    }
-  }, [mode]);
-
   const completeObservatoryBoot = useCallback(() => {
-    setObservatoryBootComplete(true);
+    markIntroSeen(INTRO_SEEN_KEY);
+    setIntro("done");
   }, []);
 
   const completeRecruiterBoot = useCallback(() => {
+    markIntroSeen(RECRUITER_INTRO_SEEN_KEY);
     setRecruiterBootComplete(true);
   }, []);
 
@@ -281,6 +292,45 @@ export function ObservatoryShell() {
   );
   useShellCommand(command);
 
+  const introCommands = useMemo(
+    () => [
+      {
+        id: "shell.replay-intro",
+        label: "Replay Observatory intro",
+        description: "Play the startup animation again.",
+        keywords: ["intro", "boot", "animation", "greeting", "startup"],
+        execute: () => setIntro("playing"),
+      },
+      {
+        id: "shell.replay-recruiter-loader",
+        label: "Replay Recruiter loader",
+        description: "Switch to Recruiter mode and show its loader again.",
+        keywords: ["intro", "boot", "loader", "recruiter"],
+        execute: () => {
+          setMode("recruiter");
+          setRecruiterBootComplete(false);
+        },
+      },
+      {
+        id: "shell.reset-intro-skip",
+        label: "Reset intro skip",
+        description: "Show both intros again on your next visit.",
+        keywords: ["intro", "skip", "reset", "first visit"],
+        execute: () => {
+          clearIntroSeen(INTRO_SEEN_KEY);
+          clearIntroSeen(RECRUITER_INTRO_SEEN_KEY);
+          addNotification({
+            id: `intro-reset-${Date.now()}`,
+            createdAt: Date.now(),
+            message: "Both intros will play on your next visit.",
+          });
+        },
+      },
+    ],
+    [addNotification, setMode],
+  );
+  useShellCommands(introCommands);
+
   const foundationCommand = useMemo(
     () => ({
       id: "foundation.open",
@@ -297,7 +347,9 @@ export function ObservatoryShell() {
   const showPanels = mode === "recruiter" && recruiterBootComplete;
 
   return (
-    <main className="relative isolate min-h-screen overflow-x-clip bg-observatory-surface font-sans text-observatory-ink">
+    <main
+      className={`relative isolate overflow-x-clip bg-observatory-surface font-sans text-observatory-ink ${observatoryBootComplete ? "min-h-screen" : "observatory-boot-shell"}`}
+    >
       {observatoryBootComplete && <EnvironmentBackground mode={mode} />}
       <StatusBar
         onTogglePalette={observatoryBootComplete ? togglePalette : undefined}
@@ -308,8 +360,10 @@ export function ObservatoryShell() {
         }
       />
 
-      <div className="relative min-h-[calc(100vh-2rem)]">
-        {!observatoryBootComplete ? (
+      <div
+        className={`relative ${observatoryBootComplete ? "min-h-[calc(100vh-2rem)]" : ""}`}
+      >
+        {intro === "checking" ? null : intro === "playing" ? (
           <ObservatoryBootSequence onComplete={completeObservatoryBoot} />
         ) : (
           <>

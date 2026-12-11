@@ -1,23 +1,21 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  BOOT_SKIP_MINIMUM_VISITS,
-  BOOT_VISIT_STORAGE_KEY,
+  INTRO_SEEN_KEY,
+  RECRUITER_INTRO_SEEN_KEY,
+  clearIntroSeen,
   OBSERVATORY_BOOT_STAGES,
-  createBootVisitRegistrar,
   getNextObservatoryBootStage,
   getObservatoryBootDuration,
-  registerBootVisit,
+  hasSeenIntro,
+  markIntroSeen,
   scheduleObservatoryBootTransition,
-  shouldOfferBootSkip,
 } from "@/features/observatory-boot/boot-state";
 
-function createStorage(initialValue: string | null = null) {
+function createStorage() {
   const values = new Map<string, string>();
-  if (initialValue !== null) values.set(BOOT_VISIT_STORAGE_KEY, initialValue);
-
   return {
-    getItem: vi.fn((key: string) => values.get(key) ?? null),
-    setItem: vi.fn((key: string, value: string) => values.set(key, value)),
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => void values.set(key, value),
   };
 }
 
@@ -76,50 +74,58 @@ describe("Observatory boot state", () => {
     expect(callback).toHaveBeenCalledTimes(1);
   });
 
-  it("increments the browser-profile visit counter", () => {
+  it("keeps the whole intro under four seconds", () => {
+    const total = OBSERVATORY_BOOT_STAGES.reduce(
+      (sum, stage) => sum + getObservatoryBootDuration(stage, false),
+      0,
+    );
+
+    expect(total).toBeLessThanOrEqual(4_000);
+  });
+
+  it("remembers that the intro has been seen", () => {
     const storage = createStorage();
 
-    expect(registerBootVisit(storage)).toBe(1);
-    expect(registerBootVisit(storage)).toBe(2);
-    expect(registerBootVisit(storage)).toBe(3);
-    expect(storage.getItem(BOOT_VISIT_STORAGE_KEY)).toBe("3");
+    expect(hasSeenIntro(INTRO_SEEN_KEY, storage)).toBe(false);
+    markIntroSeen(INTRO_SEEN_KEY, storage);
+    expect(hasSeenIntro(INTRO_SEEN_KEY, storage)).toBe(true);
   });
 
-  it("counts a page load once when registration is replayed or remounted", () => {
-    const register = vi.fn(() => 3);
-    const registerForPageLoad = createBootVisitRegistrar(register);
+  it("versions the two intros independently", () => {
+    const storage = createStorage();
+    markIntroSeen(INTRO_SEEN_KEY, storage);
+    markIntroSeen(RECRUITER_INTRO_SEEN_KEY, storage);
 
-    expect(registerForPageLoad()).toBe(3);
-    expect(registerForPageLoad()).toBe(3);
-    expect(registerForPageLoad()).toBe(3);
-    expect(register).toHaveBeenCalledTimes(1);
+    // Bumping one version replays only that sequence.
+    expect(hasSeenIntro(INTRO_SEEN_KEY, storage, "2")).toBe(false);
+    expect(hasSeenIntro(RECRUITER_INTRO_SEEN_KEY, storage)).toBe(true);
+    expect(hasSeenIntro(RECRUITER_INTRO_SEEN_KEY, storage, "2")).toBe(false);
+    expect(hasSeenIntro(INTRO_SEEN_KEY, storage)).toBe(true);
   });
 
-  it("offers Skip only from the third eligible load", () => {
-    expect(shouldOfferBootSkip(1)).toBe(false);
-    expect(shouldOfferBootSkip(2)).toBe(false);
-    expect(shouldOfferBootSkip(BOOT_SKIP_MINIMUM_VISITS)).toBe(true);
-    expect(shouldOfferBootSkip(10)).toBe(true);
-    expect(shouldOfferBootSkip(-1)).toBe(false);
-    expect(shouldOfferBootSkip(Number.NaN)).toBe(false);
+  it("keeps honouring flags that earlier visits already stored", () => {
+    const storage = createStorage();
+    storage.setItem(INTRO_SEEN_KEY, "1");
+    storage.setItem(RECRUITER_INTRO_SEEN_KEY, "1");
+
+    expect(hasSeenIntro(INTRO_SEEN_KEY, storage)).toBe(true);
+    expect(hasSeenIntro(RECRUITER_INTRO_SEEN_KEY, storage)).toBe(true);
   });
 
-  it("treats malformed visit counts as a fresh count", () => {
-    const storage = createStorage("not-a-count");
+  it("clears a seen flag", () => {
+    const store = new Map([[INTRO_SEEN_KEY, "1"]]);
+    clearIntroSeen(INTRO_SEEN_KEY, { removeItem: (k) => void store.delete(k) });
 
-    expect(registerBootVisit(storage)).toBe(1);
-    expect(storage.getItem(BOOT_VISIT_STORAGE_KEY)).toBe("1");
+    expect(store.has(INTRO_SEEN_KEY)).toBe(false);
   });
 
   it("safely handles storage failures", () => {
-    const storage = {
-      getItem: vi.fn(() => {
-        throw new Error("storage disabled");
-      }),
-      setItem: vi.fn(),
+    const fail = () => {
+      throw new Error("storage disabled");
     };
+    const storage = { getItem: fail, setItem: fail };
 
-    expect(registerBootVisit(storage)).toBe(1);
-    expect(shouldOfferBootSkip(1)).toBe(false);
+    expect(hasSeenIntro(INTRO_SEEN_KEY, storage)).toBe(false);
+    expect(() => markIntroSeen(INTRO_SEEN_KEY, storage)).not.toThrow();
   });
 });

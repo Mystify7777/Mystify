@@ -9,11 +9,10 @@ import {
 import {
   getNextObservatoryBootStage,
   getObservatoryBootDuration,
-  registerBootVisitForPageLoad,
   scheduleObservatoryBootTransition,
-  shouldOfferBootSkip,
   type ObservatoryBootStage,
 } from "@/features/observatory-boot/boot-state";
+import { SIGNATURE_PATHS } from "@/features/observatory-boot/signature-paths";
 
 const GREETINGS = [
   "HELLO",
@@ -53,63 +52,15 @@ function IdentityAnimation({
   reducedMotion: boolean;
   progress: number;
 }) {
-  const drawing = stage === "MORPHING" || stage === "TRACING";
-  const filling = stage === "GREETING" || stage === "COMPLETE";
-  const settled = stage === "GREETING" || stage === "COMPLETE";
-  const strokes = [
-    {
-      id: "m",
-      d: "M64 151 C75 119 86 79 97 58 C105 42 114 68 120 91 C126 113 130 130 137 120 C148 98 155 67 166 52 C173 42 180 59 184 82 C190 111 195 134 207 137 C216 139 224 128 232 115",
-      delay: 0,
-      duration: 0.7,
-    },
-    {
-      id: "y",
-      d: "M218 116 C229 94 240 80 249 87 C259 95 247 125 241 142 C235 159 244 165 256 153 C271 138 283 109 293 89 C299 77 305 83 302 98 C297 121 284 151 274 169 C264 187 253 197 241 193",
-      delay: 0.58,
-      duration: 0.7,
-    },
-    {
-      id: "s",
-      d: "M343 94 C331 82 314 88 312 102 C310 116 332 119 337 131 C343 145 324 156 309 148",
-      delay: 1.16,
-      duration: 0.54,
-    },
-    {
-      id: "t",
-      d: "M365 56 C356 84 347 119 345 140 C343 156 356 159 369 145 M348 92 C361 87 375 85 387 88",
-      delay: 1.52,
-      duration: 0.57,
-    },
-    {
-      id: "i",
-      d: "M390 111 C383 128 380 142 387 146 C394 149 401 138 406 130",
-      delay: 1.97,
-      duration: 0.38,
-    },
-    {
-      id: "idot",
-      d: "M402 91 C403 89 405 87 406 85",
-      delay: 2.27,
-      duration: 0.11,
-    },
-    {
-      id: "f",
-      d: "M431 55 C417 82 404 118 397 149 C392 171 387 192 375 197 C365 200 361 190 370 181 M399 106 C414 100 429 99 444 102",
-      delay: 2.32,
-      duration: 0.59,
-    },
-    {
-      id: "y2",
-      d: "M438 115 C449 94 460 82 468 89 C477 98 463 128 456 145 C448 164 457 169 469 156 C483 141 497 112 507 92 C513 81 519 86 516 100 C511 122 498 153 487 171 C475 191 463 201 451 194",
-      delay: 2.78,
-      duration: 0.65,
-    },
-  ] as const;
-  const motionDuration = reducedMotion ? 0.01 : 0.72;
+  const started = stage !== "INITIALIZING";
+  // Each letter is outlined, then inked, slightly after the one before it.
+  const timing = (duration: number, delay: number) =>
+    reducedMotion
+      ? { duration: 0.01 }
+      : { duration, delay, ease: "easeInOut" as const };
 
   return (
-    <div className="relative flex min-h-[13rem] w-full items-center justify-center sm:min-h-[16rem]">
+    <div className="relative flex w-full items-center justify-center">
       {[0, 1].map((ripple) => (
         <motion.div
           key={ripple}
@@ -122,126 +73,51 @@ function IdentityAnimation({
               : { opacity: 0, scale: 2.2 }
           }
           transition={{
-            duration: reducedMotion ? 0.01 : 1.0125,
-            delay: reducedMotion ? 0 : ripple * 0.34,
+            duration: reducedMotion ? 0.01 : 0.6,
+            delay: reducedMotion ? 0 : ripple * 0.15,
             ease: "easeOut",
           }}
         />
       ))}
 
       <div className="relative w-full max-w-[38rem] px-2 sm:px-0">
-        <motion.svg
+        <svg
           viewBox="0 0 560 240"
           role="img"
           aria-label="Mystify"
-          className="h-auto w-full overflow-visible"
-          initial={false}
-          animate={{
-            opacity: stage === "INITIALIZING" ? 0 : 1,
-            y: drawing ? [5, 0] : 0,
-          }}
-          transition={{
-            opacity: { duration: reducedMotion ? 0.01 : 0.2 },
-            y: {
-              duration: reducedMotion ? 0.01 : 0.6,
-              ease: [0.22, 1, 0.36, 1],
-            },
-          }}
+          className="mx-auto h-auto max-h-[40svh] w-full overflow-visible"
         >
-          <defs>
-            <filter
-              id="mystify-signature-glow"
-              x="-30%"
-              y="-40%"
-              width="160%"
-              height="180%"
-            >
-              <feGaussianBlur stdDeviation="2.5" />
-            </filter>
-          </defs>
-
-          {strokes.map((stroke) => (
-            <g
-              key={stroke.id}
-              fill="none"
+          {SIGNATURE_PATHS.map((d, index) => (
+            <motion.path
+              key={index}
+              d={d}
+              fill="var(--observatory-amber)"
               stroke="var(--observatory-amber)"
+              strokeWidth={1.1}
               strokeLinecap="round"
               strokeLinejoin="round"
-            >
-              <motion.path
-                d={stroke.d}
-                pathLength={1}
-                strokeWidth={10}
-                filter="url(#mystify-signature-glow)"
-                initial={{ pathLength: 0, opacity: 0 }}
-                animate={{
-                  pathLength: filling ? 1 : drawing ? 1 : 0,
-                  opacity: filling ? 0 : drawing ? 0.42 : 0,
-                }}
-                transition={{
-                  pathLength: {
-                    duration: reducedMotion ? 0.01 : stroke.duration,
-                    delay: reducedMotion ? 0 : stroke.delay,
-                    ease: "linear",
-                  },
-                  opacity: { duration: motionDuration },
-                }}
-              />
-              <motion.path
-                d={stroke.d}
-                pathLength={1}
-                initial={{ pathLength: 0, opacity: 0 }}
-                animate={{
-                  pathLength: filling ? 1 : drawing ? 1 : 0,
-                  opacity: filling ? 0 : stage === "INITIALIZING" ? 0 : 1,
-                }}
-                transition={{
-                  pathLength: {
-                    duration: reducedMotion ? 0.01 : stroke.duration,
-                    delay: reducedMotion ? 0 : stroke.delay,
-                    ease: "linear",
-                  },
-                  opacity: { duration: motionDuration },
-                }}
-                strokeWidth={2.4}
-              />
-            </g>
+              initial={{ pathLength: 0, opacity: 0, fillOpacity: 0 }}
+              animate={
+                started
+                  ? { pathLength: 1, opacity: 1, fillOpacity: 1 }
+                  : { pathLength: 0, opacity: 0, fillOpacity: 0 }
+              }
+              transition={{
+                pathLength: timing(0.8, index * 0.17),
+                opacity: timing(0.1, index * 0.17),
+                fillOpacity: timing(0.5, 0.65 + index * 0.17),
+              }}
+            />
           ))}
-
-          <motion.text
-            x="280"
-            y="151"
-            textAnchor="middle"
-            fill="var(--observatory-amber)"
-            fontFamily='"Segoe Script", "Brush Script MT", "URW Chancery L", cursive'
-            fontSize="116"
-            fontStyle="italic"
-            letterSpacing="-5"
-            initial={{ opacity: 0, scale: 0.97 }}
-            animate={{ opacity: filling ? 1 : 0, scale: filling ? 1 : 0.97 }}
-            transition={{
-              opacity: {
-                duration: reducedMotion ? 0.01 : 0.72,
-                delay: reducedMotion ? 0 : 0.04,
-              },
-              scale: {
-                duration: reducedMotion ? 0.01 : 0.55,
-                ease: [0.22, 1, 0.36, 1],
-              },
-            }}
-          >
-            Mystify
-          </motion.text>
-        </motion.svg>
+        </svg>
 
         <div className="mt-1 grid w-full grid-cols-[minmax(0,1fr)_minmax(5rem,0.7fr)_auto] items-center gap-3 px-1 font-mono text-[9px] tracking-wide text-observatory-amber/75 sm:mt-0 sm:grid-cols-[minmax(0,1fr)_minmax(8rem,1fr)_auto] sm:gap-5 sm:text-[11px]">
           <p className="min-w-0 truncate" aria-live="off">
-            {stage === "INITIALIZING" && "[00:00] Preparing environment..."}
-            {stage === "MORPHING" && "[00:01] Establishing identity..."}
-            {stage === "TRACING" && "[00:03] Tracing signature..."}
-            {stage === "GREETING" &&
-              "[00:06] Calibrating language interface..."}
-            {stage === "COMPLETE" && "[READY] Observatory initialized."}
+            {stage === "INITIALIZING" && "Preparing environment..."}
+            {stage === "MORPHING" && "Establishing identity..."}
+            {stage === "TRACING" && "Tracing signature..."}
+            {stage === "GREETING" && "Calibrating language interface..."}
+            {stage === "COMPLETE" && "Observatory initialized."}
           </p>
           <div
             className="h-[2px] overflow-hidden rounded-full bg-observatory-amber/15"
@@ -271,8 +147,8 @@ function IdentityAnimation({
           className="pointer-events-none absolute inset-0 -z-10"
           initial={false}
           animate={{
-            opacity: settled ? 0.22 : filling ? 0.34 : drawing ? 0.28 : 0,
-            scale: settled ? 1 : 0.94,
+            opacity: started ? 0.3 : 0,
+            scale: started ? 1 : 0.94,
           }}
           transition={{ duration: reducedMotion ? 0.01 : 0.6, ease: "easeOut" }}
           style={{
@@ -448,7 +324,7 @@ function GreetingMarquee({ reducedMotion }: { reducedMotion: boolean }) {
   const greetingTrack = [...GREETINGS, ...GREETINGS, ...GREETINGS];
 
   return (
-    <div className="absolute inset-x-0 bottom-8 mx-auto w-full max-w-5xl px-4 sm:bottom-12 sm:px-8">
+    <div className="mx-auto w-full max-w-5xl shrink-0 px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-8 sm:pb-12 [@media(max-height:500px)]:pb-2">
       <div
         ref={clipRef}
         className="relative overflow-hidden py-3 [container-type:inline-size]"
@@ -521,7 +397,6 @@ export function ObservatoryBootSequence({
   const prefersReducedMotion = useReducedMotion();
   const reducedMotion = Boolean(prefersReducedMotion);
   const [stage, setStage] = useState<ObservatoryBootStage>("INITIALIZING");
-  const [visitCount, setVisitCount] = useState(1);
   const [progress, setProgress] = useState(0);
   const completedRef = useRef(false);
   const completionNotifiedRef = useRef(false);
@@ -530,10 +405,6 @@ export function ObservatoryBootSequence({
   useEffect(() => {
     completionCallbackRef.current = onComplete;
   }, [onComplete]);
-
-  useEffect(() => {
-    setVisitCount(registerBootVisitForPageLoad());
-  }, []);
 
   const completeOnce = useCallback(() => {
     if (completedRef.current) return;
@@ -586,28 +457,33 @@ export function ObservatoryBootSequence({
     }, duration);
   }, [reducedMotion, stage]);
 
-  const onSkip = () => {
-    if (!shouldOfferBootSkip(visitCount) || completedRef.current) return;
-    completeOnce();
-  };
+  useEffect(() => {
+    const skipOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") completeOnce();
+    };
+    window.addEventListener("keydown", skipOnEscape);
+    return () => window.removeEventListener("keydown", skipOnEscape);
+  }, [completeOnce]);
 
   return (
     <section
       aria-label="Observatory initialization"
-      className="relative flex min-h-[calc(100vh-2rem)] items-center justify-center overflow-hidden px-4 py-12"
+      className="observatory-boot relative flex flex-col overflow-hidden"
     >
-      <IdentityAnimation
-        stage={stage}
-        reducedMotion={reducedMotion}
-        progress={progress}
-      />
+      <div className="flex min-h-0 flex-1 items-center justify-center px-4 pt-14 [@media(max-height:500px)]:pt-2">
+        <IdentityAnimation
+          stage={stage}
+          reducedMotion={reducedMotion}
+          progress={progress}
+        />
+      </div>
       <GreetingMarquee reducedMotion={reducedMotion} />
-      {shouldOfferBootSkip(visitCount) && stage !== "COMPLETE" ? (
+      {stage !== "COMPLETE" ? (
         <button
           type="button"
-          onClick={onSkip}
+          onClick={completeOnce}
           aria-label="Skip startup animation"
-          className="absolute right-5 top-5 z-20 rounded-full border border-observatory-amber/40 px-4 py-2 font-mono text-xs text-observatory-ink transition-colors hover:border-observatory-amber focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-observatory-amber focus-visible:ring-offset-2 focus-visible:ring-offset-observatory-surface"
+          className="absolute right-4 top-3 z-20 min-h-10 rounded-full border border-observatory-amber/40 px-4 py-2 font-mono text-xs text-observatory-ink transition-colors hover:border-observatory-amber focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-observatory-amber focus-visible:ring-offset-2 focus-visible:ring-offset-observatory-surface"
         >
           Skip intro
         </button>

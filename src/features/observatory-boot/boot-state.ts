@@ -12,66 +12,64 @@ export const OBSERVATORY_BOOT_STAGE_DURATIONS: Record<
   ObservatoryBootStage,
   number
 > = {
-  INITIALIZING: 1275,
-  MORPHING: 1800,
-  TRACING: 3500,
-  GREETING: 4425,
+  INITIALIZING: 300,
+  MORPHING: 800,
+  TRACING: 1500,
+  GREETING: 1100,
   COMPLETE: 0,
 };
 
 const REDUCED_MOTION_STAGE_DURATION_MS = 180;
-export const BOOT_VISIT_STORAGE_KEY = "mystify-observatory:boot-visits";
-export const BOOT_SKIP_MINIMUM_VISITS = 3;
+
+export const INTRO_SEEN_KEY = "mystify-observatory:intro-seen";
+export const RECRUITER_INTRO_SEEN_KEY =
+  "mystify-observatory:recruiter-intro-seen";
 
 /**
- * Increments the browser-profile page-load count. Storage is best-effort and
- * malformed values are reset. Remove BOOT_VISIT_STORAGE_KEY to reset locally.
+ * Each sequence has its own version. Raise one only when returning visitors
+ * should see that sequence again; the other is untouched. Both start at "1",
+ * the value already stored for visitors who have seen them.
  */
-export function registerBootVisit(
-  storage?: Pick<Storage, "getItem" | "setItem">,
-): number {
-  try {
-    const targetStorage =
-      storage ??
-      (typeof window !== "undefined" ? window.localStorage : undefined);
-    if (!targetStorage) return 1;
+export const OBSERVATORY_INTRO_VERSION = "1";
+export const RECRUITER_INTRO_VERSION = "1";
 
-    const storedValue = targetStorage.getItem(BOOT_VISIT_STORAGE_KEY);
-    const parsed = storedValue === null ? 0 : Number(storedValue);
-    const currentCount =
-      Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : 0;
-    const nextCount = Math.min(currentCount + 1, Number.MAX_SAFE_INTEGER);
-    targetStorage.setItem(BOOT_VISIT_STORAGE_KEY, String(nextCount));
-    return nextCount;
+const INTRO_VERSIONS: Record<string, string> = {
+  [INTRO_SEEN_KEY]: OBSERVATORY_INTRO_VERSION,
+  [RECRUITER_INTRO_SEEN_KEY]: RECRUITER_INTRO_VERSION,
+};
+
+type IntroStorage = Pick<Storage, "getItem" | "setItem">;
+
+// Storage is best-effort: if it is unavailable the intro simply plays again.
+export function hasSeenIntro(
+  key: string,
+  storage?: IntroStorage,
+  version = INTRO_VERSIONS[key],
+): boolean {
+  try {
+    return (storage ?? window.localStorage).getItem(key) === version;
   } catch {
-    return 1;
+    return false;
   }
 }
 
-/**
- * Creates a per-document visit registrar. Keeping one registrar at module scope
- * prevents React Strict Mode effect replay and same-page remounts from counting
- * as separate page loads. A real reload creates a fresh module instance.
- */
-export function createBootVisitRegistrar(
-  register: (
-    storage?: Pick<Storage, "getItem" | "setItem">,
-  ) => number = registerBootVisit,
-) {
-  let registeredCount: number | null = null;
-
-  return (storage?: Pick<Storage, "getItem" | "setItem">): number => {
-    if (registeredCount === null) registeredCount = register(storage);
-    return registeredCount;
-  };
+export function markIntroSeen(key: string, storage?: IntroStorage): void {
+  try {
+    (storage ?? window.localStorage).setItem(key, INTRO_VERSIONS[key]);
+  } catch {
+    // Nothing to do; the visitor can still continue.
+  }
 }
 
-export const registerBootVisitForPageLoad = createBootVisitRegistrar();
-
-export function shouldOfferBootSkip(visitCount: number): boolean {
-  return (
-    Number.isSafeInteger(visitCount) && visitCount >= BOOT_SKIP_MINIMUM_VISITS
-  );
+export function clearIntroSeen(
+  key: string,
+  storage?: Pick<Storage, "removeItem">,
+): void {
+  try {
+    (storage ?? window.localStorage).removeItem(key);
+  } catch {
+    // Nothing to do; the intro just keeps being skipped.
+  }
 }
 
 export function getNextObservatoryBootStage(
