@@ -24,6 +24,8 @@ export const profileData: ProfileData = Object.freeze<ProfileData>({
   engineeringIdentity: {
     name: "Category Integrity",
     status: "candidate",
+    distinction:
+      "This is not separation of concerns for maintainability. It is separation so that different kinds of truth do not become confused with each other.",
     source: `${MC} §5.1`,
   },
   separations: [

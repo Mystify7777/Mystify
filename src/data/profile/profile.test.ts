@@ -7,6 +7,7 @@ import {
   RECRUITER_CONTACT,
   RECRUITER_CREDENTIALS,
   RECRUITER_IDENTITY,
+  RECRUITER_RESUME_PATH,
 } from "@/features/recruiter/recruiter-content";
 
 const profile = getProfile();
@@ -17,6 +18,8 @@ function authoredStrings(): string[] {
     profile.name,
     profile.education.degree,
     profile.education.institution,
+    profile.engineeringIdentity.name,
+    profile.engineeringIdentity.distinction,
     ...profile.separations.flatMap((s) => [s.from, s.into]),
     ...profile.lessons.flatMap((l) => [l.subject, l.lesson]),
     ...profile.scopeSteps.flatMap((s) => [s.level, s.concern]),
@@ -29,6 +32,8 @@ function authoredStrings(): string[] {
 describe("profile data: provenance", () => {
   const sourced = [
     profile.education,
+    profile.engineeringIdentity,
+    ...PROFILE_LINKS,
     ...profile.separations,
     ...profile.lessons,
     ...profile.scopeSteps,
@@ -137,7 +142,36 @@ describe("profile data: no repetition of the Evidence Card", () => {
   });
 });
 
+describe("profile data: descriptions, not conclusions", () => {
+  it("never states the source's conclusion that the progression is evidence", () => {
+    const text = authoredStrings().join(" ").toLowerCase();
+    expect(text).not.toContain("not branding");
+    expect(text).not.toContain("makes it evidence");
+  });
+
+  it("states what the identity is not, from the same source as its name", () => {
+    expect(profile.engineeringIdentity.distinction).toContain(
+      "not separation of concerns for maintainability",
+    );
+    expect(profile.engineeringIdentity.source).toContain("§5.1");
+  });
+});
+
 describe("profile links", () => {
+  it("gives every link a source", () => {
+    for (const link of PROFILE_LINKS) {
+      expect(link.source.trim(), link.id).not.toBe("");
+    }
+  });
+
+  it("leaves out what the Recruiter layer owns or the source has not settled", () => {
+    for (const link of PROFILE_LINKS) {
+      expect(link.href).not.toContain("mailto:");
+      expect(link.href).not.toContain(RECRUITER_RESUME_PATH);
+      expect(link.href.endsWith(".pdf")).toBe(false);
+    }
+  });
+
   it("lists https links with unique IDs", () => {
     expect(new Set(PROFILE_LINKS.map((l) => l.id)).size).toBe(
       PROFILE_LINKS.length,

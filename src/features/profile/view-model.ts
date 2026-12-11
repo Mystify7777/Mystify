@@ -4,7 +4,7 @@ import {
   type AppStateNotice,
 } from "@/components/shell/apps/registry";
 import type { AppIntent } from "@/components/shell/apps/contract";
-import { PROFILE_LINKS, type ProfileLink } from "@/data/profile/links";
+import { PROFILE_LINKS } from "@/data/profile/links";
 import { getProfile } from "@/data/profile/store";
 import type { ProfileLesson } from "@/data/profile/types";
 import { getProject, getProjects } from "@/data/registry/store";
@@ -86,6 +86,13 @@ export interface RecognitionItem {
 export const IDENTITY_CANDIDATE_NOTE =
   "Candidate. Not yet confirmed as a registry pattern.";
 
+export interface LinkItem {
+  id: string;
+  label: string;
+  href: string;
+  provenance?: Provenance;
+}
+
 export interface NodeReference {
   kind: "project";
   id: RegistryId;
@@ -102,6 +109,7 @@ export type ProfileSection =
         note: string;
         provenance?: Provenance;
       };
+      distinction: { text: string; provenance?: Provenance };
       separations: SeparationItem[];
       lessons: LessonItem[];
       totalLessons: number;
@@ -115,7 +123,7 @@ export type ProfileSection =
   | { id: "direction"; active: DirectionItem[]; planned: DirectionItem[] }
   | { id: "contributions"; items: ContributionItem[] }
   | { id: "recognition"; items: RecognitionItem[] }
-  | { id: "links"; links: readonly ProfileLink[] }
+  | { id: "links"; links: LinkItem[] }
   | { id: "node"; kind: string; note: string; references: NodeReference[] };
 
 export interface ProfileFocus {
@@ -251,6 +259,10 @@ export function buildProfileView({
       name: profile.engineeringIdentity.name,
       status: profile.engineeringIdentity.status,
       note: IDENTITY_CANDIDATE_NOTE,
+      provenance: authored(profile.engineeringIdentity.source),
+    },
+    distinction: {
+      text: profile.engineeringIdentity.distinction,
       provenance: authored(profile.engineeringIdentity.source),
     },
     separations: profile.separations.map((separation) => ({
@@ -395,7 +407,15 @@ export function buildProfileView({
     direction,
     contributions,
     recognition,
-    links: () => ({ id: "links", links: PROFILE_LINKS }),
+    links: () => ({
+      id: "links",
+      links: PROFILE_LINKS.map((link) => ({
+        id: link.id,
+        label: link.label,
+        href: link.href,
+        provenance: authored(link.source),
+      })),
+    }),
   };
 
   const { focus, notice } = buildFocus();
