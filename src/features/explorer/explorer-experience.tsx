@@ -62,6 +62,8 @@ export function ExplorerExperience({
 
   const [browse, setBrowse] = useState<BrowseMode>("all");
 
+  const [showFilters, setShowFilters] = useState(false);
+
   const results = useMemo(
     () => filterProjects(projects, filters),
     [projects, filters],
@@ -176,6 +178,16 @@ export function ExplorerExperience({
         </p>
       ) : (
         <div className="grid gap-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
+          <div className="space-y-3">
+            <button
+              type="button"
+              aria-expanded={showFilters}
+              onClick={() => setShowFilters(!showFilters)}
+              className={`${CHIP_BASE} ${showFilters ? CHIP_ON : CHIP_OFF} lg:hidden`}
+            >
+              Search and filters{filtered ? " (active)" : ""}
+            </button>
+            <div className={showFilters ? undefined : "hidden lg:block"}>
           <FilterPanel
             filters={filters}
             facets={facets}
@@ -192,6 +204,8 @@ export function ExplorerExperience({
             onToggleEvolved={() => patch({ evolvedOnly: !filters.evolvedOnly })}
             onClear={clear}
           />
+            </div>
+          </div>
 
           <div className="min-w-0 space-y-5">
             <p
@@ -253,14 +267,8 @@ export function ExplorerExperience({
             ) : groups.length === 0 ? (
               <p className="text-sm text-observatory-muted">No matching project has a recorded version history.</p>
             ) : (
-              groups.map((group) => (
-                <section key={group.key} aria-label={group.label ?? undefined} className="space-y-2">
-                  {group.label ? (
-                    <h2 className="text-sm font-semibold">
-                      {group.label}{" "}
-                      <span className="font-normal text-observatory-muted">({group.projects.length} shown)</span>
-                    </h2>
-                  ) : null}
+              groups.map((group) => {
+                const cards = (
                   <ul className="grid gap-3 sm:grid-cols-2">
                     {group.projects.map((project) => (
                       <ProjectCard
@@ -272,8 +280,31 @@ export function ExplorerExperience({
                       />
                     ))}
                   </ul>
-                </section>
-              ))
+                );
+                const heading = group.label ? (
+                  <h2 className="inline text-sm font-semibold">
+                    {group.label}{" "}
+                    <span className="font-normal text-observatory-muted">({group.projects.length} shown)</span>
+                  </h2>
+                ) : null;
+                return (
+                  <section key={group.key} aria-label={group.label ?? undefined} className="space-y-2">
+                    {browse === "technology" ? (
+                      <details open={groups.length === 1 || undefined}>
+                        <summary className={`cursor-pointer rounded-lg border border-white/10 px-3 py-3 ${FOCUS}`}>
+                          {heading}
+                        </summary>
+                        <div className="mt-2">{cards}</div>
+                      </details>
+                    ) : (
+                      <>
+                        {heading}
+                        {cards}
+                      </>
+                    )}
+                  </section>
+                );
+              })
             )}
           </div>
         </div>
