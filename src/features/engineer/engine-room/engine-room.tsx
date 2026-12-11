@@ -2,13 +2,12 @@
 
 import { useState } from "react";
 import { buildEvolutionChain } from "@/features/projects/evolution";
-import { engineRoomSources, inspect, LEVELS, patternLinks, type EngineRoomSources, type Level } from "./model";
-
-const focus = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-observatory-cyan";
-const choice = (active: boolean) =>
-  `rounded-md border px-3 py-2 text-left text-sm ${focus} ${
-    active ? "border-observatory-cyan bg-observatory-cyan/10" : "border-white/10 text-observatory-muted"
-  }`;
+import { projectLabel } from "@/features/projects/portfolio";
+import { InvestigationPanel } from "./investigation-panel";
+import { investigationsFor } from "./investigations";
+import { engineRoomSources, inspect, LEVELS, patternLinks, type EngineRoomSources } from "./model";
+import { back, go, start } from "./navigation";
+import { choice, focus } from "./styles";
 
 export function EngineRoom({
   sources = engineRoomSources,
@@ -18,13 +17,18 @@ export function EngineRoom({
   initialProjectId?: string;
 }) {
   const projects = sources.getProjects();
-  const [projectId, setProjectId] = useState(initialProjectId);
-  const [level, setLevel] = useState<Level>("Structure");
-  const project = projects.find((item) => item.id === projectId) ?? projects[0];
+  const [nav, setNav] = useState(() => start(initialProjectId ?? projects[0]?.id ?? ""));
+  const { projectId, level } = nav.place;
+  const found = projects.find((item) => item.id === projectId);
+  const project = found ?? projects[0];
   if (!project) return <p className="p-4 text-observatory-muted">The registry has no projects to inspect.</p>;
 
+  const jump = (to: { projectId?: string; level?: (typeof LEVELS)[number] }) => setNav((current) => go(current, to, { record: true }));
+  const previous = nav.trail[nav.trail.length - 1];
+  const previousProject = previous && sources.getProject(previous.projectId);
   const entries = inspect(project, level, sources);
-  const chain = level === "History" ? buildEvolutionChain(project, sources) : null;
+  const chain = buildEvolutionChain(project, sources);
+  const investigations = investigationsFor(project.id);
 
   return (
     <div className="mx-auto max-w-3xl space-y-5 p-4 text-observatory-ink sm:p-6">
@@ -37,23 +41,47 @@ export function EngineRoom({
           Project{" "}
           <select
             value={project.id}
-            onChange={(event) => setProjectId(event.target.value)}
+            onChange={(event) => jump({ projectId: event.target.value })}
             className={`rounded-md border border-white/10 bg-observatory-elevated p-2 ${focus}`}
           >
             {projects.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.version === undefined ? item.name : `${item.name} v${item.version}`}
+                {projectLabel(item)}
               </option>
             ))}
           </select>
         </label>
+        {!found && (
+          <p role="status" className="text-sm text-observatory-chaos">
+            No project with the id &ldquo;{projectId}&rdquo; is in the registry. Showing {projectLabel(project)} instead.
+          </p>
+        )}
+        {previous && (
+          <button type="button" onClick={() => setNav(back)} className={`${choice(false)} block`}>
+            Back to {previousProject ? projectLabel(previousProject) : previous.projectId} · {previous.level}
+          </button>
+        )}
+        {chain && (
+          <nav aria-label="Versions" className="space-y-1">
+            <p className="text-xs text-observatory-muted">Versions, same rung of the ladder</p>
+            <ol className="flex flex-wrap gap-2">
+              {chain.map((node) => (
+                <li key={node.id}>
+                  <button type="button" aria-current={node.isCurrent || undefined} onClick={() => jump({ projectId: node.id })} className={choice(node.isCurrent)}>
+                    {node.versionLabel} {node.statusLabel}
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )}
       </header>
 
       <nav aria-label="Inspection ladder">
         <ol className="grid gap-2 sm:grid-cols-5">
           {LEVELS.map((name, index) => (
             <li key={name} className="grid">
-              <button type="button" aria-pressed={level === name} onClick={() => setLevel(name)} className={choice(level === name)}>
+              <button type="button" aria-pressed={level === name} onClick={() => setNav((current) => go(current, { level: name }, { record: false }))} className={choice(level === name)}>
                 {index + 1}. {name}
               </button>
             </li>
@@ -69,7 +97,7 @@ export function EngineRoom({
               <ol className="space-y-2">
                 {chain.map((node) => (
                   <li key={node.id} className="grid">
-                    <button type="button" aria-current={node.isCurrent || undefined} onClick={() => setProjectId(node.id)} className={choice(node.isCurrent)}>
+                    <button type="button" aria-current={node.isCurrent || undefined} onClick={() => jump({ projectId: node.id })} className={choice(node.isCurrent)}>
                       <strong className="block text-observatory-ink">
                         {node.versionLabel} {node.name}, {node.statusLabel}
                       </strong>
@@ -107,6 +135,17 @@ export function EngineRoom({
         ))}
       </section>
 
+      <section aria-label="Investigations" className="space-y-3 border-t border-white/10 pt-4">
+        <h3 className="font-medium">Investigations</h3>
+        {investigations.length === 0 ? (
+          <p className="rounded-observatory border border-dashed border-white/20 p-4 text-sm text-observatory-muted">
+            No investigation has been written for {projectLabel(project)} yet.
+          </p>
+        ) : (
+          investigations.map((item) => <InvestigationPanel key={item.id} investigation={item} projectName={projectLabel(project)} />)
+        )}
+      </section>
+
       <section aria-label="Patterns" className="space-y-3 border-t border-white/10 pt-4">
         <h3 className="font-medium">Patterns across projects</h3>
         {sources.getPatterns().map((pattern) => {
@@ -128,8 +167,7 @@ export function EngineRoom({
                       <button
                         type="button"
                         onClick={() => {
-                          setProjectId(link.projectId);
-                          setLevel(link.level);
+                          jump({ projectId: link.projectId, level: link.level });
                         }}
                         className={choice(false)}
                       >
