@@ -334,8 +334,12 @@ export interface ProjectGroup {
  * Arranges already-filtered results. A project appears under every technology it
  * lists; version groups hold one recorded chain each, oldest first.
  */
-export function groupProjects(results: readonly ExplorerProject[], mode: BrowseMode): ProjectGroup[] {
-  if (mode === "all") return [{ key: "all", label: null, projects: [...results] }];
+export function groupProjects(
+  results: readonly ExplorerProject[],
+  mode: BrowseMode,
+): ProjectGroup[] {
+  if (mode === "all")
+    return [{ key: "all", label: null, projects: [...results] }];
 
   const groups = new Map<string, ProjectGroup>();
   const add = (key: string, label: string, project: ExplorerProject) => {
@@ -347,11 +351,17 @@ export function groupProjects(results: readonly ExplorerProject[], mode: BrowseM
   for (const project of results) {
     if (mode === "type") add(project.type, project.typeLabel, project);
     else if (mode === "technology") {
-      for (const technology of project.technologies) add(techKey(technology), technology, project);
-      if (project.technologies.length === 0) add("", "No technologies recorded", project);
+      for (const technology of project.technologies)
+        add(techKey(technology), technology, project);
+      if (project.technologies.length === 0)
+        add("", "No technologies recorded", project);
     } else if (project.evolution) {
       const [first] = project.evolution;
-      add(first.id, `${first.name}: ${project.evolution.length} recorded versions`, project);
+      add(
+        first.id,
+        `${first.name}: ${project.evolution.length} recorded versions`,
+        project,
+      );
     }
   }
 

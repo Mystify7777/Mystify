@@ -105,13 +105,11 @@ describe("window budget", () => {
     const user = userEvent.setup();
     await user.click(await dock().findByRole("button", { name: "Projects" }));
     act(() =>
-      useObservatoryStore
-        .getState()
-        .openWindow({
-          id: "foundation",
-          title: "Foundation",
-          appId: "foundation",
-        }),
+      useObservatoryStore.getState().openWindow({
+        id: "foundation",
+        title: "Foundation",
+        appId: "foundation",
+      }),
     );
 
     await user.click(dock().getByRole("button", { name: "Credentials" }));
@@ -122,6 +120,8 @@ describe("window budget", () => {
     );
     expect(limit.getByText(/Close one to open Credentials/)).toBeTruthy();
     await user.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog", { name: "Window limit reached" })).toBeNull();
+    expect(
+      screen.queryByRole("dialog", { name: "Window limit reached" }),
+    ).toBeNull();
   });
 });

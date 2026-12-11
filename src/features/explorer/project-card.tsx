@@ -16,7 +16,10 @@ export function ProjectCard({
   selected: boolean;
   onSelect: (projectId: string) => void;
 }) {
-  const nameId = `explorer-card-${idScope}-${project.id}-name`.replace(/\s+/g, "-");
+  const nameId = `explorer-card-${idScope}-${project.id}-name`.replace(
+    /\s+/g,
+    "-",
+  );
   const shown = project.technologies.slice(0, CARD_TECH_LIMIT);
   const extra = project.technologies.length - shown.length;
 

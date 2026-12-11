@@ -235,7 +235,10 @@ describe("groupProjects", () => {
     { getProject: () => undefined },
   );
   const shape = (results: typeof catalogue, mode: "type" | "technology") =>
-    groupProjects(results, mode).map((group) => [group.key, group.projects.map((project) => project.id)]);
+    groupProjects(results, mode).map((group) => [
+      group.key,
+      group.projects.map((project) => project.id),
+    ]);
 
   it("groups by recorded project type", () => {
     expect(shape(catalogue, "type")).toEqual([
@@ -245,7 +248,10 @@ describe("groupProjects", () => {
   });
 
   it("groups only what survived the filters", () => {
-    const systems = filterProjects(catalogue, { ...EMPTY_FILTERS, types: ["SYSTEM"] });
+    const systems = filterProjects(catalogue, {
+      ...EMPTY_FILTERS,
+      types: ["SYSTEM"],
+    });
     expect(shape(systems, "technology")).toEqual([
       ["docker", ["y"]],
       ["react", ["y"]],

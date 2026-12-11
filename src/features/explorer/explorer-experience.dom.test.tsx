@@ -241,7 +241,10 @@ describe("ExplorerExperience (empty registry)", () => {
 
 describe("ExplorerExperience browse modes", () => {
   const mode = (name: string) =>
-    within(screen.getByRole("group", { name: "Browse by" })).getByRole("button", { name });
+    within(screen.getByRole("group", { name: "Browse by" })).getByRole(
+      "button",
+      { name },
+    );
 
   it("lists the AquaVeda chain oldest first", async () => {
     render(<ExplorerExperience />);
@@ -252,11 +255,15 @@ describe("ExplorerExperience browse modes", () => {
   it("groups by technology with unique ids and returns focus to the card used", async () => {
     render(<ExplorerExperience />);
     await userEvent.click(mode("Technology"));
-    expect(screen.getByRole("region", { name: "No technologies recorded" })).toBeTruthy();
+    expect(
+      screen.getByRole("region", { name: "No technologies recorded" }),
+    ).toBeTruthy();
     const ids = [...document.querySelectorAll("[id]")].map((node) => node.id);
     expect(new Set(ids).size).toBe(ids.length);
 
-    const repeats = document.querySelectorAll<HTMLElement>('[data-explorer-card="cybershield"]');
+    const repeats = document.querySelectorAll<HTMLElement>(
+      '[data-explorer-card="cybershield"]',
+    );
     const last = repeats[repeats.length - 1];
     expect(repeats.length).toBeGreaterThan(1);
     await userEvent.click(last);

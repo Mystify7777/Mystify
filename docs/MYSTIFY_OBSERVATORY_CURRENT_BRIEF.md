@@ -245,7 +245,6 @@ Related existing issues:
 
 Coordinate focused issues with their umbrella issue. Do not duplicate work from the older blueprint.
 
-
 ### Local smoke-test snapshot — 10 December 2026
 
 The following results came from a local development/production-build smoke test, not a deployed production environment:
@@ -280,6 +279,7 @@ Five generated Recruiter-mode background candidates have been prepared and optim
 These are five alternatives for the **same Recruiter/amber environment**, not five separate interface backgrounds. Do not ship all five as runtime backgrounds by default; select the best candidate during visual integration and keep the rest as design alternatives if useful.
 
 Still outstanding:
+
 - Explorer — violet/indigo celestial cartography or navigation chamber.
 - Engineer — cyan/teal technical systems observatory.
 - Mode gateway — neutral shared environment that does not bias the three perspectives.

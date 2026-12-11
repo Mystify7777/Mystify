@@ -2,11 +2,19 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { EngineRoom } from ".";
-import { engineRoomSources, inspect, LEVELS, patternLinks, type EngineRoomSources } from "./model";
+import {
+  engineRoomSources,
+  inspect,
+  LEVELS,
+  patternLinks,
+  type EngineRoomSources,
+} from "./model";
 
 afterEach(cleanup);
-const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
-const selected = () => (screen.getByRole("combobox") as HTMLSelectElement).value;
+const press = (name: string | RegExp) =>
+  fireEvent.click(screen.getByRole("button", { name }));
+const selected = () =>
+  (screen.getByRole("combobox") as HTMLSelectElement).value;
 
 describe("Engine Room", () => {
   it("offers the ladder in order and says what is missing", () => {
@@ -31,19 +39,46 @@ describe("Engine Room", () => {
         generatedBy: { type: "INSPECTOR" as const, id: "fixture" },
       },
     });
-    const tradeoff = { id: "devlens:t", name: "Legacy", summary: "No decision field" };
+    const tradeoff = {
+      id: "devlens:t",
+      name: "Legacy",
+      summary: "No decision field",
+    };
     const sources: EngineRoomSources = {
       ...engineRoomSources,
-      getObservationsByProject: () => [observation("MANUAL"), observation("DERIVED"), observation()],
-      getTradeoffsByProject: (id) => (id === "devlens" ? [tradeoff, { ...tradeoff, id: "devlens:d", decision: "Chosen" }] : []),
+      getObservationsByProject: () => [
+        observation("MANUAL"),
+        observation("DERIVED"),
+        observation(),
+      ],
+      getTradeoffsByProject: (id) =>
+        id === "devlens"
+          ? [tradeoff, { ...tradeoff, id: "devlens:d", decision: "Chosen" }]
+          : [],
     };
     const project = engineRoomSources.getProject("devlens")!;
-    const bases = (level: "History" | "Tradeoffs") => inspect(project, level, sources).map((item) => item.basis);
-    expect(bases("History")).toEqual(["Observed", "Modeled", "Basis not recorded"]);
-    expect(bases("Tradeoffs")).toEqual(["Basis not recorded", "Authored decision"]);
+    const bases = (level: "History" | "Tradeoffs") =>
+      inspect(project, level, sources).map((item) => item.basis);
+    expect(bases("History")).toEqual([
+      "Observed",
+      "Modeled",
+      "Basis not recorded",
+    ]);
+    expect(bases("Tradeoffs")).toEqual([
+      "Basis not recorded",
+      "Authored decision",
+    ]);
 
-    const pattern = { id: "p", name: "P", source: "MANUAL" as const, strength: 1, derivedFrom: { tradeoffs: ["devlens:d", "gone"] } };
-    expect(patternLinks(pattern, sources).map((link) => link.projectId)).toEqual(["devlens"]);
+    const pattern = {
+      id: "p",
+      name: "P",
+      source: "MANUAL" as const,
+      strength: 1,
+      derivedFrom: { tradeoffs: ["devlens:d", "gone"] },
+    };
+    expect(
+      patternLinks(pattern, sources).map((link) => link.projectId),
+    ).toEqual(["devlens"]);
   });
 
   it("walks the AquaVeda version chain", () => {
@@ -55,8 +90,18 @@ describe("Engine Room", () => {
 
   it("follows recorded pattern evidence to its project", () => {
     // Fixture only: the real registry links no evidence to a pattern yet.
-    const pattern = { id: "fixture", name: "Fixture", source: "MANUAL" as const, strength: 1, projects: ["devlens"] };
-    render(<EngineRoom sources={{ ...engineRoomSources, getPatterns: () => [pattern] }} />);
+    const pattern = {
+      id: "fixture",
+      name: "Fixture",
+      source: "MANUAL" as const,
+      strength: 1,
+      projects: ["devlens"],
+    };
+    render(
+      <EngineRoom
+        sources={{ ...engineRoomSources, getPatterns: () => [pattern] }}
+      />,
+    );
     press(/: project$/);
     expect(selected()).toBe("devlens");
   });

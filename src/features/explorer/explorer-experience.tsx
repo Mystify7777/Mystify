@@ -17,7 +17,13 @@ import {
   toggleValue,
   type ExplorerFilters,
 } from "@/features/explorer/explorer-model";
-import { ACCENT, CHIP_BASE, CHIP_OFF, CHIP_ON, FOCUS } from "@/features/explorer/explorer-styles";
+import {
+  ACCENT,
+  CHIP_BASE,
+  CHIP_OFF,
+  CHIP_ON,
+  FOCUS,
+} from "@/features/explorer/explorer-styles";
 import { FilterPanel } from "@/features/explorer/filter-panel";
 import { ProjectCard } from "@/features/explorer/project-card";
 import { ProjectInspector } from "@/features/explorer/project-inspector";
@@ -72,7 +78,10 @@ export function ExplorerExperience({
     () => buildFacets(projects, filters),
     [projects, filters],
   );
-  const groups = useMemo(() => groupProjects(results, browse), [results, browse]);
+  const groups = useMemo(
+    () => groupProjects(results, browse),
+    [results, browse],
+  );
   const selected = projects.find((project) => project.id === selectedId);
   const related = useMemo(
     () => (selected ? buildRelated(selected, projects) : null),
@@ -104,10 +113,14 @@ export function ExplorerExperience({
     // The same project can be listed twice, so prefer the exact card used.
     const used = originElementRef.current;
     const exact =
-      used?.isConnected && used.getAttribute("data-explorer-card") === target ? (used as HTMLElement) : null;
-    const originCard = exact ?? [
-      ...(root?.querySelectorAll<HTMLElement>("[data-explorer-card]") ?? []),
-    ].find((node) => node.getAttribute("data-explorer-card") === target);
+      used?.isConnected && used.getAttribute("data-explorer-card") === target
+        ? (used as HTMLElement)
+        : null;
+    const originCard =
+      exact ??
+      [
+        ...(root?.querySelectorAll<HTMLElement>("[data-explorer-card]") ?? []),
+      ].find((node) => node.getAttribute("data-explorer-card") === target);
     // If filters have since hidden that card, fall back to the search field
     // rather than dropping focus to the page.
     (
@@ -188,22 +201,26 @@ export function ExplorerExperience({
               Search and filters{filtered ? " (active)" : ""}
             </button>
             <div className={showFilters ? undefined : "hidden lg:block"}>
-          <FilterPanel
-            filters={filters}
-            facets={facets}
-            onQueryChange={(query) => patch({ query })}
-            onToggleType={(value) =>
-              patch({ types: toggleValue(filters.types, value) })
-            }
-            onToggleStatus={(value) =>
-              patch({ statuses: toggleValue(filters.statuses, value) })
-            }
-            onToggleTechnology={(key) =>
-              patch({ technologies: toggleValue(filters.technologies, key) })
-            }
-            onToggleEvolved={() => patch({ evolvedOnly: !filters.evolvedOnly })}
-            onClear={clear}
-          />
+              <FilterPanel
+                filters={filters}
+                facets={facets}
+                onQueryChange={(query) => patch({ query })}
+                onToggleType={(value) =>
+                  patch({ types: toggleValue(filters.types, value) })
+                }
+                onToggleStatus={(value) =>
+                  patch({ statuses: toggleValue(filters.statuses, value) })
+                }
+                onToggleTechnology={(key) =>
+                  patch({
+                    technologies: toggleValue(filters.technologies, key),
+                  })
+                }
+                onToggleEvolved={() =>
+                  patch({ evolvedOnly: !filters.evolvedOnly })
+                }
+                onClear={clear}
+              />
             </div>
           </div>
 
@@ -218,7 +235,11 @@ export function ExplorerExperience({
                 : pluralize(projects.length, "project")}
             </p>
 
-            <div role="group" aria-label="Browse by" className="flex flex-wrap gap-2">
+            <div
+              role="group"
+              aria-label="Browse by"
+              className="flex flex-wrap gap-2"
+            >
               {BROWSE_MODES.map((mode) => (
                 <button
                   key={mode.value}
@@ -265,7 +286,9 @@ export function ExplorerExperience({
                 </button>
               </div>
             ) : groups.length === 0 ? (
-              <p className="text-sm text-observatory-muted">No matching project has a recorded version history.</p>
+              <p className="text-sm text-observatory-muted">
+                No matching project has a recorded version history.
+              </p>
             ) : (
               groups.map((group) => {
                 const cards = (
@@ -284,14 +307,22 @@ export function ExplorerExperience({
                 const heading = group.label ? (
                   <h2 className="inline text-sm font-semibold">
                     {group.label}{" "}
-                    <span className="font-normal text-observatory-muted">({group.projects.length} shown)</span>
+                    <span className="font-normal text-observatory-muted">
+                      ({group.projects.length} shown)
+                    </span>
                   </h2>
                 ) : null;
                 return (
-                  <section key={group.key} aria-label={group.label ?? undefined} className="space-y-2">
+                  <section
+                    key={group.key}
+                    aria-label={group.label ?? undefined}
+                    className="space-y-2"
+                  >
                     {browse === "technology" ? (
                       <details open={groups.length === 1 || undefined}>
-                        <summary className={`cursor-pointer rounded-lg border border-white/10 px-3 py-3 ${FOCUS}`}>
+                        <summary
+                          className={`cursor-pointer rounded-lg border border-white/10 px-3 py-3 ${FOCUS}`}
+                        >
                           {heading}
                         </summary>
                         <div className="mt-2">{cards}</div>
