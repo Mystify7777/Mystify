@@ -13,7 +13,7 @@ export function Notifications() {
   return (
     <aside
       aria-label="Notifications"
-      className="fixed right-4 top-14 z-[1100] w-[min(90vw,360px)] space-y-2"
+      className="fixed right-4 top-12 z-[1100] w-[min(90vw,360px)] space-y-2"
     >
       {notifications.map((notification) => (
         <div

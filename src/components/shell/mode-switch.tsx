@@ -32,7 +32,7 @@ export function ModeSwitch() {
         aria-expanded={choice !== null}
         aria-label={`Perspective: ${MODE_GATEWAY_CONTENT[mode].title}. Switch perspective`}
         title="Ready to change perspective"
-        className={`h-8 whitespace-nowrap rounded-lg border bg-white/5 px-2 uppercase tracking-wider focus-visible:outline focus-visible:outline-2 ${MODE_TEXT[mode]} ${MODE_PILL_BORDER[mode]}`}
+        className={`h-7 whitespace-nowrap rounded-lg border bg-white/5 px-2 uppercase tracking-wider focus-visible:outline focus-visible:outline-2 ${MODE_TEXT[mode]} ${MODE_PILL_BORDER[mode]}`}
         onClick={() => setChoice(mode)}
       >
         {MODE_GATEWAY_CONTENT[mode].title}

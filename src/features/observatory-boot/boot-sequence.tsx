@@ -594,7 +594,7 @@ export function ObservatoryBootSequence({
   return (
     <section
       aria-label="Observatory initialization"
-      className="relative flex min-h-[calc(100vh-2.5rem)] items-center justify-center overflow-hidden px-4 py-12"
+      className="relative flex min-h-[calc(100vh-2rem)] items-center justify-center overflow-hidden px-4 py-12"
     >
       <IdentityAnimation
         stage={stage}

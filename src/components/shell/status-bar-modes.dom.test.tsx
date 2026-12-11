@@ -1,0 +1,146 @@
+// @vitest-environment jsdom
+import React from "react";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { StatusBar } from "@/components/shell/status-bar";
+import { AMBIENT_LOG_MS, StatusStrip } from "@/components/shell/status-strip";
+import {
+  useObservatoryStore,
+  type ObservatoryMode,
+} from "@/state/use-observatory-store";
+
+const WINDOW = { id: "contact", title: "Contact", appId: "contact" };
+
+const setMode = (mode: ObservatoryMode) =>
+  act(() => useObservatoryStore.setState({ mode }));
+const store = () => useObservatoryStore.getState();
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  window.localStorage.clear();
+  delete document.documentElement.dataset.motion;
+  act(() =>
+    useObservatoryStore.setState({
+      mode: null,
+      windows: [],
+      activeWindowId: null,
+      nextZIndex: 1,
+      notifications: [],
+    }),
+  );
+});
+
+const has = (name: RegExp | string) =>
+  screen.queryByRole("button", { name }) !== null;
+
+describe("StatusBar mode variants", () => {
+  it.each([
+    ["recruiter", false, false],
+    ["explorer", true, false],
+    ["engineer", true, true],
+  ] as const)("shows the %s control set", (mode, motion, diagnostics) => {
+    setMode(mode);
+    render(<StatusBar />);
+
+    expect(has("Reduce motion")).toBe(motion);
+    expect(has(/Diagnostics overlay/)).toBe(diagnostics);
+    expect(has(/^Connection:/)).toBe(diagnostics);
+    expect(screen.queryByTestId("observatory-pulse") !== null).toBe(
+      mode === "explorer",
+    );
+    expect(screen.queryByText("Weather unavailable") !== null).toBe(
+      mode !== "engineer",
+    );
+  });
+
+  it("applies and remembers reduced motion", async () => {
+    setMode("explorer");
+    render(<StatusBar />);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Reduce motion" }),
+    );
+
+    expect(document.documentElement.dataset.motion).toBe("reduced");
+    expect(window.localStorage.getItem("observatory.motion")).toBe("reduced");
+  });
+
+  it("shows connection details without inventing readings", async () => {
+    const user = userEvent.setup();
+    setMode("engineer");
+    render(<StatusBar />);
+
+    await user.click(screen.getByRole("button", { name: /^Connection:/ }));
+    expect(screen.getByText("Uplink").nextSibling?.textContent).toBe(
+      "Unavailable",
+    );
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByText("Uplink")).toBeNull();
+  });
+
+  it("counts unseen notices and clears the marker once opened", async () => {
+    setMode("explorer");
+    act(() =>
+      store().addNotification({ id: "a", message: "Hello", createdAt: 1 }),
+    );
+    render(<StatusBar />);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Notifications: 1 new" }),
+    );
+
+    expect(has("Notifications: no new")).toBe(true);
+    expect(store().notifications).toHaveLength(1);
+  });
+
+  it("reads the open window in each mode's register", () => {
+    setMode("recruiter");
+    render(<StatusBar />);
+    act(() => store().openWindow(WINDOW));
+    expect(screen.getByText("Ready to connect.")).toBeTruthy();
+
+    setMode("explorer");
+    act(() => store().closeWindow(WINDOW.id));
+    act(() => store().openWindow(WINDOW));
+    expect(screen.getByText("You've been here before.")).toBeTruthy();
+  });
+});
+
+describe("StatusStrip mode variants", () => {
+  it("rotates the Recruiter line slowly", () => {
+    vi.useFakeTimers();
+    render(<StatusStrip mode="recruiter" startedAt={Date.now()} />);
+    expect(screen.getByText(/Awaiting input/)).toBeTruthy();
+
+    act(() => vi.advanceTimersByTime(AMBIENT_LOG_MS));
+
+    expect(screen.getByText(/Session time: 00:00:12/)).toBeTruthy();
+  });
+
+  it("logs activity for Explorer and keeps the hint unavailable", () => {
+    render(<StatusStrip mode="explorer" startedAt={null} />);
+    act(() => store().openWindow(WINDOW));
+    expect(screen.getByText(/Contact opened\./)).toBeTruthy();
+
+    act(() => store().minimizeWindow(WINDOW.id));
+    expect(screen.getByText(/Contact minimized\./)).toBeTruthy();
+    expect(
+      screen
+        .getByRole("button", { name: /^Hint/ })
+        .getAttribute("aria-disabled"),
+    ).toBe("true");
+  });
+
+  it("timestamps real events for Engineer", () => {
+    render(<StatusStrip mode="engineer" startedAt={null} />);
+
+    act(() => store().openWindow(WINDOW));
+
+    expect(
+      screen.getByText(/^\[\d\d:\d\d:\d\d\] Contact opened\./),
+    ).toBeTruthy();
+  });
+});

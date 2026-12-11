@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useObservatoryStore } from "@/state/use-observatory-store";
 import type { ObservatoryMode } from "@/lib/observatory-mode";
 
@@ -23,7 +23,10 @@ const WINDOW_LINE: Record<string, string> = {
   profile: "Getting to know me.",
   projects: "Reviewing my work.",
   certifications: "Proof of learning.",
+  contact: "Ready to connect.",
 };
+const EXPLORING_LINE = "There's more than you can see.";
+const REVISIT_LINE = "You've been here before.";
 
 export const IDLE_AFTER_MS = 30_000;
 const TRANSIENT_MS = 3_000;
@@ -33,6 +36,31 @@ export function ContextReadout({ mode }: { mode: ObservatoryMode }) {
   const [transient, setTransient] = useState<{ text: string } | null>(null);
   const [idle, setIdle] = useState(false);
   const [previousMode, setPreviousMode] = useState(mode);
+  const activeTitle = useObservatoryStore(
+    (state) =>
+      state.windows.find((item) => item.id === state.activeWindowId)?.title,
+  );
+  const closedIds = useRef(new Set<string>());
+
+  // Notice a window being opened again after it was closed.
+  useEffect(
+    () =>
+      useObservatoryStore.subscribe((state, previous) => {
+        if (state.windows === previous.windows) return;
+        const now = new Set(state.windows.map((item) => item.id));
+        const before = new Set(previous.windows.map((item) => item.id));
+        before.forEach((id) => {
+          if (!now.has(id)) closedIds.current.add(id);
+        });
+        const revisited = [...now].some(
+          (id) => !before.has(id) && closedIds.current.has(id),
+        );
+        if (revisited && mode === "explorer") {
+          setTransient({ text: REVISIT_LINE });
+        }
+      }),
+    [mode],
+  );
 
   if (mode !== previousMode) {
     setPreviousMode(mode);
@@ -61,9 +89,18 @@ export function ContextReadout({ mode }: { mode: ObservatoryMode }) {
     };
   }, []);
 
+  // Each perspective describes an open window in its own register.
+  const windowLine = !activeWindowId
+    ? undefined
+    : mode === "recruiter"
+      ? WINDOW_LINE[activeWindowId]
+      : mode === "explorer"
+        ? EXPLORING_LINE
+        : activeTitle && `${activeTitle} open.`;
+
   const line =
     transient?.text ??
-    (activeWindowId ? WINDOW_LINE[activeWindowId] : undefined) ??
+    windowLine ??
     (idle ? LONG_IDLE_LINE[mode] : undefined) ??
     IDLE_LINE[mode];
   const poke = POKE_LINE[mode];
