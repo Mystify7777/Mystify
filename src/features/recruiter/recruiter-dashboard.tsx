@@ -49,7 +49,7 @@ function Module({
     <section
       aria-labelledby={headingId}
       data-module={id}
-      className="flex flex-col rounded-observatory border border-observatory-amber/30 bg-observatory-panel/95 p-5 data-[module=projects]:border-observatory-amber/60 shadow-[0_0_40px_rgba(201,146,74,0.08)]"
+      className="flex flex-col rounded-observatory border border-observatory-amber/30 bg-observatory-panel/95 p-5 data-[module=projects]:border-observatory-amber/60 [@media(max-height:800px)]:py-3 shadow-[0_0_40px_rgba(201,146,74,0.08)]"
     >
       <div
         aria-hidden="true"
@@ -78,7 +78,9 @@ function Module({
       <div className="mt-3 flex-1 border-t border-white/10 pt-3">
         {children}
       </div>
-      <div className="mt-4 space-y-2">{actions}</div>
+      <div className="mt-4 space-y-2 [@media(max-height:800px)]:mt-3">
+        {actions}
+      </div>
     </section>
   );
 }
@@ -94,7 +96,7 @@ export function RecruiterDashboard({
 }: RecruiterDashboardProps) {
   const featured = getRecruiterCardModels(getProjects());
   return (
-    <div className="relative mx-auto w-full max-w-5xl">
+    <div className="mx-auto w-full max-w-5xl">
       <header className="text-center">
         <h1 className="font-medium uppercase">
           <span className="block text-sm tracking-[0.2em] text-observatory-amber">
@@ -208,23 +210,6 @@ export function RecruiterDashboard({
           </p>
         </Module>
       </div>
-
-      <aside
-        aria-labelledby="recruiter-missions"
-        className="mt-4 rounded-observatory border border-white/10 bg-observatory-panel/80 p-3 xl:absolute xl:-right-2 xl:top-0 xl:mt-0 xl:w-52"
-      >
-        <h2
-          id="recruiter-missions"
-          className="font-mono text-[11px] uppercase tracking-[0.16em] text-observatory-ink"
-        >
-          Today&rsquo;s missions
-        </h2>
-        <ul className="mt-2 list-inside list-disc text-xs leading-5 text-observatory-muted">
-          <li>Review featured projects</li>
-          <li>Read the profile</li>
-          <li>Download the resume</li>
-        </ul>
-      </aside>
 
       <dl
         aria-label="Registry quick signals"

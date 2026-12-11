@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React from "react";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ObservatoryShell } from "@/components/shell/observatory-shell";
@@ -50,7 +50,10 @@ describe("recruiter dashboard actions", () => {
     async (name, title) => {
       const user = userEvent.setup();
       render(<ObservatoryShell />);
-      const control = screen.getByRole("button", { name });
+      // The status bar also opens the profile, so look on the dashboard only.
+      const control = within(
+        document.querySelector<HTMLElement>("[data-module]")!.parentElement!,
+      ).getByRole("button", { name });
 
       control.focus();
       await user.keyboard("{Enter}");
