@@ -121,3 +121,16 @@ a {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Space the bottom chrome takes. The log strip appears only where it fits. */
+:root {
+  --dock-offset: 0.5rem;
+  --shell-bottom: 5rem;
+}
+
+@media (min-width: 640px) and (min-height: 501px) {
+  :root {
+    --dock-offset: 2.75rem;
+    --shell-bottom: 7.5rem;
+  }
+}

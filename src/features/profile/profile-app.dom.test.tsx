@@ -4,7 +4,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { AppIntent } from "@/components/shell/apps/contract";
 import { PROFILE_LINKS } from "@/data/profile/links";
-import { RecruiterEvidenceCard } from "@/features/recruiter/evidence-card";
+import { RecruiterDashboard } from "@/features/recruiter/recruiter-dashboard";
 import { PROFILE_DEPTH } from "@/features/profile/depth";
 import { ProfileApp } from "@/features/profile/profile-app";
 import type { ObservatoryMode } from "@/lib/observatory-mode";
@@ -62,10 +62,12 @@ describe("Profile App: lenses", () => {
   });
 });
 
-describe("Profile App: no repetition of the Evidence Card", () => {
+describe("Profile App: no repetition of the dashboard card", () => {
   it.each(MODES)("repeats nothing the card says (%s)", (mode) => {
-    const card = render(<RecruiterEvidenceCard />);
-    const cardSentences = Array.from(card.container.querySelectorAll("*"))
+    const card = render(<RecruiterDashboard />);
+    const cardSentences = Array.from(
+      card.container.querySelectorAll("[data-module='profile'] *"),
+    )
       .filter((el) => el.children.length === 0)
       .map((el) => normalize(el.textContent ?? ""))
       .filter((text) => text.length >= 20);

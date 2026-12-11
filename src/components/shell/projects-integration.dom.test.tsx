@@ -60,6 +60,17 @@ const openEntry = (id: string) =>
     projectsWindow()!.querySelector(`[data-project-entry="${id}"]`)!,
   );
 
+async function switchMode(mode: string) {
+  await userEvent.click(
+    screen.getByRole("button", { name: /Switch perspective$/ }),
+  );
+  await userEvent.click(
+    within(
+      screen.getByRole("dialog", { name: "Switch perspective" }),
+    ).getByRole("button", { name: new RegExp(`^${mode}`, "i") }),
+  );
+}
+
 describe("Projects in every mode", () => {
   it.each(MODES)(
     "%s: index → project at that depth → index, over the same records",
@@ -92,7 +103,7 @@ describe("Projects in every mode", () => {
     await openEntry("cybershield");
     expect(within(projectsWindow()!).getByText("Registry id")).toBeTruthy();
 
-    await userEvent.selectOptions(screen.getByRole("combobox"), "recruiter");
+    await switchMode("recruiter");
 
     expect(shownProject()).toBe("cybershield");
     expect(shownMode()).toBe("recruiter");
@@ -107,7 +118,7 @@ describe("Projects in every mode", () => {
     await click("Minimize Projects");
 
     for (const mode of ["engineer", "recruiter", "explorer"]) {
-      await userEvent.selectOptions(screen.getByRole("combobox"), mode);
+      await switchMode(mode);
       // Switching alone never reopens the window the visitor put away.
       expect(projectsWindow()).toBeNull();
     }
@@ -192,7 +203,7 @@ describe("project links", () => {
     renderShell("recruiter", "/?project=devlens");
     await click("Close Projects");
 
-    await userEvent.selectOptions(screen.getByRole("combobox"), "engineer");
+    await switchMode("engineer");
 
     expect(projectsWindow()).toBeNull();
   });

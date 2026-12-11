@@ -7,8 +7,8 @@ import type { LaunchRequest } from "@/components/shell/apps/registry";
 import { ProfileApp } from "@/features/profile/profile-app";
 
 /**
- * The Profile App's registration. Not mounted yet: append it to
- * `createAppRegistry([...])` when the shell adopts the registry (ADR-0001).
+ * The Profile App's registration, mounted through
+ * `components/shell/apps/app-registry.ts`.
  */
 export const profileApp = defineApp({
   id: "profile",

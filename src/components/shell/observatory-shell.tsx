@@ -8,11 +8,14 @@ import { ModeSelector } from "@/components/modes/mode-selector";
 import { Notifications } from "@/components/shell/notifications";
 import { EnvironmentBackground } from "./environment-background";
 import { StatusBar } from "@/components/shell/status-bar";
+import { StatusStrip } from "@/components/shell/status-strip";
+import { RoutePanel, SystemPanels } from "@/components/shell/side-panels";
 import { WindowManager } from "@/components/shell/window-manager";
 import { useShellCommand } from "@/components/shell/use-shell-command";
 import { useShellCommands } from "@/components/shell/use-shell-commands";
 import { RecruiterBootSequence } from "@/features/recruiter/boot-sequence";
-import { RecruiterWorkspace } from "@/features/recruiter/recruiter-workspace";
+import { RecruiterContactCard } from "@/features/recruiter/contact-card";
+import { RecruiterDashboard } from "@/features/recruiter/recruiter-dashboard";
 import { HaloQueueInvestigation } from "@/features/engineer";
 import { ExplorerExperience } from "@/features/explorer";
 import { appRegistry } from "@/components/shell/apps/app-registry";
@@ -33,6 +36,12 @@ const PLACEHOLDER_WINDOW = {
   id: "foundation",
   title: "Foundation",
   appId: "foundation",
+};
+
+const CONTACT_WINDOW = {
+  id: "contact",
+  title: "Contact",
+  appId: "contact",
 };
 
 const SHELL_BUTTON =
@@ -65,8 +74,12 @@ export function ObservatoryShell() {
     Partial<Record<AppId, AppIntent>>
   >({});
 
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const surfaceRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     hydrateMode();
+    setStartedAt(Date.now());
   }, [hydrateMode]);
 
   useEffect(() => {
@@ -122,6 +135,19 @@ export function ObservatoryShell() {
 
   const openPalette = useCallback(() => setPaletteOpen(true), []);
 
+  const togglePalette = useCallback(() => setPaletteOpen((open) => !open), []);
+
+  // The Engine Room is the Engineer surface itself, not a window: get the
+  // windows out of the way and move focus to it.
+  const showEngineRoom = useCallback(() => {
+    const state = useObservatoryStore.getState();
+    state.windows
+      .filter((item) => item.isOpen && !item.isMinimized)
+      .forEach((item) => state.minimizeWindow(item.id));
+    window.scrollTo?.({ top: 0 });
+    surfaceRef.current?.focus({ preventScroll: true });
+  }, []);
+
   // Launch a registry app. The plan (window budget, mode surfacing, target
   // support) is decided by planLaunch; a refusal is said, never silent.
   const launchApp = useCallback(
@@ -175,6 +201,41 @@ export function ObservatoryShell() {
   );
   useShellCommands(appCommands);
 
+  // Dashboard actions move focus into the window they open, and hand it back
+  // to the same control once that window is closed.
+  const dashboardOrigin = useRef<{
+    windowId: string;
+    control: HTMLElement;
+    entered: boolean;
+  } | null>(null);
+  const fromDashboard = (windowId: string, open: () => void) => {
+    const control = document.activeElement as HTMLElement;
+    dashboardOrigin.current = { windowId, control, entered: false };
+    open();
+  };
+  useEffect(() => {
+    const origin = dashboardOrigin.current;
+    if (!origin) return;
+    const isOpen = windows.some(
+      (item) => item.id === origin.windowId && item.isOpen,
+    );
+    if (isOpen && !origin.entered) {
+      origin.entered = true;
+      const target = document.querySelector<HTMLElement>(
+        `[data-window="${origin.windowId}"]`,
+      );
+      if (target && !target.contains(document.activeElement)) {
+        target.focus({ preventScroll: true });
+      }
+    } else if (!isOpen) {
+      // Closed, or refused by the window limit (focus never left).
+      dashboardOrigin.current = null;
+      if (origin.entered && origin.control.isConnected) {
+        origin.control.focus({ preventScroll: true });
+      }
+    }
+  }, [windows]);
+
   // Direct navigation: one command to open the index, plus one per registry
   // project, so any project can be reached deterministically by its id.
   const projectCommands = useMemo(
@@ -226,19 +287,39 @@ export function ObservatoryShell() {
   );
   useShellCommand(foundationCommand);
 
+  const chromeReady = observatoryBootComplete && mode !== null;
+  const showPanels = mode === "recruiter" && recruiterBootComplete;
+
   return (
-    <main className="relative isolate min-h-screen overflow-hidden bg-observatory-surface font-sans text-observatory-ink">
+    <main className="relative isolate min-h-screen overflow-x-clip bg-observatory-surface font-sans text-observatory-ink">
       {observatoryBootComplete && <EnvironmentBackground mode={mode} />}
-      <StatusBar />
+      <StatusBar
+        onTogglePalette={observatoryBootComplete ? togglePalette : undefined}
+        onOpenProfile={
+          observatoryBootComplete && appRegistry.get("profile")
+            ? () => launchApp({ appId: "profile" })
+            : undefined
+        }
+      />
 
       <div className="relative min-h-[calc(100vh-2.5rem)]">
         {!observatoryBootComplete ? (
           <ObservatoryBootSequence onComplete={completeObservatoryBoot} />
         ) : (
           <>
-            <div className="relative mx-auto flex min-h-[calc(100vh-2.5rem)] max-w-7xl items-center justify-center p-4 pb-24 sm:p-8 sm:pb-24">
+            <div
+              ref={surfaceRef}
+              tabIndex={-1}
+              className={`relative mx-auto flex min-h-[calc(100vh-2.5rem)] items-center justify-center gap-4 p-4 pb-[calc(var(--shell-bottom,5rem)+1rem)] outline-none sm:p-8 sm:pb-[calc(var(--shell-bottom,5rem)+1rem)] ${showPanels ? "max-w-[96rem]" : "max-w-7xl"}`}
+            >
+              {showPanels ? (
+                <div className="hidden w-52 shrink-0 space-y-3 self-start xl:block">
+                  <SystemPanels startedAt={startedAt} />
+                </div>
+              ) : null}
+
               <motion.div
-                className="w-full"
+                className="w-full min-w-0 flex-1"
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.18, ease: "easeOut" }}
@@ -260,7 +341,26 @@ export function ObservatoryShell() {
                     </nav>
 
                     {mode === "recruiter" ? (
-                      <RecruiterWorkspace onViewProject={openProjects} />
+                      <RecruiterDashboard
+                        onOpenProfile={() =>
+                          fromDashboard("profile", () =>
+                            launchApp({ appId: "profile" }),
+                          )
+                        }
+                        onViewProject={(projectId) =>
+                          fromDashboard(PROJECTS_WINDOW.id, () =>
+                            openProjects(projectId),
+                          )
+                        }
+                        onBrowseProjects={() =>
+                          fromDashboard(PROJECTS_WINDOW.id, showProjectsIndex)
+                        }
+                        onContact={() =>
+                          fromDashboard(CONTACT_WINDOW.id, () =>
+                            openWindow(CONTACT_WINDOW),
+                          )
+                        }
+                      />
                     ) : mode === "explorer" ? (
                       <ExplorerExperience onOpenProject={openProjects} />
                     ) : (
@@ -269,6 +369,12 @@ export function ObservatoryShell() {
                   </div>
                 )}
               </motion.div>
+
+              {showPanels ? (
+                <div className="hidden w-52 shrink-0 self-start xl:block">
+                  <RoutePanel onOpenProjects={openProjectsFromDock} />
+                </div>
+              ) : null}
             </div>
           </>
         )}
@@ -280,6 +386,12 @@ export function ObservatoryShell() {
               onSelectProject={setRequestedProjectId}
               onShowIndex={() => setRequestedProjectId(null)}
             />
+          </WindowManager>
+        ) : null}
+
+        {observatoryBootComplete ? (
+          <WindowManager windowId={CONTACT_WINDOW.id}>
+            <RecruiterContactCard defaultOpen />
           </WindowManager>
         ) : null}
 
@@ -340,8 +452,12 @@ export function ObservatoryShell() {
                     onOpen: () => launchApp({ appId: app.id }),
                   }))
             }
+            onOpenEngineRoom={showEngineRoom}
             onOpenPalette={mode === null ? undefined : openPalette}
           />
+          {chromeReady ? (
+            <StatusStrip mode={mode} startedAt={startedAt} />
+          ) : null}
           <CommandPalette
             open={paletteOpen}
             onClose={() => setPaletteOpen(false)}

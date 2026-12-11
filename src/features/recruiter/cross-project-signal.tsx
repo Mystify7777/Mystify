@@ -2,23 +2,26 @@
 
 import React, { useState } from "react";
 import { getProjects } from "@/data/registry/store";
-import { getCategoryIntegrityExamples } from "@/features/recruiter/recruiter-content";
+import {
+  getCategoryIntegrityExamples,
+  RECRUITER_IDENTITY,
+} from "@/features/recruiter/recruiter-content";
 
 const EXPLANATION_ID = "cross-project-explanation";
 
-/** "Where it shows up": project examples, rendered independently of the evidence card. */
+/** "Where it shows up": project examples, collapsed beneath the dashboard. */
 export function RecruiterCrossProjectSignal() {
   const [showExplanation, setShowExplanation] = useState(false);
   const examples = getCategoryIntegrityExamples(getProjects());
 
   return (
-    <section className="rounded-3xl border border-white/10 bg-observatory-panel p-6 shadow-2xl sm:p-8">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <section className="rounded-observatory border border-white/10 bg-observatory-panel/80 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="font-mono text-xs uppercase tracking-[0.2em] text-observatory-muted">
             Cross-project signal
           </p>
-          <h2 className="mt-2 text-xl font-medium">Where it shows up</h2>
+          <h2 className="text-sm font-medium">Where it shows up</h2>
         </div>
         <button
           type="button"
@@ -30,6 +33,12 @@ export function RecruiterCrossProjectSignal() {
           See project examples →
         </button>
       </div>
+
+      <p className="mt-2 text-xs leading-5 text-observatory-muted">
+        A principle I am testing across my projects: &ldquo;
+        {RECRUITER_IDENTITY.engineeringPrinciple}&rdquo; A candidate pattern,
+        not yet backed by recorded observations.
+      </p>
 
       {/* Always rendered so aria-controls resolves in both states. */}
       <div id={EXPLANATION_ID} hidden={!showExplanation}>
