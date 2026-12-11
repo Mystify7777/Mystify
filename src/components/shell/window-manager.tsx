@@ -23,7 +23,7 @@ export function WindowManager({ children, windowId }: WindowManagerProps) {
   // window taller than that space scrolls its own body.
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 bottom-20 top-12 flex items-center justify-center"
+      className="pointer-events-none fixed inset-x-0 bottom-[var(--shell-bottom,5rem)] top-12 flex items-center justify-center"
       style={{ zIndex: window.zIndex }}
     >
       <section

@@ -1,14 +1,15 @@
 // @vitest-environment jsdom
 import React from "react";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { MODE_ORDER } from "@/components/modes/mode-gateway";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StatusBar } from "@/components/shell/status-bar";
 import { useObservatoryStore } from "@/state/use-observatory-store";
 
-const modeSwitch = () =>
-  screen.getByRole<HTMLSelectElement>("combobox", { name: "Perspective" });
+const pill = () => screen.getByRole("button", { name: /Switch perspective$/ });
+const panel = () =>
+  screen.queryByRole("dialog", { name: "Switch perspective" });
+const option = (name: RegExp) => within(panel()!).getByRole("button", { name });
 
 beforeEach(() => {
   act(() => useObservatoryStore.setState({ mode: "recruiter" }));
@@ -16,7 +17,13 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   window.localStorage.clear();
-  act(() => useObservatoryStore.setState({ mode: null }));
+  act(() =>
+    useObservatoryStore.setState({
+      mode: null,
+      activeWindowId: null,
+      notifications: [],
+    }),
+  );
 });
 
 describe("StatusBar mode switch", () => {
@@ -24,56 +31,77 @@ describe("StatusBar mode switch", () => {
     act(() => useObservatoryStore.setState({ mode: null }));
     render(<StatusBar />);
 
-    expect(screen.queryByRole("combobox")).toBeNull();
-    expect(screen.getByRole("banner").textContent).toContain("OBSERVATORY");
+    expect(screen.queryByRole("button", { name: /perspective/i })).toBeNull();
   });
 
-  it("offers every mode and shows the current one", () => {
-    render(<StatusBar />);
-
-    expect(modeSwitch().value).toBe("recruiter");
-    expect(Array.from(modeSwitch().options, (option) => option.value)).toEqual([
-      ...MODE_ORDER,
-    ]);
-  });
-
-  it("updates and persists the mode through the store", async () => {
+  it("switches and persists the mode through the store", async () => {
     const user = userEvent.setup();
     render(<StatusBar />);
 
-    for (const mode of ["engineer", "explorer", "recruiter"] as const) {
-      await user.selectOptions(modeSwitch(), mode);
+    await user.click(pill());
+    expect(option(/Recruiter/).getAttribute("aria-pressed")).toBe("true");
+    await user.click(option(/Engineer/));
 
-      expect(useObservatoryStore.getState().mode).toBe(mode);
-      expect(window.localStorage.getItem("observatory.mode")).toBe(mode);
-      expect(modeSwitch().value).toBe(mode);
-    }
+    expect(panel()).toBeNull();
+    expect(useObservatoryStore.getState().mode).toBe("engineer");
+    expect(window.localStorage.getItem("observatory.mode")).toBe("engineer");
+    expect(pill().textContent).toContain("Engineer");
+    expect(document.activeElement).toBe(pill());
   });
 
-  it("follows mode changes made elsewhere", () => {
-    render(<StatusBar />);
-
-    act(() => useObservatoryStore.getState().setMode("explorer"));
-
-    expect(modeSwitch().value).toBe("explorer");
-  });
-
-  it("shows the stored preference once the store hydrates", () => {
-    act(() => useObservatoryStore.setState({ mode: null }));
-    window.localStorage.setItem("observatory.mode", "engineer");
-    render(<StatusBar />);
-
-    act(() => useObservatoryStore.getState().hydrateMode());
-
-    expect(modeSwitch().value).toBe("engineer");
-  });
-
-  it("is reachable with the keyboard", async () => {
+  it("closes on Escape without changing the mode", async () => {
     const user = userEvent.setup();
     render(<StatusBar />);
 
-    await user.tab();
+    await user.click(pill());
+    await user.keyboard("{Escape}");
 
-    expect(document.activeElement).toBe(modeSwitch());
+    expect(panel()).toBeNull();
+    expect(useObservatoryStore.getState().mode).toBe("recruiter");
+    expect(document.activeElement).toBe(pill());
+  });
+});
+
+describe("StatusBar readout", () => {
+  it("follows the active window", () => {
+    render(<StatusBar />);
+    expect(screen.getByText("Welcome, Observer.")).toBeTruthy();
+
+    act(() => useObservatoryStore.setState({ activeWindowId: "projects" }));
+
+    expect(screen.getByText("Reviewing my work.")).toBeTruthy();
+  });
+
+  it("answers a poke, but not in Engineer mode", async () => {
+    const user = userEvent.setup();
+    render(<StatusBar />);
+
+    await user.click(screen.getByText("Welcome, Observer."));
+    expect(screen.getByText(/don't poke me/)).toBeTruthy();
+
+    act(() => useObservatoryStore.getState().setMode("engineer"));
+    expect(screen.getByText("Switching perspective...").tagName).toBe("SPAN");
+  });
+
+  it("says when there are no notifications", async () => {
+    const user = userEvent.setup();
+    render(<StatusBar />);
+
+    await user.click(
+      screen.getByRole("button", { name: "Notifications: none" }),
+    );
+
+    expect(screen.getByRole("status").textContent).toBe(
+      "No new notifications.",
+    );
+  });
+
+  it("toggles the palette from the search button", async () => {
+    const onTogglePalette = vi.fn();
+    render(<StatusBar onTogglePalette={onTogglePalette} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Search" }));
+
+    expect(onTogglePalette).toHaveBeenCalledOnce();
   });
 });
