@@ -144,6 +144,33 @@ describe("Profile App: content", () => {
     expect(candidate.textContent).toContain("not yet in the registry");
   });
 
+  it("says what the identity is not, in every mode, tagged in Engineer only", () => {
+    for (const mode of ["recruiter", "explorer", "engineer"] as const) {
+      renderProfile(mode);
+      const line = document.querySelector("[data-distinction]")!;
+      expect(line.textContent).toContain(
+        "not separation of concerns for maintainability",
+      );
+      expect(line.querySelector("[data-provenance]") !== null).toBe(
+        mode === "engineer",
+      );
+      cleanup();
+    }
+  });
+
+  it("tells assistive technology that links open a new tab, and tags them in Engineer", () => {
+    renderProfile("engineer");
+    const links = within(
+      document.querySelector("[data-section='links']") as HTMLElement,
+    ).getAllByRole("link");
+    for (const link of links) {
+      expect(link.textContent).toContain("(opens in a new tab)");
+    }
+    expect(
+      document.querySelectorAll("[data-section='links'] [data-provenance]"),
+    ).toHaveLength(links.length);
+  });
+
   it("renders every external link from the one central list", () => {
     renderProfile("explorer");
     const links = within(

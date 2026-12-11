@@ -87,6 +87,11 @@ export interface ProfileCandidate extends Sourced {
 export interface ProfileIdentity extends Sourced {
   readonly name: string;
   readonly status: "candidate";
+  /**
+   * The owner's own account of what the identity is not, from the same source
+   * as the name. Kept apart from the Evidence Card's one-line principle.
+   */
+  readonly distinction: string;
 }
 
 export interface ProfileData {

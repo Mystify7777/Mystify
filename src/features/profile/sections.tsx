@@ -124,6 +124,13 @@ export function SectionBody({
               {section.identity.note}
             </p>
             <ProvenanceTag provenance={section.identity.provenance} />
+            <p
+              data-distinction
+              className="mt-3 text-sm leading-6 text-observatory-ink"
+            >
+              {section.distinction.text}
+              <ProvenanceTag provenance={section.distinction.provenance} />
+            </p>
             <p className="mt-3 text-sm leading-6 text-observatory-muted">
               As the owner describes it, it keeps these apart:
             </p>
@@ -286,7 +293,9 @@ export function SectionBody({
                   className="rounded-xl border border-white/10 px-4 py-2 font-mono text-xs text-observatory-muted transition duration-observatory hover:bg-white/5 hover:text-observatory-ink"
                 >
                   {link.label}
+                  <span className="sr-only"> (opens in a new tab)</span>
                 </a>
+                <ProvenanceTag provenance={link.provenance} />
               </li>
             ))}
           </ul>
