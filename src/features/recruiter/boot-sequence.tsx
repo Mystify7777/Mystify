@@ -35,7 +35,7 @@ export function RecruiterBootSequence({
 
   return (
     <div
-      className="flex min-h-[calc(100vh-2.5rem)] items-center justify-center px-4 py-16"
+      className="flex min-h-[calc(100vh-2rem)] items-center justify-center px-4 py-16"
       aria-label="Recruiter mode boot sequence"
     >
       <div className="w-full max-w-xl text-center">

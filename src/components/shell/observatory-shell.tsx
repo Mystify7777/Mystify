@@ -308,7 +308,7 @@ export function ObservatoryShell() {
         }
       />
 
-      <div className="relative min-h-[calc(100vh-2.5rem)]">
+      <div className="relative min-h-[calc(100vh-2rem)]">
         {!observatoryBootComplete ? (
           <ObservatoryBootSequence onComplete={completeObservatoryBoot} />
         ) : (
@@ -317,7 +317,7 @@ export function ObservatoryShell() {
               ref={surfaceRef}
               data-shell-surface
               tabIndex={-1}
-              className={`relative mx-auto flex min-h-[calc(100vh-2.5rem)] items-center justify-center gap-4 p-4 pb-[calc(var(--shell-bottom,5rem)+1rem)] outline-none sm:p-8 sm:pb-[calc(var(--shell-bottom,5rem)+1rem)] ${showPanels ? "max-w-[96rem]" : "max-w-7xl"}`}
+              className={`relative mx-auto flex min-h-[calc(100vh-2rem)] items-center justify-center gap-4 p-4 pb-[calc(var(--shell-bottom,5rem)+1rem)] outline-none sm:p-8 sm:pb-[calc(var(--shell-bottom,5rem)+1rem)] ${showPanels ? "max-w-[96rem]" : "max-w-7xl"}`}
             >
               {showPanels ? (
                 <div className="hidden w-52 shrink-0 space-y-3 self-start xl:block">

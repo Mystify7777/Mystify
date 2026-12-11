@@ -134,3 +134,9 @@ a {
     --shell-bottom: 7.5rem;
   }
 }
+
+/* Engineer's log strip never hides, so it reserves its space at any size. */
+:root[data-strip="always"] {
+  --dock-offset: 2.75rem;
+  --shell-bottom: 7.5rem;
+}

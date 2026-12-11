@@ -176,7 +176,7 @@ function Frame({ item, children }: PropsWithChildren<{ item: ShellWindow }>) {
     <div
       ref={spaceRef}
       hidden={!shown}
-      className={`pointer-events-none fixed inset-x-0 bottom-[var(--shell-bottom,5rem)] top-12 ${
+      className={`pointer-events-none fixed inset-x-0 bottom-[var(--shell-bottom,5rem)] top-10 ${
         !shown
           ? ""
           : floating
