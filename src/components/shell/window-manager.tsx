@@ -19,6 +19,7 @@ import {
   type Rect,
   type Size,
 } from "@/components/shell/window-geometry";
+import { useChaosOff } from "@/components/shell/chaos";
 import { useObservatoryStore } from "@/state/use-observatory-store";
 
 interface WindowManagerProps extends PropsWithChildren {
@@ -72,9 +73,11 @@ export function WindowManager({ children, windowId }: WindowManagerProps) {
   const item = useObservatoryStore((state) =>
     state.windows.find((entry) => entry.id === windowId),
   );
+  const hidden = useChaosOff("windows");
   // Geometry lives in the frame, so closing a window forgets it and nothing is
   // persisted. Minimizing keeps the frame mounted, so content keeps its state.
-  return item?.isOpen ? <Frame item={item}>{children}</Frame> : null;
+  // Chaos hides windows without closing them, so only the frame state is lost.
+  return item?.isOpen && !hidden ? <Frame item={item}>{children}</Frame> : null;
 }
 
 function Frame({ item, children }: PropsWithChildren<{ item: ShellWindow }>) {

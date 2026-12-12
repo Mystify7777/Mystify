@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { create } from "zustand";
 import { MODE_GATEWAY_CONTENT } from "@/components/modes/mode-gateway";
+import { CHAOS_COMPONENTS, useChaos } from "@/components/shell/chaos";
 import { useObservatoryStore } from "@/state/use-observatory-store";
 
 const MAX_ENTRIES = 200;
@@ -78,7 +79,16 @@ export function useSessionLogRecorder() {
       const text = describeChange(state, previous);
       if (text) record(text);
     });
+    const unsubscribeChaos = useChaos.subscribe((state, previous) => {
+      for (const item of CHAOS_COMPONENTS) {
+        const now = state.off.includes(item.id);
+        if (now !== previous.off.includes(item.id)) {
+          record(`${item.label} switched ${now ? "off" : "on"}.`);
+        }
+      }
+    });
     return () => {
+      unsubscribeChaos();
       window.removeEventListener("online", online);
       window.removeEventListener("offline", offline);
       unsubscribe();

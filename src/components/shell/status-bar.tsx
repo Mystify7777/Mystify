@@ -5,6 +5,7 @@ import { ContextReadout } from "@/components/shell/context-readout";
 import { Icon } from "@/components/shell/icons";
 import { ModeSwitch } from "@/components/shell/mode-switch";
 import { badgeCount, listable } from "@/components/shell/notification-model";
+import { useChaosOff } from "@/components/shell/chaos";
 import { NotificationPanel } from "@/components/shell/notification-panel";
 import {
   REDUCED_MOTION_CSS,
@@ -177,6 +178,11 @@ export function StatusBar({ onTogglePalette, onOpenProfile }: StatusBarProps) {
     return () => window.clearInterval(timer);
   }, []);
 
+  const readoutOff = useChaosOff("readout");
+  const connectionOff = useChaosOff("connection");
+  const fpsOff = useChaosOff("fps");
+  const notificationsOff = useChaosOff("notifications");
+  const paletteOff = useChaosOff("palette");
   const motion = useMotionPreference();
   const motionToggle = (
     <MotionToggle
@@ -187,7 +193,7 @@ export function StatusBar({ onTogglePalette, onOpenProfile }: StatusBarProps) {
   );
 
   const search =
-    mode && onTogglePalette ? (
+    mode && onTogglePalette && !paletteOff ? (
       <button
         type="button"
         aria-label="Search"
@@ -220,7 +226,7 @@ export function StatusBar({ onTogglePalette, onOpenProfile }: StatusBarProps) {
       </div>
 
       <div className="hidden min-w-0 justify-center min-[500px]:flex">
-        {mode ? <ContextReadout mode={mode} /> : null}
+        {mode && !readoutOff ? <ContextReadout mode={mode} /> : null}
       </div>
 
       <div className="col-start-3 flex h-full items-center justify-end gap-1">
@@ -229,8 +235,8 @@ export function StatusBar({ onTogglePalette, onOpenProfile }: StatusBarProps) {
         ) : null}
         {mode === "engineer" ? (
           <>
-            <ConnectivityIndicator />
-            <FpsCounter />
+            {connectionOff ? null : <ConnectivityIndicator />}
+            {fpsOff ? null : <FpsCounter />}
           </>
         ) : null}
         {search}
@@ -247,7 +253,7 @@ export function StatusBar({ onTogglePalette, onOpenProfile }: StatusBarProps) {
             {motionToggle}
           </>
         ) : null}
-        {mode ? <NotificationButton mode={mode} /> : null}
+        {mode && !notificationsOff ? <NotificationButton mode={mode} /> : null}
         {mode && onOpenProfile ? (
           <button
             type="button"
