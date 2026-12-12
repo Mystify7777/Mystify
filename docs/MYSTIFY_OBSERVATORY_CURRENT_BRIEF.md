@@ -1,6 +1,6 @@
 # Mystify Observatory — Current Product & Implementation Brief
 
-**Version:** 1.3  
+**Version:** 1.4  
 **Updated:** 12 December 2026  
 **Repository:** https://github.com/Mystify7777/Mystify  
 **Repository snapshot:** `4653db4a3d92138550639ec613a6241c0b82a7f2`  
@@ -317,7 +317,175 @@ The existing CSS gradients remain the fallback and should not be removed. No bac
 
 If an older document conflicts with this brief, do not silently follow the older document. Surface the conflict and continue with the current brief unless the user decision is ambiguous or a factual/public claim needs confirmation.
 
-## 5. Engineering storytelling direction
+## 5. Observatory Index and ambient entities
+
+This section records the current direction for the spatial Observatory Index and its inhabitants, the Knight and Fairy. It is an experience layer within Explorer, not a replacement for the practical project catalogue and not a mandate to build a general-purpose ontology or graph platform.
+
+### Product intent
+
+The Observatory Index is a spatial environment through which visitors can encounter projects, engineering stories, and relationships gradually. It gives Explorer a sense of place and makes room for ambient entities whose behavior responds to genuine visitor activity.
+
+The Index and the entities are separate responsibilities:
+
+- The **Index** owns the world model: sectors, nodes, connections, content references, and discovery/visibility state.
+- The **Entity System** owns shared entity lifecycle and coordination: trigger evaluation, appearance/departure, cooldowns, session limits, and shared environmental reactions.
+- **Knight** and **Fairy** own their distinct identity, presentation, triggers, and intervention behavior. They consume the Index and shared Entity System; they do not create or own either.
+- The existing practical Explorer catalogue and shared Projects experience remain available and distinct. Do not duplicate project records or make optional exploration a prerequisite for reaching portfolio content.
+
+### Observatory Index
+
+The Index should represent the Observatory as a set of meaningful sectors containing nodes connected by grounded relationships.
+
+Expected concepts:
+
+- **Sectors:** recognizable areas of the Observatory, suitable for grouping related content and providing entity affinity/origin locations.
+- **Nodes:** inspectable locations representing actual projects, engineering stories, Observatory features, or other confirmed content.
+- **Connections:** meaningful relationships between nodes, based on existing project/version data or confirmed engineering evidence.
+- **Discovery state:** whether a node is known/catalogued in the current experience, kept separate from static world content.
+- **Visitor signals:** reliable dwell, revisit, inspection, and cataloguing events that can be consumed by the Entity System.
+
+Use stable IDs and existing project/story references wherever possible. Keep static world content separate from mutable discovery/session state. Start with the smallest typed model that supports the experience; do not introduce a generic graph engine, elaborate physics, backend accounts, analytics, or a second project registry.
+
+The spatial presentation should feel atmospheric while remaining understandable and usable. Desktop can use a spatial composition; touch/mobile needs an intentional adaptation rather than a shrunken desktop map. Important content must remain reachable through ordinary navigation. Discovery is optional.
+
+### Shared Entity System
+
+The shared runtime coordinates Knight and Fairy without flattening their different personalities or behaviors.
+
+Responsibilities include:
+
+- Entity identity kept separate from observations, behavior, location, movement, affinity, and appearance history.
+- Trigger evaluation and explicit handling of overlapping triggers.
+- Appearance/departure lifecycle, cooldowns, session caps, and intervention limits.
+- Shared status-bar messages and environmental reaction hooks.
+- Mode restrictions and cleanup when an entity departs, a mode changes, or its owning experience unmounts.
+
+The minimal identity concept is:
+
+`Entity { id: string; name: string; type: "KNIGHT" | "FAIRY" | string }`
+
+Do not force every responsibility into this identity record. Observations can record appearances, movement, and other events; sector affinity can be represented as a relationship; session state should remain separate from canonical identity.
+
+### Knight
+
+**Meaning:** discipline, engineering integrity, and system protection.
+
+**Presentation:**
+- Dark angular silhouette, sharp geometry, no glow; it absorbs ambient light.
+- Appears already still and may slowly turn toward the cursor over approximately 1.5 seconds.
+- Normally visible for approximately 1.2–1.8 seconds, then disappears instantly.
+- Preferred locations: passive Terminal area, Engine Room node, and system-critical desktop areas. The top-right corner is reserved for the Easter egg.
+- Never appears over windows, dock, status bar, or screen center.
+
+**Organic triggers:**
+- Chaos overload: 3 or more chaos controls toggled within 4 seconds.
+- Repeated failed commands: the same invalid terminal command entered 4 or more times.
+- Observatory Core forced: clicked before the Core is accessible.
+- System stress: measured FPS below 44 for 8 or more consecutive seconds while chaos controls are active.
+- A system-stress appearance does not trigger cursor intervention. Do not fabricate FPS; if a trustworthy measurement is unavailable, this trigger stays inactive.
+
+**Cursor intervention:**
+- Suppress clicks, hover events, and interactive triggers for 2.0–3.2 seconds while the cursor remains visually movable.
+- Knight remains visible and watches.
+- Knight disappears instantly; suppression continues for another 400ms before interaction returns.
+- Status message: `the system has boundaries.`
+
+**Mode behavior:**
+- Explorer: full documented trigger system.
+- Engineer: documented organic Knight triggers, including system-stress behavior.
+- Recruiter: Easter egg only, at most once per session.
+- Seven-click Easter egg: Recruiter summons Knight; Explorer selects Fairy with 60% probability or Knight with 40% probability; Engineer shows `stop.` and summons no entity.
+
+### Fairy
+
+**Meaning:** curiosity, playful exploration, and acknowledgment of genuine discovery.
+
+**Presentation:**
+- Fragmented violet-adjacent light, faint shimmer, undefined edges; never fully solid.
+- Appears at the edge of vision, drifts approximately 2–3px, and shimmers without purposeful movement.
+- Normally visible for approximately 1.2–1.8 seconds.
+- Disappears by fragmenting outward over approximately 400ms.
+- Preferred locations: uncatalogued Index nodes, Observatory Fragment widget, areas the visitor has been circling/dwelling on, and screen edges. Never the center.
+
+**Organic triggers:**
+- Genuine dwell: remain on an uncatalogued node for 6 or more seconds without clicking.
+- Repeated area return: return to the same desktop region 4 or more times within 90 seconds; 40% chance.
+- Quiet terminal exploration: read Signal Interface logs for 45 or more seconds without issuing commands.
+- Post-cataloguing: brief appearance after a new node is catalogued. This is the intended trigger; do not replace it with arbitrary discovery-milestone thresholds.
+
+**Cursor intervention:**
+- Misdirect the cursor for 2.0–3.0 seconds.
+- Cursor visually drifts 2–4px.
+- Clicks register at slightly incorrect coordinates and hover states may activate on adjacent elements.
+- Fairy flickers at the peripheral screen edge.
+- Cursor gradually returns to normal over 600ms.
+- Status message: `it was only curious.`
+
+**Intervention triggers:**
+- Attempt to click directly on Fairy.
+- Repeated probing of the same hidden area.
+- Artificially forcing discovery triggers.
+
+**Mode behavior:** Explorer only. Fairy never appears in Recruiter or Engineer.
+
+### Shared appearance, rarity, and environmental behavior
+
+- Entities are deliberately silent. The Observatory communicates through the status bar.
+- Ordinary appearance messages may use `the system noticed.` or `something was here.`
+- Knight intervention message: `the system has boundaries.`
+- Fairy intervention message: `it was only curious.`
+- Knight appearance causes subtle global desaturation, tighter contrast, and a pause/freeze in ambient geometry.
+- Fairy appearance brightens the violet accent by approximately 10–15% and makes nearby connection lines slightly more visible.
+- Environmental effects decay over approximately 600ms after departure.
+- A faint dotted trace may appear 30–60 seconds after departure, pointing toward the entity's origin sector. Keep it at approximately 4–6% opacity, without a label or confirmation, and for the current session only. Do not persist traces in localStorage.
+- Minimum four-minute gap between appearances.
+- Session appearance maxima: first visit, at most 2; visits 2–3, at most 3; visits 4–5, at most 4. After visit 5, appearances gradually decline with familiarity.
+- These are maximums, never guaranteed counts. Actual appearances should be probabilistic and may be fewer, including none.
+- At most one cursor intervention per entity per session. Further qualifying events may produce a brief appearance only, without another intervention.
+- Trigger conditions may intentionally overlap. Coordinate them with explicit priorities/cooldowns where necessary, but do not remove valid triggers merely to make them mutually exclusive.
+- The exact persistence mechanism is an implementation choice. Prefer session-scoped state for traces and intervention limits; add longer-lived history only where a demonstrated requirement needs it.
+
+### Experience boundaries and implementation guidance
+
+- The cursor suppression and wrong-coordinate click behavior are intentional core parts of Explorer's inhabited experience. Do not remove or neuter them in the name of conventional UX. Implement them deliberately and ensure their temporary state is reliably restored.
+- Recruiter remains protected from organic entity behavior and cursor disruption.
+- Engineer supports Knight behavior only; Fairy is absent.
+- Keep all effects bounded to the relevant mode and experience. Clean up pointer interception, cursor offsets, timers, and environmental effects on departure, mode transition, and unmount.
+- Preserve keyboard/touch usability for the rest of the portfolio. Entity behavior must not make essential navigation or content permanently inaccessible.
+- Respect reduced-motion preferences without erasing the defining interaction.
+- Use real visitor signals. Do not fabricate runtime measurements, terminal activity, discovery progress, or system events.
+- Leave room for visual and implementation creativity where the behavior and boundaries are clear. Wireframes and older archived descriptions are references, not a demand for literal pixel-perfect reproduction.
+- Build the Index contract first. The spatial view and shared Entity System can then progress in parallel against that contract; discovery interactions follow the Index model; Knight and Fairy can be implemented independently against the shared entity contract. Environmental reactions and traces are integration work.
+- Keep implementation portfolio-sized. Prefer typed local data and browser/session state; no backend or elaborate persistence is implied.
+
+### Current implementation status and work tracking
+
+At the repository snapshot described above, the practical Explorer catalogue exists, but the full spatial Observatory Index and Knight/Fairy Entity System are not implemented. Do not mistake the existing project catalogue, Explorer feature, or Engine Room foundation for the spatial Index.
+
+The implementation breakdown is tracked by:
+
+- **#123** — Parent: build the spatial Observatory Index foundation.
+- **#124** — Define the spatial world model and registry contract.
+- **#125** — Render sectors, nodes, and connections.
+- **#126** — Implement node inspection and discovery state.
+- **#127** — Implement shared entity lifecycle and trigger coordination.
+- **#128** — Implement Knight appearances and cursor intervention.
+- **#129** — Implement Fairy appearances and cursor misdirection.
+- **#130** — Add environmental reactions, departure traces, and session cleanup.
+
+Existing related work remains separate:
+- **#115** — Research and define Observatory lore, discoveries, and exploration rewards. Confirmed material in this brief takes precedence; proposed lore must be approved before becoming canon.
+- **#71** — Practical Explorer project discovery experience.
+- **#110** — Explorer desktop entry experience.
+- **#92** — Shared window behavior/state coordination.
+- **#94** — Responsive wireframe integration.
+- **#98** — Mode-aware status bar and bottom status region.
+
+Do not duplicate those issues' responsibilities. Update implementation issues if the brief changes; the brief is the current product-direction source of truth.
+
+---
+
+## 6. Engineering storytelling direction
 
 Engineer Mode should feel like an investigation, not a list of blog posts.
 
@@ -350,7 +518,7 @@ Stories material already reviewed suggests case-study topics:
 
 Do not present any of these as a live runtime demonstration unless actual implementation supports it.
 
-## 6. Practical implementation workflow
+## 7. Practical implementation workflow
 
 Use this loop:
 
@@ -395,7 +563,7 @@ Every implementation task should state:
 
 Agents should inspect the current branch before editing, avoid speculative rewrites, and report what they actually changed and verified. Do not ask agents to solve every unresolved product decision before starting reversible work.
 
-## 7. Decisions intentionally left open
+## 8. Decisions intentionally left open
 
 Do not block implementation on these unless the specific feature requires an answer:
 
@@ -412,7 +580,7 @@ Do not block implementation on these unless the specific feature requires an ans
 
 For reversible implementation choices, use the simplest reasonable option and record the assumption. Ask the user before publishing factual claims, selecting public deployment status, or making a major change to the visitor experience.
 
-## 8. Immediate next work
+## 9. Immediate next work
 
 1. **Truth and content:** address #74 and #75. Preserve empty evidence collections until records can be reconstructed from defensible source material; correct any Recruiter claim that cannot be mapped to its evidence.
 2. **Visitor experience:** first-visit boot and skip behavior are complete (#76). Continue with remaining gateway, shell, responsive, and mode-navigation polish under the relevant open issues.
