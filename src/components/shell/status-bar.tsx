@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { DiagnosticsOverlay } from "@/components/shell/diagnostics";
 import { ContextReadout } from "@/components/shell/context-readout";
 import { Icon } from "@/components/shell/icons";
 import { ModeSwitch } from "@/components/shell/mode-switch";
@@ -35,6 +36,15 @@ const LOGO_HOVER: Record<ObservatoryMode, string> = {
   recruiter: "hover:text-observatory-amber",
   explorer: "hover:text-observatory-violet",
   engineer: "hover:text-observatory-cyan",
+};
+
+// Recruiter's Profile button stays calm; the other two have a glow.
+const PROFILE_HOVER: Record<ObservatoryMode, string> = {
+  recruiter: "",
+  explorer:
+    "motion-safe:transition-shadow hover:shadow-[0_0_12px_rgba(155,127,212,0.55)]",
+  engineer:
+    "motion-safe:transition-shadow hover:shadow-[0_0_10px_rgba(0,212,255,0.45)]",
 };
 
 const SEARCH_TOOLTIP: Record<ObservatoryMode, string> = {
@@ -171,6 +181,16 @@ export function StatusBar({ onTogglePalette, onOpenProfile }: StatusBarProps) {
   const mode = useObservatoryStore((state) => state.mode);
   const [time, setTime] = useState<Date | null>(null);
   const [hour12, setHour12] = useState(false);
+  const [diagnostics, setDiagnostics] = useState(false);
+  const toggleDiagnostics = () => setDiagnostics((value) => !value);
+
+  // The clock follows the system's 12 or 24 hour preference until clicked.
+  useEffect(() => {
+    setHour12(
+      new Intl.DateTimeFormat([], { hour: "numeric" }).resolvedOptions()
+        .hour12 === true,
+    );
+  }, []);
 
   useEffect(() => {
     setTime(new Date());
@@ -206,80 +226,90 @@ export function StatusBar({ onTogglePalette, onOpenProfile }: StatusBarProps) {
     ) : null;
 
   return (
-    <header className="sticky top-0 z-[900] grid h-8 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-white/10 bg-observatory-panel/95 px-2 font-mono text-[11px] text-observatory-muted backdrop-blur sm:px-4 lg:grid-cols-[minmax(max-content,1fr)_minmax(0,2fr)_minmax(max-content,1fr)]">
-      <style>{REDUCED_MOTION_CSS}</style>
-      <div className="flex h-full items-center gap-2">
-        <button
-          type="button"
-          aria-label="Mystify Observatory: reload"
-          className={`whitespace-nowrap rounded px-1 text-sm italic text-observatory-ink/80 hover:drop-shadow-[0_0_6px_currentColor] focus-visible:outline focus-visible:outline-1 ${LOGO_HOVER[mode ?? "recruiter"]}`}
-          onClick={() => window.location.reload()}
-        >
-          <span aria-hidden="true" className="min-[500px]:hidden">
-            My
-          </span>
-          <span aria-hidden="true" className="hidden min-[500px]:inline">
-            Mystify
-          </span>
-        </button>
-        <ModeSwitch />
-      </div>
-
-      <div className="hidden min-w-0 justify-center min-[500px]:flex">
-        {mode && !readoutOff ? <ContextReadout mode={mode} /> : null}
-      </div>
-
-      <div className="col-start-3 flex h-full items-center justify-end gap-1">
-        {mode === "recruiter" || mode === "explorer" ? (
-          <WeatherReadout />
-        ) : null}
-        {mode === "engineer" ? (
-          <>
-            {connectionOff ? null : <ConnectivityIndicator />}
-            {fpsOff ? null : <FpsCounter />}
-          </>
-        ) : null}
-        {search}
-        {mode === "explorer" ? (
-          <>
-            <DiscoveryIndicator />
-            <ObservatoryPulse />
-            {motionToggle}
-          </>
-        ) : null}
-        {mode === "engineer" ? (
-          <>
-            <DebugToggle />
-            {motionToggle}
-          </>
-        ) : null}
-        {mode && !notificationsOff ? <NotificationButton mode={mode} /> : null}
-        {mode && onOpenProfile ? (
+    <>
+      <header className="sticky top-0 z-[900] grid h-8 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-white/10 bg-observatory-panel/95 px-2 font-mono text-[11px] text-observatory-muted backdrop-blur sm:px-4 lg:grid-cols-[minmax(max-content,1fr)_minmax(0,2fr)_minmax(max-content,1fr)]">
+        <style>{REDUCED_MOTION_CSS}</style>
+        <div className="flex h-full items-center gap-2">
           <button
             type="button"
-            aria-label="Open profile"
-            title="About me"
-            className={ICON_BUTTON}
-            onClick={onOpenProfile}
+            aria-label="Mystify Observatory: reload"
+            className={`whitespace-nowrap rounded px-1 text-sm italic text-observatory-ink/80 motion-safe:transition-transform motion-safe:hover:scale-[1.04] hover:drop-shadow-[0_0_6px_currentColor] focus-visible:outline focus-visible:outline-1 ${LOGO_HOVER[mode ?? "recruiter"]}`}
+            onClick={() => window.location.reload()}
           >
-            <Icon name="profile" />
+            <span aria-hidden="true" className="min-[500px]:hidden">
+              My
+            </span>
+            <span aria-hidden="true" className="hidden min-[500px]:inline">
+              Mystify
+            </span>
           </button>
-        ) : null}
-        <button
-          type="button"
-          title={`Switch to ${hour12 ? "24" : "12"}-hour time`}
-          className="h-7 whitespace-nowrap rounded px-1 hover:text-observatory-ink focus-visible:outline focus-visible:outline-1"
-          onClick={() => setHour12((value) => !value)}
-        >
-          {time
-            ? time.toLocaleTimeString([], {
-                hour: "2-digit",
-                minute: "2-digit",
-                hour12,
-              })
-            : STATUS_BAR_TIME_PLACEHOLDER}
-        </button>
-      </div>
-    </header>
+          <ModeSwitch />
+        </div>
+
+        <div className="hidden min-w-0 justify-center min-[500px]:flex">
+          {mode && !readoutOff ? <ContextReadout mode={mode} /> : null}
+        </div>
+
+        <div className="col-start-3 flex h-full items-center justify-end gap-1">
+          {mode === "recruiter" || mode === "explorer" ? (
+            <WeatherReadout />
+          ) : null}
+          {mode === "engineer" ? (
+            <>
+              {connectionOff ? null : <ConnectivityIndicator />}
+              {fpsOff ? null : (
+                <FpsCounter
+                  pressed={diagnostics}
+                  onToggle={toggleDiagnostics}
+                />
+              )}
+            </>
+          ) : null}
+          {search}
+          {mode === "explorer" ? (
+            <>
+              <DiscoveryIndicator />
+              <ObservatoryPulse />
+              {motionToggle}
+            </>
+          ) : null}
+          {mode === "engineer" ? (
+            <>
+              <DebugToggle active={diagnostics} onToggle={toggleDiagnostics} />
+              {motionToggle}
+            </>
+          ) : null}
+          {mode && !notificationsOff ? (
+            <NotificationButton mode={mode} />
+          ) : null}
+          {mode && onOpenProfile ? (
+            <button
+              type="button"
+              aria-label="Open profile"
+              title="About me"
+              className={`${ICON_BUTTON} ${PROFILE_HOVER[mode]}`}
+              onClick={onOpenProfile}
+            >
+              <Icon name="profile" />
+            </button>
+          ) : null}
+          <button
+            type="button"
+            title={`Switch to ${hour12 ? "24" : "12"}-hour time`}
+            className="h-7 whitespace-nowrap rounded px-1 hover:text-observatory-ink focus-visible:outline focus-visible:outline-1"
+            onClick={() => setHour12((value) => !value)}
+          >
+            {time
+              ? time.toLocaleTimeString([], {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                  hour12,
+                })
+              : STATUS_BAR_TIME_PLACEHOLDER}
+          </button>
+        </div>
+      </header>
+      {mode === "engineer" && diagnostics ? <DiagnosticsOverlay /> : null}
+    </>
   );
 }
