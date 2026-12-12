@@ -155,6 +155,45 @@ describe("dock", () => {
     expect(screen.getByRole("region", { name: "Lab" })).toBeTruthy();
   });
 
+  it("starts Explorer on a quiet desktop and opens Discover as a window", async () => {
+    const user = renderShell("explorer");
+    const desktop = within(
+      screen.getByRole("region", { name: "Explorer desktop" }),
+    );
+    expect(document.querySelector("[data-explorer-card]")).toBeNull();
+    expect(useObservatoryStore.getState().windows).toEqual([]);
+
+    await user.click(desktop.getByRole("button", { name: /Discover/ }));
+
+    expect(screen.getByRole("region", { name: "Discover" })).toBeTruthy();
+    expect(
+      document.querySelectorAll("[data-explorer-card]").length,
+    ).toBeGreaterThan(0);
+    await user.click(dockButton("Discover"));
+    expect(
+      useObservatoryStore
+        .getState()
+        .windows.filter((item) => item.id === "discover"),
+    ).toHaveLength(1);
+  });
+
+  it("keeps windows already open when entering Explorer", async () => {
+    const user = renderShell("recruiter");
+    await user.click(dockButton("Lab"));
+    const before = useObservatoryStore
+      .getState()
+      .windows.find((item) => item.id === "lab");
+
+    act(() => useObservatoryStore.getState().setMode("explorer"));
+
+    expect(screen.getByRole("region", { name: "Lab" })).toBeTruthy();
+    const after = useObservatoryStore
+      .getState()
+      .windows.filter((item) => item.id === "lab");
+    expect(after).toHaveLength(1);
+    expect(after[0]).toMatchObject({ isOpen: true, zIndex: before?.zIndex });
+  });
+
   it("keeps one window per app through repeated switches", () => {
     const user = renderShell("engineer");
     void user;
