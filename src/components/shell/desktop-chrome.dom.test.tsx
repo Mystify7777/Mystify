@@ -98,16 +98,47 @@ describe("dock", () => {
     await user.click(screen.getByRole("button", { name: "Switch Mode" }));
 
     expect(useObservatoryStore.getState().mode).toBe("engineer");
-    expect(dockButton("Engine Room").getAttribute("data-state")).toBe("active");
+    expect(dockButton("Engine Room").getAttribute("data-state")).toBe("idle");
   });
 
-  it("returns to the Engine Room by putting windows away", async () => {
+  it("opens the Engine Room as a window, from the desktop or the dock", async () => {
     const user = renderShell("engineer");
+    const desktop = within(
+      screen.getByRole("region", { name: "Engineer desktop" }),
+    );
+    expect(screen.queryByRole("region", { name: "Engine Room" })).toBeNull();
+
+    await user.click(desktop.getByRole("button", { name: /Engine Room/ }));
+    expect(screen.getByRole("region", { name: "Engine Room" })).toBeTruthy();
+    expect(dockButton("Engine Room").getAttribute("data-state")).toBe("active");
+
     await user.click(dockButton("Projects"));
-
     await user.click(dockButton("Engine Room"));
+    expect(
+      useObservatoryStore
+        .getState()
+        .windows.filter((item) => item.id === "engine-room"),
+    ).toHaveLength(1);
+  });
 
-    expect(useObservatoryStore.getState().windows[0]?.isMinimized).toBe(true);
+  it("keeps shared windows through a switch into Engineer and back", async () => {
+    const user = renderShell("explorer");
+    await user.click(dockButton("Lab"));
+
+    act(() => useObservatoryStore.getState().setMode("engineer"));
+    expect(screen.getByRole("region", { name: "Lab" })).toBeTruthy();
+    await user.click(dockButton("Engine Room"));
+    expect(useObservatoryStore.getState().windows).toHaveLength(2);
+
+    act(() => useObservatoryStore.getState().setMode("explorer"));
+    expect(screen.getByRole("region", { name: "Lab" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Engine Room" })).toBeNull();
+
+    // Existing rule: an app the mode does not offer is closed, not suspended.
+    act(() => useObservatoryStore.getState().setMode("engineer"));
+    expect(screen.getByRole("region", { name: "Lab" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Engine Room" })).toBeNull();
+    expect(dockButton("Engine Room").getAttribute("data-state")).toBe("idle");
   });
 });
 

@@ -63,7 +63,8 @@ const NOT_BUILT = [
   { id: "trash", title: "Trash" },
 ] as const;
 
-const ICON_FOR: Record<string, IconName> = {
+export const ICON_FOR: Record<string, IconName> = {
+  "engine-room": "engine",
   projects: "projects",
   profile: "profile",
   lab: "lab",
