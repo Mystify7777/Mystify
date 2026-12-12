@@ -121,24 +121,74 @@ describe("dock", () => {
     ).toHaveLength(1);
   });
 
-  it("keeps shared windows through a switch into Engineer and back", async () => {
-    const user = renderShell("explorer");
+  it("suspends a mode-only window instead of closing it, and brings it back", async () => {
+    const user = renderShell("engineer");
     await user.click(dockButton("Lab"));
-
-    act(() => useObservatoryStore.getState().setMode("engineer"));
-    expect(screen.getByRole("region", { name: "Lab" })).toBeTruthy();
     await user.click(dockButton("Engine Room"));
-    expect(useObservatoryStore.getState().windows).toHaveLength(2);
+    await user.click(screen.getByRole("button", { name: "Failure paths" }));
+    expect(
+      screen
+        .getByRole("button", { name: "Failure paths" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
 
     act(() => useObservatoryStore.getState().setMode("explorer"));
-    expect(screen.getByRole("region", { name: "Lab" })).toBeTruthy();
-    expect(screen.queryByRole("region", { name: "Engine Room" })).toBeNull();
 
-    // Existing rule: an app the mode does not offer is closed, not suspended.
-    act(() => useObservatoryStore.getState().setMode("engineer"));
+    // Shared window untouched; Engine Room out of reach but not forgotten.
     expect(screen.getByRole("region", { name: "Lab" })).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Engine Room" })).toBeNull();
-    expect(dockButton("Engine Room").getAttribute("data-state")).toBe("idle");
+    expect(screen.queryByRole("button", { name: "Failure paths" })).toBeNull();
+    expect(dockButton("Lab").getAttribute("data-state")).not.toBe("idle");
+    const suspended = useObservatoryStore
+      .getState()
+      .windows.find((item) => item.id === "engine-room");
+    expect(suspended).toMatchObject({ isOpen: false, isSuspended: true });
+
+    act(() => useObservatoryStore.getState().setMode("engineer"));
+
+    expect(screen.getByRole("region", { name: "Engine Room" })).toBeTruthy();
+    expect(
+      screen
+        .getByRole("button", { name: "Failure paths" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(screen.getByRole("region", { name: "Lab" })).toBeTruthy();
+  });
+
+  it("keeps one window per app through repeated switches", () => {
+    const user = renderShell("engineer");
+    void user;
+    act(() =>
+      useObservatoryStore.getState().openWindow({
+        id: "engine-room",
+        title: "Engine Room",
+        appId: "engine-room",
+      }),
+    );
+    const modes = ["recruiter", "engineer", "explorer", "engineer"] as const;
+    for (const next of modes) {
+      act(() => useObservatoryStore.getState().setMode(next));
+    }
+
+    const windows = useObservatoryStore
+      .getState()
+      .windows.filter((item) => item.id === "engine-room");
+    expect(windows).toHaveLength(1);
+    expect(windows[0]).toMatchObject({ isOpen: true, isSuspended: false });
+  });
+
+  it("does not count a suspended window against the mode's limit", async () => {
+    const user = renderShell("engineer");
+    await user.click(dockButton("Engine Room"));
+    act(() => useObservatoryStore.getState().setMode("recruiter"));
+
+    const open = useObservatoryStore
+      .getState()
+      .windows.filter((item) => item.isOpen);
+    expect(open.map((item) => item.id)).not.toContain("engine-room");
+    expect(useObservatoryStore.getState().activeWindowId).not.toBe(
+      "engine-room",
+    );
   });
 });
 

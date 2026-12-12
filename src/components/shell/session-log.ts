@@ -46,6 +46,8 @@ function describeChange(state: StoreState, previous: StoreState) {
   }
   for (const item of state.windows) {
     const before = previous.windows.find((other) => other.id === item.id);
+    if (before?.isOpen && item.isSuspended) return `${item.title} suspended.`;
+    if (before?.isSuspended && item.isOpen) return `${item.title} resumed.`;
     if (!before?.isOpen && item.isOpen) return `${item.title} opened.`;
     if (before && !before.isMinimized && item.isMinimized) {
       return `${item.title} minimized.`;

@@ -77,7 +77,11 @@ export function WindowManager({ children, windowId }: WindowManagerProps) {
   // Geometry lives in the frame, so closing a window forgets it and nothing is
   // persisted. Minimizing keeps the frame mounted, so content keeps its state.
   // Chaos hides windows without closing them, so only the frame state is lost.
-  return item?.isOpen && !hidden ? <Frame item={item}>{children}</Frame> : null;
+  // A suspended window stays mounted but out of sight, so its content and its
+  // place on screen are still there when the mode that offers it returns.
+  return (item?.isOpen || item?.isSuspended) && !hidden ? (
+    <Frame item={item}>{children}</Frame>
+  ) : null;
 }
 
 function Frame({ item, children }: PropsWithChildren<{ item: ShellWindow }>) {
@@ -98,7 +102,7 @@ function Frame({ item, children }: PropsWithChildren<{ item: ShellWindow }>) {
   const [rect, setRect] = useState<Rect | null>(null);
   const [maximized, setMaximized] = useState(false);
   const drag = useRef<{ x: number; y: number; from: Rect } | null>(null);
-  const shown = !item.isMinimized;
+  const shown = !item.isMinimized && !item.isSuspended;
 
   useLayoutEffect(() => {
     if (!floating || !shown) return;
@@ -130,7 +134,7 @@ function Frame({ item, children }: PropsWithChildren<{ item: ShellWindow }>) {
   const zIndex =
     10 + windows.filter((entry) => entry.zIndex < item.zIndex).length;
 
-  const visible = windows.filter((entry) => !entry.isMinimized);
+  const visible = windows.filter((entry) => entry.isOpen && !entry.isMinimized);
   const split = desktop && !floating && visible.length > 1;
   const primary = visible[0]?.id === item.id;
 
