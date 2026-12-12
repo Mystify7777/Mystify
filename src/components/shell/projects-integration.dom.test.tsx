@@ -148,6 +148,14 @@ describe("Projects in every mode", () => {
   it("opens HaloTask Pro from the Engineer investigation", async () => {
     renderShell("engineer");
     expect(
+      screen.queryByRole("heading", { name: "The queue is a promise" }),
+    ).toBeNull();
+    await userEvent.click(
+      within(
+        screen.getByRole("region", { name: "Engineer desktop" }),
+      ).getByRole("button", { name: /Engine Room/ }),
+    );
+    expect(
       screen.getByRole("heading", { name: "The queue is a promise" }),
     ).toBeTruthy();
 

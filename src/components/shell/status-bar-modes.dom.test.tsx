@@ -129,6 +129,21 @@ describe("StatusBar mode variants", () => {
     expect(document.activeElement).toBe(bell);
   });
 
+  it("describes Engineer without claiming anything about the system", () => {
+    setMode("engineer");
+    render(<StatusBar />);
+    expect(screen.getByText("Select a tool to inspect.")).toBeTruthy();
+
+    act(() =>
+      store().openWindow({
+        id: "engine-room",
+        title: "Engine Room",
+        appId: "engine-room",
+      }),
+    );
+    expect(screen.getByText("Engine Room / Inspection")).toBeTruthy();
+  });
+
   it("reads the open window in each mode's register", () => {
     setMode("recruiter");
     render(<StatusBar />);

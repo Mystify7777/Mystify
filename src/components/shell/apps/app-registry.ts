@@ -2,6 +2,7 @@ import { createAppRegistry } from "@/components/shell/apps/registry";
 import { certificationsApp } from "@/features/certifications/app";
 import { labApp } from "@/features/lab/app";
 import { profileApp } from "@/features/profile/app";
+import { engineRoomApp } from "@/features/engineer/app";
 import { terminalApp } from "@/features/terminal/app";
 
 /**
@@ -14,4 +15,5 @@ export const appRegistry = createAppRegistry([
   labApp,
   certificationsApp,
   terminalApp,
+  engineRoomApp,
 ]);

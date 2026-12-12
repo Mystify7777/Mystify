@@ -20,7 +20,7 @@ import { useShellCommand } from "@/components/shell/use-shell-command";
 import { useShellCommands } from "@/components/shell/use-shell-commands";
 import { RecruiterBootSequence } from "@/features/recruiter/boot-sequence";
 import { RecruiterContactCard } from "@/features/recruiter/contact-card";
-import { HaloQueueInvestigation } from "@/features/engineer";
+import { EngineerDesktop } from "@/features/engineer/engineer-desktop";
 import { ExplorerExperience } from "@/features/explorer";
 import { appRegistry } from "@/components/shell/apps/app-registry";
 import type { AppId, AppIntent } from "@/components/shell/apps/contract";
@@ -151,17 +151,6 @@ export function ObservatoryShell() {
 
   const togglePalette = useCallback(() => setPaletteOpen((open) => !open), []);
 
-  // The Engine Room is the Engineer surface itself, not a window: get the
-  // windows out of the way and move focus to it.
-  const showEngineRoom = useCallback(() => {
-    const state = useObservatoryStore.getState();
-    state.windows
-      .filter((item) => item.isOpen && !item.isMinimized)
-      .forEach((item) => state.minimizeWindow(item.id));
-    window.scrollTo?.({ top: 0 });
-    surfaceRef.current?.focus({ preventScroll: true });
-  }, []);
-
   // Launch a registry app. The plan (window budget, mode surfacing, target
   // support) is decided by planLaunch; a refusal is said, never silent.
   const launchApp = useCallback(
@@ -204,6 +193,12 @@ export function ObservatoryShell() {
   );
 
   const surfacedApps = appRegistry.forMode(mode);
+  const toLauncher = (app: (typeof surfacedApps)[number]) => ({
+    id: app.id,
+    title: app.title,
+    description: app.description,
+    onOpen: () => launchApp({ appId: app.id }),
+  });
   const openAppKey = windows
     .filter((window) => window.isOpen)
     .map((window) => window.id)
@@ -433,7 +428,22 @@ export function ObservatoryShell() {
                     ) : mode === "explorer" ? (
                       <ExplorerExperience onOpenProject={openProjects} />
                     ) : (
-                      <HaloQueueInvestigation onOpenProject={openProjects} />
+                      <EngineerDesktop
+                        launchers={[
+                          ...surfacedApps
+                            .filter((app) => app.id === "engine-room")
+                            .map(toLauncher),
+                          {
+                            id: "projects",
+                            title: "Projects",
+                            description: "Every project in the portfolio.",
+                            onOpen: openProjectsFromDock,
+                          },
+                          ...surfacedApps
+                            .filter((app) => app.id !== "engine-room")
+                            .map(toLauncher),
+                        ]}
+                      />
                     )}
                   </div>
                 )}
@@ -525,7 +535,7 @@ export function ObservatoryShell() {
                       onOpen: () => launchApp({ appId: app.id }),
                     }))
               }
-              onOpenEngineRoom={showEngineRoom}
+              onOpenEngineRoom={() => launchApp({ appId: "engine-room" })}
               onOpenPalette={mode === null ? undefined : openPalette}
             />
           </ChaosGate>

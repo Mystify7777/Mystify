@@ -10,7 +10,7 @@ import type { ObservatoryMode } from "@/lib/observatory-mode";
 const IDLE_LINE: Record<ObservatoryMode, string> = {
   recruiter: "Welcome, Observer.",
   explorer: "The observatory is watching.",
-  engineer: "Engine Room / Inspection",
+  engineer: "Select a tool to inspect.",
 };
 const LONG_IDLE_LINE: Partial<Record<ObservatoryMode, string>> = {
   recruiter: "Take your time.",
@@ -99,7 +99,9 @@ export function ContextReadout({ mode }: { mode: ObservatoryMode }) {
       ? WINDOW_LINE[activeWindowId]
       : mode === "explorer"
         ? EXPLORING_LINE
-        : activeTitle && `${activeTitle} open.`;
+        : activeWindowId === "engine-room"
+          ? "Engine Room / Inspection"
+          : activeTitle && `${activeTitle} open.`;
 
   const line =
     transient?.text ??
