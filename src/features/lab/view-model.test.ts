@@ -40,7 +40,7 @@ describe("Lab view (real registry)", () => {
       expect(item?.succeeds).toMatchObject({
         id: "aquaveda-v1",
         label: "AquaVeda v1",
-        state: "implemented",
+        state: "deferred",
       });
       expect(item?.succeededBy).toBeNull();
     }
@@ -76,29 +76,32 @@ describe("Lab view (real registry)", () => {
 
   it("does not list finished or archived work as Lab work", () => {
     const ids = allItems(buildLabView({ mode: "engineer" })).map((i) => i.id);
-    for (const finished of [
-      "cybershield",
-      "stocksphere",
-      "aquaveda-v1",
-      "aquaveda-v0",
-    ]) {
+    for (const finished of ["cybershield", "stocksphere", "aquaveda-v0"]) {
       expect(ids).not.toContain(finished);
     }
   });
 
-  it("states honestly that nothing is experimental or deferred in the registry", () => {
+  it("lists AquaVeda v1 as deferred work, since it is on hiatus", () => {
+    const ids = allItems(buildLabView({ mode: "engineer" })).map((i) => i.id);
+
+    expect(ids).toContain("aquaveda-v1");
+  });
+
+  it("states honestly that nothing is experimental, and only AquaVeda v1 is deferred", () => {
     const view = buildLabView({ mode: "explorer" });
     expect(laneOf(view, "experimental")?.items).toEqual([]);
     expect(laneOf(view, "experimental")?.emptyMessage).toContain(
       "No unfinished project in the registry is classified as experimental.",
     );
-    expect(laneOf(view, "deferred")?.items).toEqual([]);
+    expect(laneOf(view, "deferred")?.items.map((item) => item.id)).toEqual([
+      "aquaveda-v1",
+    ]);
   });
 
   it("hides empty lanes for Recruiter only", () => {
     expect(
       buildLabView({ mode: "recruiter" }).lanes.map((lane) => lane.id),
-    ).toEqual(["in-progress", "planned"]);
+    ).toEqual(["in-progress", "deferred", "planned"]);
     for (const mode of ["explorer", "engineer"] as const) {
       expect(buildLabView({ mode }).lanes.map((lane) => lane.id)).toEqual([
         "in-progress",
@@ -141,20 +144,24 @@ describe("Lab view (real registry)", () => {
 
   it("states missing linked records plainly in Engineer, and pads nowhere else", () => {
     const anatomy = allItems(buildLabView({ mode: "engineer" })).find(
-      (item) => item.id === "devlens",
+      (item) => item.id === "sweety",
     )!.anatomy!;
     expect(anatomy.constraints).toEqual([]);
     expect(anatomy.tradeoffs).toEqual([]);
     expect(anatomy.observations).toEqual([]);
+    // Only projects that actually have records show a linked summary.
+    const withRecords = ["cybershield", "devlens", "aquaveda-v2"];
     for (const item of allItems(buildLabView({ mode: "explorer" }))) {
-      expect(item.linked).toBeNull();
+      expect(item.linked === null, item.id).toBe(
+        !withRecords.includes(item.id),
+      );
     }
   });
 
   it("points at finished work without listing it", () => {
     expect(buildLabView({ mode: "recruiter" }).elsewhere).toBeNull();
     expect(buildLabView({ mode: "explorer" }).elsewhere).toEqual({
-      implemented: 3,
+      implemented: 2,
     });
   });
 });
@@ -168,7 +175,7 @@ describe("Lab focus and intent (real registry)", () => {
     expect(view.focus?.inLab).toBe(true);
     expect(view.focus?.item.lineage?.map((n) => [n.id, n.state])).toEqual([
       ["aquaveda-v0", "archived"],
-      ["aquaveda-v1", "implemented"],
+      ["aquaveda-v1", "deferred"],
       ["aquaveda-v2", "in-progress"],
     ]);
   });
@@ -185,12 +192,12 @@ describe("Lab focus and intent (real registry)", () => {
   it("shows a real but non-Lab project with an explanation, not silently", () => {
     const view = buildLabView({
       mode: "explorer",
-      intent: { target: { kind: "project", id: "aquaveda-v1" } },
+      intent: { target: { kind: "project", id: "aquaveda-v0" } },
     });
     expect(view.focus?.inLab).toBe(false);
-    expect(view.focus?.item.state).toBe("implemented");
+    expect(view.focus?.item.state).toBe("archived");
     expect(view.focus?.outsideLabNote).toContain("Not Lab work");
-    expect(view.focus?.outsideLabNote).toContain("Completed");
+    expect(view.focus?.outsideLabNote).toContain("Archived");
   });
 
   it("reports an unknown project instead of dropping it", () => {

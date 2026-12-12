@@ -29,9 +29,12 @@ describe("buildVisualizationGraph", () => {
       "deployment",
       "repository",
       "technology:React",
+      "technology:Vite",
       "technology:Node.js",
       "technology:Express",
       "technology:MongoDB",
+      "technology:Python",
+      "technology:FastAPI",
     ]);
   });
 
@@ -184,7 +187,7 @@ describe("applyLens", () => {
 
     expect(deployment("summary").detail).toBeNull();
     expect(deployment("constellation").detail).toBe(
-      "Production · https://halotaskpro.vercel.app",
+      "Production · https://halotask-pro.vercel.app",
     );
   });
 

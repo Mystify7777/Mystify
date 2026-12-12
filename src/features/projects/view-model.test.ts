@@ -277,7 +277,7 @@ describe("AquaVeda evolution", () => {
 
     expect(nodes.map((node) => node.statusLabel)).toEqual([
       "Archived",
-      "Completed",
+      "Dormant",
       "Active",
     ]);
     expect(new Set(nodes.map((node) => node.summary)).size).toBe(3);
@@ -308,10 +308,8 @@ describe("AquaVeda evolution", () => {
 
 describe("honest empty states", () => {
   it("states plainly when no decisions or constraints are recorded", () => {
-    const cybershield = getProjects().find(
-      (item) => item.id === "cybershield",
-    )!;
-    const { layers } = buildProjectView(cybershield, "engineer");
+    const halotask = getProjects().find((item) => item.id === "halotask")!;
+    const { layers } = buildProjectView(halotask, "engineer");
 
     expect(layer(layers, "decisions").emptyMessage).toBe(
       EMPTY_MESSAGES.decisions,

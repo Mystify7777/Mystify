@@ -18,7 +18,7 @@ const selected = () =>
 
 describe("Engine Room", () => {
   it("offers the ladder in order and says what is missing", () => {
-    render(<EngineRoom />);
+    render(<EngineRoom initialProjectId="halotask" />);
     LEVELS.forEach((level, index) => press(`${index + 1}. ${level}`));
     expect(screen.getByText(/No tradeoffs are recorded/)).toBeTruthy();
     expect(screen.getByText(/treat this as a candidate/)).toBeTruthy();

@@ -66,7 +66,6 @@ describe("taxonomy grouping", () => {
       "devlens",
       "shopstock",
       "sweety",
-      "good-finds",
       "word-wizards",
     ]);
   });
@@ -85,7 +84,7 @@ describe("taxonomy grouping", () => {
   });
 
   it("reports each section's size", () => {
-    expect(sections.map((section) => section.count)).toEqual([3, 3, 5, 1]);
+    expect(sections.map((section) => section.count)).toEqual([3, 3, 4, 2]);
   });
 
   it("omits tiers that have no projects", () => {
@@ -142,7 +141,7 @@ describe("AquaVeda evolution", () => {
     ]);
     expect(entries.map((item) => item.statusLabel)).toEqual([
       "Archived",
-      "Completed",
+      "Dormant",
       "Active",
     ]);
   });

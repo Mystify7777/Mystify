@@ -66,7 +66,7 @@ describe("project index", () => {
       screen
         .getAllByRole("heading", { level: 3 })
         .map((heading) => heading.textContent),
-    ).toEqual(["Flagship3", "Evolution3", "Active development5"]);
+    ).toEqual(["Flagship3", "Evolution3", "Active development4"]);
     expect(screen.getByText("12 projects")).toBeTruthy();
   });
 
@@ -117,7 +117,7 @@ describe("project index", () => {
     expect(describedBy(entry("aquaveda-v1"))).toEqual([
       "How does information become coordinated action?",
       "Coordinated Systems",
-      "Completed",
+      "Dormant",
       "No deployment recorded",
     ]);
     expect(describedBy(entry("cybershield"))).toEqual([

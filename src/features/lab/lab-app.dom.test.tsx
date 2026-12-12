@@ -47,13 +47,17 @@ describe("LabApp", () => {
     expect(devlens.textContent).toContain("Registry status: Active");
   });
 
-  it("states that AquaVeda v2 succeeds v1, and that v1 is implemented", () => {
+  it("states that AquaVeda v2 succeeds v1, and that v1 is deferred", () => {
     render(<Harness mode="recruiter" />);
     const v2 = card("aquaveda-v2");
     expect(v2.textContent).toContain("Successor to AquaVeda v1");
-    expect(v2.textContent).toContain("Implemented");
-    // v1 is context, not a Lab entry.
-    expect(card("aquaveda-v1")).toBeNull();
+    expect(v2.textContent).toContain("Deferred");
+    // v1 is on hiatus, so it sits in the Deferred lane.
+    expect(
+      card("aquaveda-v1")
+        .closest("[data-lab-lane]")
+        ?.getAttribute("data-lab-lane"),
+    ).toBe("deferred");
   });
 
   it("keeps planned work in its own lane, marked Planned", () => {
@@ -69,7 +73,7 @@ describe("LabApp", () => {
     ).toBeNull();
   });
 
-  it("shows empty Experimental and Deferred lanes with a reason, in Explorer", () => {
+  it("shows an empty Experimental lane with a reason, in Explorer", () => {
     render(<Harness mode="explorer" />);
     expect(
       document.querySelector('[data-lab-lane-empty="experimental"]')
@@ -78,14 +82,14 @@ describe("LabApp", () => {
       "No unfinished project in the registry is classified as experimental.",
     );
     expect(
-      document.querySelector('[data-lab-lane-empty="deferred"]')?.textContent,
-    ).toContain("no project has registry status Dormant");
+      document.querySelector('[data-lab-lane-empty="deferred"]'),
+    ).toBeNull();
   });
 
   it("omits empty lanes in Recruiter", () => {
     render(<Harness mode="recruiter" />);
     expect(lane("experimental")).toBeNull();
-    expect(lane("deferred")).toBeNull();
+    expect(lane("deferred")).not.toBeNull();
   });
 
   it("adds depth by mode without adding or removing work", () => {
@@ -130,7 +134,7 @@ describe("LabApp focus", () => {
       ),
     ).toEqual([
       "AquaVeda v0 · Archived",
-      "AquaVeda v1 · Implemented",
+      "AquaVeda v1 · Deferred",
       "AquaVeda v2 · In progress",
     ]);
   });
@@ -141,9 +145,9 @@ describe("LabApp focus", () => {
 
     await user.click(card("aquaveda-v2"));
     await user.click(
-      focusPanel()!.querySelector('[data-lab-lineage="aquaveda-v1"]')!,
+      focusPanel()!.querySelector('[data-lab-lineage="aquaveda-v0"]')!,
     );
-    expect(focusPanel()?.getAttribute("data-lab-focus")).toBe("aquaveda-v1");
+    expect(focusPanel()?.getAttribute("data-lab-focus")).toBe("aquaveda-v0");
     expect(
       focusPanel()!.querySelector("[data-lab-outside]")?.textContent,
     ).toContain("Not Lab work");

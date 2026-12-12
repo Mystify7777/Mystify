@@ -22,6 +22,17 @@ export type DeploymentEnvironment = "PRODUCTION" | "STAGING" | "DEVELOPMENT";
 
 export type RepositoryHost = "GITHUB" | "GITLAB" | "PRIVATE" | "NONE";
 
+/**
+ * What is actually known about a project's public deployment. A recorded URL
+ * is not proof the site is up: only VERIFIED_LIVE means someone checked.
+ */
+export type DeploymentStatus =
+  | "VERIFIED_LIVE"
+  | "URL_RECORDED"
+  | "NOT_DEPLOYED"
+  | "NOT_APPLICABLE"
+  | "UNKNOWN";
+
 export type ProjectLinkType =
   "DEMO" | "DOCUMENTATION" | "CASE_STUDY" | "WRITEUP" | "OTHER";
 
@@ -75,6 +86,7 @@ export interface ProjectRecord {
   engineeringIdentity?: string;
   maturity?: ProjectMaturity;
   deployment?: ProjectDeployment;
+  deploymentStatus?: DeploymentStatus;
   technologies?: string[];
   links?: ProjectLink[];
   version?: number;
