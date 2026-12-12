@@ -12,6 +12,8 @@
 
 Build Explorer as a **curiosity-led map of real work and real engineering knowledge**, not as a game layered over a portfolio.
 
+**Owner decisions recorded (13 December 2026):** terminology = exploration outcomes (approved); all five proposed areas (approved); entities = deferred from the first release (approved); visitor-local `localStorage` history with clear-history (approved); AquaVeda evolution is the first discovery path (approved). HaloTask's earlier-to-current evolution is added as a second candidate, pending source review before it becomes discovery content.
+
 The central loop should be:
 
 1. **Notice** a contextual signal in the Observatory.
@@ -146,9 +148,7 @@ These are proposed interface labels, not new Sector records. Do not create Secto
 
 ### 4.3 Entity direction
 
-**Do not introduce mascots or characters.**
-
-If entities are later added, they should represent meaningful, evidence-backed things in the Observatory, for example:
+**Defer the entity system from the first release.** Do not introduce mascots or characters. If entities are reconsidered later, they should represent meaningful, evidence-backed things in the Observatory, for example:
 
 - A project as an entity.
 - A versioned project lineage as a connected group.
@@ -314,11 +314,12 @@ No feature implementation before this approval, per Issue #115.
 
 ## 8. Proposed initial discovery candidates (require source confirmation)
 
-These are candidates based on current registry facts, not yet approved Discovery records:
+These are candidates based on current registry facts and inspected source repositories, not yet approved Discovery records:
 
 | Candidate | Trigger | What it reveals | Current basis | Caveat |
 |---|---|---|---|---|
 | AquaVeda evolution | Open any AquaVeda version or select "Version history". | v0 → v1 → v2 progression and each recorded version's summary. | Explicit predecessor/successor IDs in project data. | Do not imply every version is deployed or equally mature. |
+| HaloTask evolution | Open HaloTask Pro's history / evolution view. | The project grew from a vanilla HTML/CSS/JavaScript task manager with localStorage persistence into the current React + TypeScript + Vite / Node.js + Express + MongoDB application, including IndexedDB-backed offline mutations and synchronization. | `Mystify7777/Codeveda` (`Level2/ToDo/V1`, `Level2/ToDo/V2`, and repository README); `Mystify7777/Halotask-Pro/Halotask` legacy snapshot; current `Halotask-Pro/README.md` and existing HaloTask Pro engineering book. CodeVeda README states the repository work was built during an internship at Codveda Technology. | Treat the CodeVeda ToDo versions as the documented early project lineage, not as proof of the precise date or that every intermediate step is captured. Verify commit chronology and any missing transition stages before publishing the full narrative. |
 | Offline continuity | Open HaloTask Pro's engineering investigation. | How local mutation persistence and server reconciliation fit together. | Project source material / Stories repository needed. | Verify exact implementation and cite the relevant story/code revision before publishing. |
 | Explainable trust | Open CyberShield's project detail. | The project's stated trust-analysis thesis and evidence-aggregation identity. | Current project record. | Deeper scoring details require project source review. |
 | Observable architecture | Open DevLens. | Why capture, storage, and presentation are distinct concerns. | Project record and DevLens source material. | Verify package boundaries against current source before publishing details. |
@@ -348,7 +349,7 @@ These candidates must not be added to `DiscoveryRecord[]` until their evidence b
 4. **Persistence:** Should opened discoveries persist across visits in localStorage, with a clear-history control?
 5. **First content:** Approve AquaVeda evolution as the first discovery path, then add engineering-story paths only after their sources are checked?
 
-Until these decisions are confirmed, all proposed lore labels and discovery entries remain provisional.
+**Decision record:** Items 1, 2, 3, and 4 are approved as recorded above. Item 5 approves AquaVeda evolution as the first path and authorizes investigating HaloTask's evolution as a second candidate, not publishing an unverified discovery. Other proposed lore labels and discovery entries remain provisional.
 
 ## 11. References
 
