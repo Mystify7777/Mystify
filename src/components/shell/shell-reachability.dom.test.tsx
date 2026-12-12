@@ -69,7 +69,7 @@ describe.each(MODE_ORDER)("shell entry points in %s mode", (mode) => {
 
     await user.click(trigger);
     expect(document.activeElement).toBe(
-      screen.getByRole("textbox", { name: "Search actions" }),
+      screen.getByRole("combobox", { name: "Search actions" }),
     );
 
     await user.tab();

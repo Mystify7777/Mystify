@@ -534,6 +534,7 @@ export function ObservatoryShell() {
           <CommandPalette
             open={paletteOpen}
             onClose={() => setPaletteOpen(false)}
+            onOpen={openPalette}
           />
         </>
       ) : null}
