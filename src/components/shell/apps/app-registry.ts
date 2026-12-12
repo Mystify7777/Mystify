@@ -2,6 +2,7 @@ import { createAppRegistry } from "@/components/shell/apps/registry";
 import { certificationsApp } from "@/features/certifications/app";
 import { labApp } from "@/features/lab/app";
 import { profileApp } from "@/features/profile/app";
+import { terminalApp } from "@/features/terminal/app";
 
 /**
  * The production app registry (ADR-0001). The shell mounts, launches and
@@ -12,4 +13,5 @@ export const appRegistry = createAppRegistry([
   profileApp,
   labApp,
   certificationsApp,
+  terminalApp,
 ]);

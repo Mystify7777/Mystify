@@ -3,6 +3,7 @@ import React from "react";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { useSessionLog } from "@/components/shell/session-log";
 import { StatusBar } from "@/components/shell/status-bar";
 import { AMBIENT_LOG_MS, StatusStrip } from "@/components/shell/status-strip";
 import {
@@ -18,6 +19,7 @@ const store = () => useObservatoryStore.getState();
 
 afterEach(() => {
   cleanup();
+  useSessionLog.setState({ entries: [] });
   vi.useRealTimers();
   window.localStorage.clear();
   delete document.documentElement.dataset.motion;
@@ -176,6 +178,27 @@ describe("StatusStrip mode variants", () => {
 
     unmount();
     expect(document.documentElement.dataset.strip).toBeUndefined();
+  });
+
+  it("opens the Terminal from the Engineer log only when one exists", async () => {
+    const onOpenTerminal = vi.fn();
+    const { rerender } = render(
+      <StatusStrip mode="engineer" startedAt={null} />,
+    );
+    expect(screen.queryByRole("button", { name: /Open Terminal/ })).toBeNull();
+
+    rerender(
+      <StatusStrip
+        mode="engineer"
+        startedAt={null}
+        onOpenTerminal={onOpenTerminal}
+      />,
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: /Open Terminal/ }),
+    );
+
+    expect(onOpenTerminal).toHaveBeenCalledOnce();
   });
 
   it("timestamps real events for Engineer", () => {
