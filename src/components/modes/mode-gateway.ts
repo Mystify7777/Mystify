@@ -74,3 +74,6 @@ export function getNextMode(
     (currentIndex + direction + MODE_ORDER.length) % MODE_ORDER.length;
   return MODE_ORDER[nextIndex];
 }
+
+/** Seconds the gateway waits before entering Recruiter on the visitor's behalf. */
+export const AUTO_ENTER_SECONDS = 6;

@@ -144,6 +144,100 @@ describe("first visit", () => {
   });
 });
 
+describe("full screen offer", () => {
+  const requestFullscreen = vi.fn(() => Promise.resolve());
+  const offer = (enabled: boolean) => {
+    Object.defineProperty(document, "fullscreenEnabled", {
+      configurable: true,
+      value: enabled,
+    });
+    Object.defineProperty(document.documentElement, "requestFullscreen", {
+      configurable: true,
+      value: requestFullscreen,
+    });
+  };
+  const prompt = () =>
+    screen.queryByRole("button", { name: "Enter full screen" });
+  const decline = () =>
+    screen.queryByRole("button", { name: "Continue in normal view" });
+
+  afterEach(() => {
+    requestFullscreen.mockClear();
+    Reflect.deleteProperty(document, "fullscreenEnabled");
+  });
+
+  it("asks first on a first visit, before the intro starts", () => {
+    offer(true);
+    visit({ mode: "recruiter" });
+
+    expect(prompt()).not.toBeNull();
+    expect(intro()).toBeNull();
+    expect(document.activeElement).toBe(prompt());
+  });
+
+  it("goes full screen, then plays the intro, when accepted", async () => {
+    const user = userEvent.setup();
+    offer(true);
+    visit({ mode: "recruiter" });
+
+    await user.click(prompt()!);
+
+    expect(requestFullscreen).toHaveBeenCalledTimes(1);
+    expect(prompt()).toBeNull();
+    expect(intro()).not.toBeNull();
+  });
+
+  it("plays the intro in the normal view when declined, or on Escape", async () => {
+    const user = userEvent.setup();
+    offer(true);
+    visit({ mode: "recruiter" });
+    await user.click(decline()!);
+    expect(requestFullscreen).not.toHaveBeenCalled();
+    expect(intro()).not.toBeNull();
+
+    visit({ mode: "recruiter" });
+    await user.keyboard("{Escape}");
+    expect(requestFullscreen).not.toHaveBeenCalled();
+    expect(intro()).not.toBeNull();
+  });
+
+  it("still plays the intro if the browser refuses full screen", async () => {
+    const user = userEvent.setup();
+    offer(true);
+    requestFullscreen.mockImplementationOnce(() =>
+      Promise.reject(new Error("denied")),
+    );
+    visit({ mode: "recruiter" });
+
+    await user.click(prompt()!);
+
+    expect(intro()).not.toBeNull();
+  });
+
+  it("does not ask when the browser cannot do it, or on a return visit", () => {
+    offer(false);
+    visit({ mode: "recruiter" });
+    expect(prompt()).toBeNull();
+    expect(intro()).not.toBeNull();
+
+    offer(true);
+    visit({ seen: BOTH, mode: "recruiter" });
+    expect(prompt()).toBeNull();
+    expect(intro()).toBeNull();
+  });
+
+  it("does not ask again when the intro is replayed from the palette", async () => {
+    const user = userEvent.setup();
+    offer(true);
+    visit({ seen: BOTH, mode: "explorer" });
+
+    await runCommand(user, /Replay Observatory intro/);
+
+    expect(prompt()).toBeNull();
+    expect(intro()).not.toBeNull();
+  });
+});
+
 describe("palette commands", () => {
   it("replays the Observatory intro without touching the saved flag", async () => {
     const user = userEvent.setup();

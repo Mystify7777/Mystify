@@ -24,6 +24,19 @@ describe("Observatory boot state", () => {
     vi.useRealTimers();
   });
 
+  it("runs for about six to seven seconds in full motion, and briefly with reduced motion", () => {
+    const stages = OBSERVATORY_BOOT_STAGES.filter((s) => s !== "COMPLETE");
+    const total = (reduced: boolean) =>
+      stages.reduce(
+        (sum, stage) => sum + getObservatoryBootDuration(stage, reduced),
+        0,
+      );
+
+    expect(total(false)).toBeGreaterThanOrEqual(6000);
+    expect(total(false)).toBeLessThanOrEqual(7000);
+    expect(total(true)).toBeLessThan(1500);
+  });
+
   it("progresses through every locked boot stage in order and keeps completion terminal", () => {
     expect(OBSERVATORY_BOOT_STAGES).toEqual([
       "INITIALIZING",
@@ -72,15 +85,6 @@ describe("Observatory boot state", () => {
     vi.advanceTimersByTime(500);
 
     expect(callback).toHaveBeenCalledTimes(1);
-  });
-
-  it("keeps the whole intro under four seconds", () => {
-    const total = OBSERVATORY_BOOT_STAGES.reduce(
-      (sum, stage) => sum + getObservatoryBootDuration(stage, false),
-      0,
-    );
-
-    expect(total).toBeLessThanOrEqual(4_000);
   });
 
   it("remembers that the intro has been seen", () => {
