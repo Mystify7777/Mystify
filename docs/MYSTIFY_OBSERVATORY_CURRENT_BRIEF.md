@@ -1,12 +1,12 @@
 # Mystify Observatory — Current Product & Implementation Brief
 
-**Version:** 1.2  
-**Updated:** 11 December 2026  
+**Version:** 1.3  
+**Updated:** 12 December 2026  
 **Repository:** https://github.com/Mystify7777/Mystify  
-**Repository snapshot:** `73874c978145501068c6ada473905791653b27c0`  
+**Repository snapshot:** `4653db4a3d92138550639ec613a6241c0b82a7f2`  
 **Status:** Current working brief for implementation agents
 
-> This is the current working brief for product direction and implementation. It is not a constitution, a complete architecture specification, or proof that every described feature exists. Repository reality records what was present at the baseline commit; product direction records the user's current decisions. Where they differ, preserve the product decision and record the implementation gap.
+> This is the current working brief for product direction and implementation. It is not a constitution, a complete architecture specification, or proof that every described feature exists. Repository reality records what was present at the snapshot commit; product direction records the user's current decisions. Where they differ, preserve the product decision and record the implementation gap.
 
 ## 1. Product definition
 
@@ -36,20 +36,22 @@ Treat these as the current product direction. Do not silently replace them with 
 
 ### First visit and mode selection
 
-- A first-time visitor chooses Recruiter, Explorer, or Engineer.
-- Recruiter is the recommended starting point for first-time visitors.
-- Explain that the visitor can switch modes later.
+- Recruiter is preselected and visibly recommended as the simplest starting path.
+- When the gateway appears, a six-second countdown automatically enters Recruiter if the visitor does not interact.
+- Any pointer/touch interaction or keypress cancels the countdown, allowing the visitor to inspect the choices and select Recruiter, Explorer, or Engineer explicitly.
+- The gateway explains that visitors can switch perspectives at any time from the status bar.
 - On consecutive visits, restore the visitor's last selected mode.
-- A shared mode-switch control should remain available after entering a mode.
+- A shared mode-switch control remains available after entering a mode.
 
-**Implementation note:** the current implementation persists the selected mode in browser `localStorage`. The smoke test confirmed mode switching, but did not independently verify persistence across a fresh browser session.
+**Implementation note:** mode state is held in Zustand and persisted through browser `localStorage`. The gateway defaults to Recruiter; the countdown is a deliberate low-friction path, not a claim that visitors must choose or understand the mode system before seeing the portfolio.
 
 ### Mode presentation
 
 - The three modes should feel like one Observatory but have distinct atmospheres.
 - Shared controls and underlying application behavior remain consistent.
-- Recruiter is the clearest and quickest path.
+- Recruiter is the clearest and quickest path and the automatic gateway default after six seconds of inactivity.
 - Explorer and Engineer can use more exploratory/technical presentation without becoming separate applications.
+- Mode-restricted windows remain mounted but hidden when switching perspectives, preserving their local React state and geometry when they become available again.
 
 ### Mobile
 
@@ -121,11 +123,14 @@ This is presentation order, not a claim that all four are deployed or equally ma
 
 ### Repository snapshot and housekeeping
 
-This brief reflects `master` at **`f5b79ed02ba339114000bb627d7f3050ced4a061`**, the merge commit for PR **#70** (`feat: add Credentials app and related functionality`) on 10 December 2026. Refresh this snapshot after material repository changes.
+This brief reflects `master` at **`4653db4a3d92138550639ec613a6241c0b82a7f2`**, the squash merge commit for PR **#122** on 12 December 2026. The implementation notes below describe this snapshot; older smoke-test records are explicitly historical.
 
 - PR #59's repository cleanup remains in effect: historical documents are under `docs/archive/`; no historical source files were deleted.
 - Prettier remains available through `npm run format`, but is not a push/PR quality gate.
 - PR #70 added the Credentials app and an Engine Room foundation/inspection experience, wired Credentials into `ObservatoryShell`, and added tests for these features.
+- PRs #117–#122 subsequently refined Engineer boot, gateway layout/navigation, Recruiter panel presentation, window persistence across perspective switches, and the first-visit fullscreen/gateway experience.
+- PR #121 preserves mode-restricted windows while hidden during perspective switches, so their local state and geometry survive and they resume when available again. The associated issue #119 was completed.
+- PR #122 adds an optional first-visit fullscreen offer where supported, the six-second Recruiter auto-entry countdown, and the longer identity animation. Quality passed on the merged PR.
 - Explorer and Engineer are no longer placeholders. Both have working surfaces, with remaining work tracked by #71 and #72.
 
 ### Stack and quality workflow
@@ -169,8 +174,10 @@ Do not replace this structure wholesale. Reuse the working shell and feature bou
 - Keyboard navigation and responsive mode selection exist.
 - Mode state is held in Zustand and persisted through browser `localStorage`.
 - The Observatory shell includes the window manager, dock, command palette, notifications, app registration, and shared app lifecycle.
-- A global boot sequence precedes the main experience. A separate Recruiter boot sequence also exists.
-- Smoke testing confirmed perspective switching and access to shared shell controls. Cross-session preference persistence should still be explicitly verified.
+- A global Observatory intro precedes the first-visit gateway. The intro is approximately 6.5 seconds in full-motion mode and approximately 0.72 seconds with reduced motion; the visible Skip Intro control is available immediately and uses the same completion path as natural completion.
+- On a first visit, browsers that support the Fullscreen API and are not already fullscreen show an optional prompt before the intro. Visitors can enter fullscreen, continue in normal view, or press Escape to decline. Unsupported browsers skip the prompt. It is not shown again after the intro has been seen; intro replay from the command palette also skips the prompt.
+- The gateway countdown lasts six seconds. It enters Recruiter only if the visitor has not clicked/tapped or pressed a key. Choosing another perspective or interacting with the gateway cancels automatic entry.
+- The shared status bar provides perspective switching. Mode-restricted windows remain mounted but hidden across switches, preserving their state and geometry.
 
 **Recruiter**
 
@@ -229,7 +236,7 @@ New focused follow-ups:
 - **#73 — Contact delivery:** configure `CONTACT_WEBHOOK_URL` and verify real end-to-end delivery. The route currently returns `not_configured` when no valid webhook is configured.
 - **#74 — Evidence/content integrity:** reconcile project technology/deployment completeness, reconstruct only defensible engineering evidence, and verify or revise the Recruiter “Across six projects” statement.
 - **#75 — SIH finalist verification:** find an authoritative source or retain the explicitly unverified status.
-- **#76 — First-visit boot experience:** make Skip Intro available immediately and shorten the roughly 10–11 second default sequence.
+- **#76 — First-visit boot experience:** completed and closed after PR #122. Skip Intro is immediately available, the full-motion intro is approximately 6.5 seconds (shorter than the original 10–11-second sequence), and reduced-motion behavior remains abbreviated.
 - **#77 — Node test compatibility:** investigate why Node 26.8.1 needed `NODE_OPTIONS=--no-experimental-webstorage`; CI currently uses Node 20 and `package.json` allows Node >=20.9.
 - **#78 — ESLint warning:** remove the anonymous default-export warning in `eslint.config.mjs` without changing lint rules.
 
@@ -245,7 +252,7 @@ Related existing issues:
 
 Coordinate focused issues with their umbrella issue. Do not duplicate work from the older blueprint.
 
-### Local smoke-test snapshot — 10 December 2026
+### Historical local smoke-test snapshot — 10 December 2026
 
 The following results came from a local development/production-build smoke test, not a deployed production environment:
 
@@ -258,7 +265,7 @@ The following results came from a local development/production-build smoke test,
 - Tests: under Node 26.8.1, the default `npm test` run reported 51 failures and 593 passes. With `NODE_OPTIONS=--no-experimental-webstorage`, all 45 test files and 644 tests passed. Do not treat the first result as 51 independent product bugs; investigate the runtime interaction in #77.
 - Lint reported one warning for the anonymous default export in `eslint.config.mjs` (#78).
 - Contact submission returned HTTP 503 with `not_configured` because `CONTACT_WEBHOOK_URL` was not configured. No delivery was tested (#73).
-- The global boot sequence totals 11 seconds from configured stage durations. The skip control is only offered after three visits, so first-time visitors cannot skip (#76).
+- At that historical snapshot, the global boot sequence totaled approximately 11 seconds and the skip control was not available on first visit. This was subsequently changed: the current implementation has an immediate Skip Intro control and a 6.5-second full-motion sequence (#76, completed).
 - The SIH 2024 finalist credential has no verification reference and remains unverified (#75).
 - The content audit found 0 Constraints, 0 Tradeoffs, and 0 Observations; 8/12 projects without deployment information; 4 projects without technology information; and an unclear basis for the Recruiter “Across six projects” wording (#74).
 
@@ -351,8 +358,8 @@ Use this loop:
 
 ### Build order
 
-1. **Repository reality check** — refreshed at `f5b79ed`; repeat after material repository changes.
-2. **Landing and mode navigation** — verify cross-session persistence and shared mode switching; address the first-visit boot/skip experience in #76.
+1. **Repository reality check** — refreshed at `4653db4`; repeat after material repository changes.
+2. **Landing and mode navigation** — verify cross-session persistence and shared mode switching; first-visit boot/skip behavior is complete (#76).
 3. **Recruiter journey** — finish the 90-second evaluation path, correct featured order, project proof, resume, contact, and clear navigation.
 4. **Shared Projects experience** — complete index reachability, project detail, responsive behavior, and mode depth.
 5. **Populate/polish strongest projects** — begin with AquaVeda, HaloTask Pro, CyberShield, and StockSphere in the agreed order; validate content and status.
@@ -408,7 +415,7 @@ For reversible implementation choices, use the simplest reasonable option and re
 ## 8. Immediate next work
 
 1. **Truth and content:** address #74 and #75. Preserve empty evidence collections until records can be reconstructed from defensible source material; correct any Recruiter claim that cannot be mapped to its evidence.
-2. **Visitor experience:** address #76 so first-time visitors can skip the intro and reach the portfolio quickly.
+2. **Visitor experience:** first-visit boot and skip behavior are complete (#76). Continue with remaining gateway, shell, responsive, and mode-navigation polish under the relevant open issues.
 3. **Contact/release readiness:** configure and verify contact delivery under #73, then complete deployed checks and metadata/link verification under #19.
 4. **Runtime reliability:** investigate the Node 26 Web Storage test interaction under #77; clean the isolated lint warning under #78 when convenient.
 5. **Existing feature follow-through:** coordinate #56/#58 and complete Explorer #71 and Engineer #72 without duplicating shell or project-renderer work.
