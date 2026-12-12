@@ -21,7 +21,7 @@ import { useShellCommands } from "@/components/shell/use-shell-commands";
 import { RecruiterBootSequence } from "@/features/recruiter/boot-sequence";
 import { RecruiterContactCard } from "@/features/recruiter/contact-card";
 import { EngineerDesktop } from "@/features/engineer/engineer-desktop";
-import { ExplorerExperience } from "@/features/explorer";
+import { ExplorerDesktop } from "@/features/explorer/explorer-desktop";
 import { appRegistry } from "@/components/shell/apps/app-registry";
 import type { AppId, AppIntent } from "@/components/shell/apps/contract";
 import {
@@ -452,7 +452,22 @@ export function ObservatoryShell() {
                         }
                       />
                     ) : mode === "explorer" ? (
-                      <ExplorerExperience onOpenProject={openProjects} />
+                      <ExplorerDesktop
+                        launchers={[
+                          ...surfacedApps
+                            .filter((app) => app.id === "discover")
+                            .map(toLauncher),
+                          {
+                            id: "projects",
+                            title: "Projects",
+                            description: "Every project in the portfolio.",
+                            onOpen: openProjectsFromDock,
+                          },
+                          ...surfacedApps
+                            .filter((app) => app.id !== "discover")
+                            .map(toLauncher),
+                        ]}
+                      />
                     ) : (
                       <EngineerDesktop
                         launchers={[

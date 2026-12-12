@@ -3,6 +3,7 @@ import { certificationsApp } from "@/features/certifications/app";
 import { labApp } from "@/features/lab/app";
 import { profileApp } from "@/features/profile/app";
 import { engineRoomApp } from "@/features/engineer/app";
+import { discoverApp } from "@/features/explorer/app";
 import { terminalApp } from "@/features/terminal/app";
 
 /**
@@ -16,4 +17,5 @@ export const appRegistry = createAppRegistry([
   certificationsApp,
   terminalApp,
   engineRoomApp,
+  discoverApp,
 ]);

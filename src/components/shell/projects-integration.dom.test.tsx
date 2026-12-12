@@ -136,6 +136,12 @@ describe("Projects in every mode", () => {
 
   it("opens the shared renderer from an Explorer card", async () => {
     renderShell("explorer");
+    expect(document.querySelector("[data-explorer-card]")).toBeNull();
+    await userEvent.click(
+      within(
+        screen.getByRole("region", { name: "Explorer desktop" }),
+      ).getByRole("button", { name: /Discover/ }),
+    );
     await userEvent.click(
       document.querySelector('[data-explorer-card="aquaveda-v1"]')!,
     );

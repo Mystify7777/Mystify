@@ -65,6 +65,7 @@ describe("dock launchers", () => {
       ).toEqual([
         "Profile",
         "Projects",
+        ...(mode === "explorer" ? ["Discover"] : []),
         "Engine Room",
         "Terminal",
         "Lab",
