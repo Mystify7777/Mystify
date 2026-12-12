@@ -12,7 +12,7 @@
 
 Build Explorer as a **curiosity-led map of real work and real engineering knowledge**, not as a game layered over a portfolio.
 
-**Owner decisions recorded (13 December 2026):** terminology = exploration outcomes (approved); all five proposed areas (approved); entities = deferred from the first release (approved); visitor-local `localStorage` history with clear-history (approved); AquaVeda evolution is the first discovery path (approved). HaloTask's earlier-to-current evolution is added as a second candidate, pending source review before it becomes discovery content.
+**Owner decisions recorded (13 December 2026):** terminology = exploration outcomes (approved); all five proposed areas (approved); no new entity/lore content under Issue #115 (approved); the separately specified Knight/Fairy work in the current product brief remains unaffected; visitor-local `localStorage` history with clear-history (approved); AquaVeda evolution is the first discovery path (approved). HaloTask's earlier-to-current evolution is added as a second candidate, pending source review before it becomes discovery content.
 
 The central loop should be:
 
@@ -345,11 +345,11 @@ These candidates must not be added to `DiscoveryRecord[]` until their evidence b
 
 1. **Terminology:** Keep constitutional language ("discoveries are evidence, not rewards") and use "exploration outcomes" for the useful information visitors uncover?
 2. **Areas:** Are Observatory Index, Project Constellations, Evidence Archive, Signals/Recent Traces, and Explorer Terminal acceptable as interface areas, or should the experience remain less explicitly spatial?
-3. **Entities:** Confirm that we should not introduce mascot-like characters; entity visuals should represent real projects, systems, or evidence-backed concepts only.
+3. **Entities:** No additional entities or character content are introduced under Issue #115. This does not supersede the existing Knight/Fairy direction in `docs/MYSTIFY_OBSERVATORY_CURRENT_BRIEF.md` and its implementation issues.
 4. **Persistence:** Should opened discoveries persist across visits in localStorage, with a clear-history control?
 5. **First content:** Approve AquaVeda evolution as the first discovery path, then add engineering-story paths only after their sources are checked?
 
-**Decision record:** Items 1, 2, 3, and 4 are approved as recorded above. Item 5 approves AquaVeda evolution as the first path and authorizes investigating HaloTask's evolution as a second candidate, not publishing an unverified discovery. Other proposed lore labels and discovery entries remain provisional.
+**Decision record:** Items 1, 2, 3, and 4 are approved as recorded above. For item 3, the scope is specifically Issue #115: it does not cancel the separately approved Knight/Fairy work in the current product brief. Item 5 approves AquaVeda evolution as the first path and authorizes investigating HaloTask's evolution as a second candidate, not publishing an unverified discovery. Other proposed lore labels and discovery entries remain provisional.
 
 ## 11. References
 
