@@ -68,6 +68,7 @@ const ICON_FOR: Record<string, IconName> = {
   profile: "profile",
   lab: "lab",
   certifications: "credentials",
+  terminal: "terminal",
 };
 
 // Dock order from the wireframe.
@@ -83,6 +84,9 @@ const ORDER = [
 ];
 
 type Notice = "engine-room" | (typeof NOT_BUILT)[number]["title"];
+
+// Built, but only for Engineer. Locked elsewhere, with a way to switch.
+const ENGINEER_ONLY = new Set<Notice>(["engine-room", "Terminal"]);
 
 const POPOVER_WIDTH = 288;
 const EDGE = 8;
@@ -287,6 +291,27 @@ export function Dock({
         </button>
       );
     }
+    if (entryId === "terminal" && mode !== "engineer") {
+      return (
+        <button
+          key={entryId}
+          type="button"
+          data-state="restricted"
+          aria-disabled="true"
+          aria-haspopup="dialog"
+          aria-describedby={describe.restricted}
+          title="Available in Engineer mode"
+          className={`${BUTTON} ${BLOCKED} focus-visible:outline-current`}
+          onClick={(event) => explain("Terminal", event.currentTarget)}
+        >
+          <Icon name="terminal" />
+          Terminal
+          <span aria-hidden="true" className="absolute right-1 top-1 scale-75">
+            <Icon name="lock" />
+          </span>
+        </button>
+      );
+    }
     const missing = NOT_BUILT.find((item) => item.id === entryId);
     if (!missing) return null;
     return (
@@ -329,12 +354,12 @@ export function Dock({
             if (!event.currentTarget.contains(next)) setNotice(null);
           }}
         >
-          <p className={notice === "engine-room" ? "px-5" : undefined}>
-            {notice === "engine-room"
-              ? `Engine Room is available in ${MODE_GATEWAY_CONTENT.engineer.title} mode.`
+          <p className={ENGINEER_ONLY.has(notice) ? "px-5" : undefined}>
+            {ENGINEER_ONLY.has(notice)
+              ? `${notice === "engine-room" ? "Engine Room" : notice} is available in ${MODE_GATEWAY_CONTENT.engineer.title} mode.`
               : `${notice} isn't built yet.`}
           </p>
-          {notice === "engine-room" ? (
+          {ENGINEER_ONLY.has(notice) ? (
             <div className="flex flex-col gap-2 font-mono">
               <button
                 ref={primaryRef}
@@ -343,7 +368,10 @@ export function Dock({
                 onClick={() => {
                   setMode("engineer");
                   setNotice(null);
-                  engineRef.current?.focus();
+                  (notice === "engine-room"
+                    ? engineRef.current
+                    : openerRef.current
+                  )?.focus();
                 }}
               >
                 Switch Mode

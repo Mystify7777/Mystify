@@ -519,7 +519,15 @@ export function ObservatoryShell() {
             onOpenPalette={mode === null ? undefined : openPalette}
           />
           {chromeReady ? (
-            <StatusStrip mode={mode} startedAt={startedAt} />
+            <StatusStrip
+              mode={mode}
+              startedAt={startedAt}
+              onOpenTerminal={
+                surfacedApps.some((app) => app.id === "terminal")
+                  ? () => launchApp({ appId: "terminal" })
+                  : undefined
+              }
+            />
           ) : null}
           {notice ? (
             <ModalOverlay title={notice.title} onClose={dismissNotice}>

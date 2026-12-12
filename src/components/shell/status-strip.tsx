@@ -3,6 +3,10 @@
 import React, { useEffect, useState } from "react";
 import { MODE_GATEWAY_CONTENT } from "@/components/modes/mode-gateway";
 import { MODE_TEXT } from "@/components/shell/mode-accent";
+import {
+  useSessionLog,
+  useSessionLogRecorder,
+} from "@/components/shell/session-log";
 import { useSessionTime } from "@/components/shell/session";
 import type { ObservatoryMode } from "@/lib/observatory-mode";
 import { useObservatoryStore } from "@/state/use-observatory-store";
@@ -18,65 +22,10 @@ interface LogEntry {
   at: string | null;
 }
 
-type StoreState = ReturnType<typeof useObservatoryStore.getState>;
-
-/** The one line describing what changed between two store states, if any. */
-function describeChange(state: StoreState, previous: StoreState) {
-  if (state.mode !== previous.mode && state.mode) {
-    return `Perspective switched to ${MODE_GATEWAY_CONTENT[state.mode].title}.`;
-  }
-  if (state.notifications.length > previous.notifications.length) {
-    return state.notifications[0]?.message;
-  }
-  for (const item of state.windows) {
-    const before = previous.windows.find((other) => other.id === item.id);
-    if (!before?.isOpen && item.isOpen) return `${item.title} opened.`;
-    if (before && !before.isMinimized && item.isMinimized) {
-      return `${item.title} minimized.`;
-    }
-    if (before?.isMinimized && !item.isMinimized) {
-      return `${item.title} restored.`;
-    }
-  }
-  const closed = previous.windows.find(
-    (item) => !state.windows.some((other) => other.id === item.id),
-  );
-  if (closed) return `${closed.title} closed.`;
-  if (state.activeWindowId !== previous.activeWindowId) {
-    const focused = state.windows.find(
-      (item) => item.id === state.activeWindowId,
-    );
-    if (focused) return `${focused.title} focused.`;
-  }
-  return undefined;
-}
-
-function useSessionLog(): LogEntry {
-  const [entry, setEntry] = useState<LogEntry>({
-    text: "Interface ready. Awaiting input...",
-    at: null,
-  });
-
-  useEffect(() => {
-    const record = (text: string) =>
-      setEntry({ text, at: new Date().toTimeString().slice(0, 8) });
-    const online = () => record("Connection restored.");
-    const offline = () => record("Connection lost.");
-    window.addEventListener("online", online);
-    window.addEventListener("offline", offline);
-    const unsubscribe = useObservatoryStore.subscribe((state, previous) => {
-      const text = describeChange(state, previous);
-      if (text) record(text);
-    });
-    return () => {
-      window.removeEventListener("online", online);
-      window.removeEventListener("offline", offline);
-      unsubscribe();
-    };
-  }, []);
-
-  return entry;
-}
+const OPENING_LINE: LogEntry = {
+  text: "Interface ready. Awaiting input...",
+  at: null,
+};
 
 /** Recruiter: one slow line, rotating through things that are true now. */
 function AmbientLog({
@@ -150,10 +99,12 @@ function ObservantLog({ entry }: { entry: LogEntry }) {
 
 /** Engineer: segmented readout of real session signals. */
 function EngineerReadout({
+  onOpenTerminal,
   entry,
   secure,
   sessionTime,
 }: {
+  onOpenTerminal?: () => void;
   entry: LogEntry;
   secure: boolean | null;
   sessionTime: string;
@@ -161,15 +112,32 @@ function EngineerReadout({
   const segment = "border-l border-white/10 pl-3 whitespace-nowrap";
   const label = "uppercase tracking-wider";
 
+  const log = (
+    <>
+      <span className={`${label} hidden sm:inline`}>System log</span>{" "}
+      <span className="text-observatory-ink">
+        {entry.at ? `[${entry.at}] ` : ""}
+        {entry.text}
+      </span>
+    </>
+  );
+  const logClass = "min-w-0 flex-1 truncate text-observatory-cyan";
+
   return (
     <>
-      <p className="min-w-0 flex-1 truncate text-observatory-cyan">
-        <span className={`${label} hidden sm:inline`}>System log</span>{" "}
-        <span className="text-observatory-ink">
-          {entry.at ? `[${entry.at}] ` : ""}
-          {entry.text}
-        </span>
-      </p>
+      {onOpenTerminal ? (
+        <button
+          type="button"
+          aria-label="Open Terminal to read the system log"
+          title="Open Terminal"
+          className={`${logClass} rounded text-left hover:text-observatory-ink focus-visible:outline focus-visible:outline-1`}
+          onClick={onOpenTerminal}
+        >
+          {log}
+        </button>
+      ) : (
+        <p className={logClass}>{log}</p>
+      )}
       <p className={`${segment} hidden md:block`}>
         <span className={label}>Visitor</span>{" "}
         <span className="text-observatory-ink">
@@ -198,9 +166,12 @@ function EngineerReadout({
 export function StatusStrip({
   mode,
   startedAt,
+  onOpenTerminal,
 }: {
   mode: ObservatoryMode;
   startedAt: number | null;
+  /** Given only where a Terminal exists to open. */
+  onOpenTerminal?: () => void;
 }) {
   const activeTitle = useObservatoryStore(
     (state) =>
@@ -212,7 +183,10 @@ export function StatusStrip({
       )?.title,
   );
   const sessionTime = useSessionTime(startedAt);
-  const entry = useSessionLog();
+  useSessionLogRecorder();
+  const entry: LogEntry =
+    useSessionLog((state) => state.entries[state.entries.length - 1]) ??
+    OPENING_LINE;
   const [secure, setSecure] = useState<boolean | null>(null);
   const [quiet, setQuiet] = useState(false);
   const autoHides = mode !== "engineer";
@@ -262,6 +236,7 @@ export function StatusStrip({
         <ObservantLog entry={entry} />
       ) : (
         <EngineerReadout
+          onOpenTerminal={onOpenTerminal}
           entry={entry}
           secure={secure}
           sessionTime={sessionTime}

@@ -30,6 +30,7 @@ export const APP_IDS = [
   "profile",
   "lab",
   "certifications",
+  "terminal",
 ] as const;
 
 export type AppId = (typeof APP_IDS)[number];
