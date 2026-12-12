@@ -8,6 +8,18 @@ export const MODE_ORDER: readonly ObservatoryMode[] = [
   "engineer",
 ];
 
+/**
+ * Left to right on the gateway, as in the locked wireframe: Recruiter, the
+ * recommended path, sits in the centre. MODE_ORDER stays the canonical order
+ * used elsewhere (the mode switch); this is only the gateway's layout, and
+ * its keyboard order, so arrow keys always move the way the cards sit.
+ */
+export const GATEWAY_ORDER: readonly ObservatoryMode[] = [
+  "explorer",
+  "recruiter",
+  "engineer",
+];
+
 export interface ModeGatewayContent {
   readonly title: string;
   readonly description: string;
@@ -42,6 +54,16 @@ export const MODE_GATEWAY_CONTENT: Record<ObservatoryMode, ModeGatewayContent> =
         "A deeper view of architecture, implementation, and the trade-offs behind the system.",
     },
   };
+
+export function getNextGatewayMode(
+  currentMode: ObservatoryMode,
+  direction: 1 | -1,
+): ObservatoryMode {
+  const currentIndex = GATEWAY_ORDER.indexOf(currentMode);
+  const nextIndex =
+    (currentIndex + direction + GATEWAY_ORDER.length) % GATEWAY_ORDER.length;
+  return GATEWAY_ORDER[nextIndex];
+}
 
 export function getNextMode(
   currentMode: ObservatoryMode,
