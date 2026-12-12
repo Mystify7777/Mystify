@@ -195,25 +195,93 @@ describe("StatusStrip mode variants", () => {
     expect(document.documentElement.dataset.strip).toBeUndefined();
   });
 
-  it("opens the Terminal from the Engineer log only when one exists", async () => {
-    const onOpenTerminal = vi.fn();
-    const { rerender } = render(
-      <StatusStrip mode="engineer" startedAt={null} />,
-    );
-    expect(screen.queryByRole("button", { name: /Open Terminal/ })).toBeNull();
+  describe("passive log panel", () => {
+    const openLog = async (onOpenTerminal?: () => void) => {
+      const user = userEvent.setup();
+      render(
+        <StatusStrip
+          mode="engineer"
+          startedAt={null}
+          onOpenTerminal={onOpenTerminal}
+        />,
+      );
+      const button = screen.getByRole("button", { name: "System log" });
+      await user.click(button);
+      return { user, button };
+    };
+    const panel = () => screen.queryByRole("dialog", { name: /System log/ });
+    const handle = () => screen.getByRole("separator");
 
-    rerender(
-      <StatusStrip
-        mode="engineer"
-        startedAt={null}
-        onOpenTerminal={onOpenTerminal}
-      />,
-    );
-    await userEvent.click(
-      screen.getByRole("button", { name: /Open Terminal/ }),
-    );
+    it("opens read-only with the session's events and no input", async () => {
+      const { button } = await openLog();
+      expect(screen.getByRole("log").textContent).toBe(
+        "No events recorded yet.",
+      );
+      act(() => store().openWindow(WINDOW));
 
-    expect(onOpenTerminal).toHaveBeenCalledOnce();
+      expect(button.getAttribute("aria-expanded")).toBe("true");
+      expect(panel()).not.toBeNull();
+      expect(screen.getByRole("log").textContent).toMatch(
+        /\[\d\d:\d\d:\d\d\] Contact opened\./,
+      );
+      expect(screen.queryByRole("textbox")).toBeNull();
+      expect(handle().getAttribute("aria-valuenow")).toBe("48");
+    });
+
+    it("closes on Escape and returns focus to the System Log button", async () => {
+      const { user, button } = await openLog();
+
+      await user.keyboard("{Escape}");
+
+      expect(panel()).toBeNull();
+      expect(document.activeElement).toBe(button);
+    });
+
+    it("closes on an outside click, and on the close button", async () => {
+      const { user } = await openLog();
+      await user.click(document.body);
+      expect(panel()).toBeNull();
+
+      await user.click(screen.getByRole("button", { name: "System log" }));
+      await user.click(
+        screen.getByRole("button", { name: "Close system log" }),
+      );
+      expect(panel()).toBeNull();
+    });
+
+    it("resizes with the keyboard between 35% and 70%", async () => {
+      const { user } = await openLog();
+      handle().focus();
+
+      await user.keyboard("{ArrowUp}");
+      expect(handle().getAttribute("aria-valuenow")).toBe("53");
+      await user.keyboard("{End}");
+      expect(handle().getAttribute("aria-valuenow")).toBe("70");
+      await user.keyboard("{ArrowUp}");
+      expect(handle().getAttribute("aria-valuenow")).toBe("70");
+      await user.keyboard("{Home}{ArrowDown}");
+      expect(handle().getAttribute("aria-valuenow")).toBe("35");
+      expect(panel()?.getAttribute("style")).toContain("35vh");
+    });
+
+    it("opens the Active Terminal from one button, only where one exists", async () => {
+      const onOpenTerminal = vi.fn();
+      const { user } = await openLog(onOpenTerminal);
+
+      await user.click(
+        screen.getByRole("button", { name: "Open Active Terminal →" }),
+      );
+
+      expect(onOpenTerminal).toHaveBeenCalledOnce();
+      expect(panel()).toBeNull();
+    });
+
+    it("has no terminal button when there is no Terminal", async () => {
+      await openLog();
+      expect(
+        screen.queryByRole("button", { name: /Active Terminal/ }),
+      ).toBeNull();
+    });
   });
 
   it("timestamps real events for Engineer", () => {

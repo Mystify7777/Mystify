@@ -206,6 +206,7 @@ export function Dock({
     active: `${id}-active`,
     open: `${id}-open`,
     restricted: `${id}-restricted`,
+    terminalRestricted: `${id}-terminal-restricted`,
     unbuilt: `${id}-unbuilt`,
   };
 
@@ -300,8 +301,8 @@ export function Dock({
           data-state="restricted"
           aria-disabled="true"
           aria-haspopup="dialog"
-          aria-describedby={describe.restricted}
-          title="Available in Engineer mode"
+          aria-describedby={describe.terminalRestricted}
+          title="Available in Explorer and Engineer modes"
           className={`${BUTTON} ${BLOCKED} focus-visible:outline-current`}
           onClick={(event) => explain("Terminal", event.currentTarget)}
         >
@@ -339,6 +340,9 @@ export function Dock({
         <span id={describe.active}>Active window</span>
         <span id={describe.open}>Open in the background</span>
         <span id={describe.restricted}>Available in Engineer mode</span>
+        <span id={describe.terminalRestricted}>
+          Available in Explorer and Engineer modes
+        </span>
         <span id={describe.unbuilt}>Not built yet</span>
       </div>
 
@@ -357,7 +361,9 @@ export function Dock({
         >
           <p className={ENGINEER_ONLY.has(notice) ? "px-5" : undefined}>
             {ENGINEER_ONLY.has(notice)
-              ? `${notice === "engine-room" ? "Engine Room" : notice} is available in ${MODE_GATEWAY_CONTENT.engineer.title} mode.`
+              ? notice === "Terminal"
+                ? `Terminal is available in ${MODE_GATEWAY_CONTENT.explorer.title} and ${MODE_GATEWAY_CONTENT.engineer.title} modes.`
+                : `Engine Room is available in ${MODE_GATEWAY_CONTENT.engineer.title} mode.`
               : `${notice} isn't built yet.`}
           </p>
           {ENGINEER_ONLY.has(notice) ? (

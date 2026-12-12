@@ -1,8 +1,12 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { MODE_GATEWAY_CONTENT } from "@/components/modes/mode-gateway";
 import { MODE_TEXT } from "@/components/shell/mode-accent";
+import {
+  PassiveLogPanel,
+  type CloseOptions,
+} from "@/components/shell/passive-log-panel";
 import {
   useSessionLog,
   useSessionLogRecorder,
@@ -100,12 +104,16 @@ function ObservantLog({ entry }: { entry: LogEntry }) {
 
 /** Engineer: segmented readout of real session signals. */
 function EngineerReadout({
-  onOpenTerminal,
+  logOpen,
+  onToggleLog,
+  logButtonRef,
   entry,
   secure,
   sessionTime,
 }: {
-  onOpenTerminal?: () => void;
+  logOpen: boolean;
+  onToggleLog: () => void;
+  logButtonRef: React.RefObject<HTMLButtonElement | null>;
   entry: LogEntry;
   secure: boolean | null;
   sessionTime: string;
@@ -126,19 +134,18 @@ function EngineerReadout({
 
   return (
     <>
-      {onOpenTerminal ? (
-        <button
-          type="button"
-          aria-label="Open Terminal to read the system log"
-          title="Open Terminal"
-          className={`${logClass} rounded text-left hover:text-observatory-ink focus-visible:outline focus-visible:outline-1`}
-          onClick={onOpenTerminal}
-        >
-          {log}
-        </button>
-      ) : (
-        <p className={logClass}>{log}</p>
-      )}
+      <button
+        ref={logButtonRef}
+        type="button"
+        aria-label="System log"
+        aria-haspopup="dialog"
+        aria-expanded={logOpen}
+        title="Open the system log"
+        className={`${logClass} rounded text-left hover:text-observatory-ink focus-visible:outline focus-visible:outline-1`}
+        onClick={onToggleLog}
+      >
+        {log}
+      </button>
       <p className={`${segment} hidden md:block`}>
         <span className={label}>Visitor</span>{" "}
         <span className="text-observatory-ink">
@@ -190,6 +197,8 @@ export function StatusStrip({
     OPENING_LINE;
   const [secure, setSecure] = useState<boolean | null>(null);
   const [quiet, setQuiet] = useState(false);
+  const [logOpen, setLogOpen] = useState(false);
+  const logButtonRef = useRef<HTMLButtonElement>(null);
   const autoHides = mode !== "engineer";
   const switchedOff = useChaosOff("strip");
 
@@ -221,38 +230,59 @@ export function StatusStrip({
     };
   }, [autoHides, mode, activeTitle]);
 
+  // The log belongs to Engineer; leaving the mode closes it.
+  useEffect(() => {
+    if (mode !== "engineer") setLogOpen(false);
+  }, [mode]);
+
+  const closeLog = useCallback(({ restoreFocus }: CloseOptions) => {
+    setLogOpen(false);
+    if (restoreFocus) logButtonRef.current?.focus();
+  }, []);
+
   // The recorder above keeps running: only the readout goes away.
   if (switchedOff) return null;
 
   return (
-    <footer
-      aria-label="Session status"
-      data-quiet={quiet}
-      data-mode={mode}
-      className={`fixed inset-x-0 bottom-0 z-[950] h-9 items-center gap-3 border-t border-white/10 bg-observatory-panel px-2 font-mono text-[10px] text-observatory-muted transition-opacity duration-observatory focus-within:opacity-100 motion-reduce:transition-none sm:px-4 ${autoHides ? "hidden [@media(min-width:640px)_and_(min-height:501px)]:flex" : "flex"} ${quiet ? "opacity-0" : "opacity-100"}`}
-    >
-      {mode === "recruiter" ? (
-        <AmbientLog
-          activeTitle={activeTitle}
-          secure={secure === true}
-          sessionTime={sessionTime}
-        />
-      ) : mode === "explorer" ? (
-        <ObservantLog entry={entry} />
-      ) : (
-        <EngineerReadout
-          onOpenTerminal={onOpenTerminal}
-          entry={entry}
-          secure={secure}
-          sessionTime={sessionTime}
-        />
-      )}
-      <span
-        className={`${MODE_TEXT[mode]} opacity-60`}
-        title="Portfolio version"
+    <>
+      <footer
+        aria-label="Session status"
+        data-quiet={quiet}
+        data-mode={mode}
+        className={`fixed inset-x-0 bottom-0 z-[950] h-9 items-center gap-3 border-t border-white/10 bg-observatory-panel px-2 font-mono text-[10px] text-observatory-muted transition-opacity duration-observatory focus-within:opacity-100 motion-reduce:transition-none sm:px-4 ${autoHides ? "hidden [@media(min-width:640px)_and_(min-height:501px)]:flex" : "flex"} ${quiet ? "opacity-0" : "opacity-100"}`}
       >
-        v{packageJson.version}
-      </span>
-    </footer>
+        {mode === "recruiter" ? (
+          <AmbientLog
+            activeTitle={activeTitle}
+            secure={secure === true}
+            sessionTime={sessionTime}
+          />
+        ) : mode === "explorer" ? (
+          <ObservantLog entry={entry} />
+        ) : (
+          <EngineerReadout
+            logOpen={logOpen}
+            onToggleLog={() => setLogOpen((open) => !open)}
+            logButtonRef={logButtonRef}
+            entry={entry}
+            secure={secure}
+            sessionTime={sessionTime}
+          />
+        )}
+        <span
+          className={`${MODE_TEXT[mode]} opacity-60`}
+          title="Portfolio version"
+        >
+          v{packageJson.version}
+        </span>
+      </footer>
+      {mode === "engineer" && logOpen ? (
+        <PassiveLogPanel
+          opener={logButtonRef}
+          onClose={closeLog}
+          onOpenTerminal={onOpenTerminal}
+        />
+      ) : null}
+    </>
   );
 }
