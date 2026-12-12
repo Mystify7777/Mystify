@@ -58,7 +58,10 @@ export function ModalOverlay({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="max-h-full w-full max-w-md overflow-y-auto rounded-xl border border-white/10 bg-observatory-elevated p-5 text-center font-sans text-sm text-observatory-ink shadow-2xl"
+        // Focusable itself, so a click on its text lands focus here rather
+        // than on the page behind, and Escape and Tab keep working.
+        tabIndex={-1}
+        className="max-h-full w-full max-w-md overflow-y-auto rounded-xl border border-white/10 bg-observatory-elevated p-5 text-center font-sans text-sm text-observatory-ink shadow-2xl outline-none"
         onKeyDown={onKeyDown}
       >
         <h2 id={titleId} className="mb-3 text-base font-medium">

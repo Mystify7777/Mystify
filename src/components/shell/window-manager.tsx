@@ -16,6 +16,7 @@ import {
   KEY_STEP,
   moveRect,
   resizeRect,
+  snapToEdges,
   type Rect,
   type Size,
 } from "@/components/shell/window-geometry";
@@ -101,7 +102,12 @@ function Frame({ item, children }: PropsWithChildren<{ item: ShellWindow }>) {
   const [space, setSpace] = useState<Size | null>(null);
   const [rect, setRect] = useState<Rect | null>(null);
   const [maximized, setMaximized] = useState(false);
-  const drag = useRef<{ x: number; y: number; from: Rect } | null>(null);
+  const drag = useRef<{
+    x: number;
+    y: number;
+    from: Rect;
+    moved: boolean;
+  } | null>(null);
   const shown = !item.isMinimized && !item.isSuspended;
 
   useLayoutEffect(() => {
@@ -148,15 +154,24 @@ function Frame({ item, children }: PropsWithChildren<{ item: ShellWindow }>) {
     setRect((current) => current && change(current, ...step, space));
   };
 
-  const dragProps = (change: typeof moveRect | typeof resizeRect) => ({
+  const dragProps = (
+    change: typeof moveRect | typeof resizeRect,
+    snapOnRelease = false,
+  ) => ({
     onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
       if (event.button !== 0 || !rect) return;
-      drag.current = { x: event.clientX, y: event.clientY, from: rect };
+      drag.current = {
+        x: event.clientX,
+        y: event.clientY,
+        from: rect,
+        moved: false,
+      };
       event.currentTarget.setPointerCapture?.(event.pointerId);
     },
     onPointerMove: (event: React.PointerEvent) => {
       const start = drag.current;
       if (!start || !space) return;
+      start.moved = true;
       setRect(
         change(
           start.from,
@@ -167,7 +182,13 @@ function Frame({ item, children }: PropsWithChildren<{ item: ShellWindow }>) {
       );
     },
     onPointerUp: () => {
+      const finished = drag.current;
       drag.current = null;
+      // Snap to an edge on release, and only after a real drag: a plain click
+      // on the title bar must not move the window.
+      if (snapOnRelease && finished?.moved && space) {
+        setRect((current) => current && snapToEdges(current, space));
+      }
     },
     onPointerCancel: () => {
       drag.current = null;
@@ -245,7 +266,7 @@ function Frame({ item, children }: PropsWithChildren<{ item: ShellWindow }>) {
               aria-label={`Move ${item.title} (drag, or use the arrow keys)`}
               className="h-full min-w-0 flex-1 cursor-move touch-none truncate text-left focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1"
               onKeyDown={(event) => nudge(event, moveRect)}
-              {...dragProps(moveRect)}
+              {...dragProps(moveRect, true)}
             >
               {item.title}
             </button>
