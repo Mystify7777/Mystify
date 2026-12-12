@@ -3,10 +3,9 @@
 import { useRef, useState } from "react";
 import type { KeyboardEvent, SVGProps } from "react";
 import {
-  getNextMode,
+  GATEWAY_ORDER,
+  getNextGatewayMode,
   MODE_GATEWAY_CONTENT,
-  MODE_ORDER,
-  type ModeGatewayContent,
 } from "@/components/modes/mode-gateway";
 import {
   useObservatoryStore,
@@ -186,6 +185,15 @@ function ModeIllustration({
   );
 }
 
+const ACCENT: Record<ObservatoryMode, string> = {
+  recruiter: "var(--observatory-amber)",
+  explorer: "var(--observatory-violet)",
+  engineer: "var(--observatory-cyan)",
+};
+
+const tint = (accent: string, percent: number) =>
+  `color-mix(in srgb, ${accent} ${percent}%, transparent)`;
+
 function ModeCard({
   mode,
   selected,
@@ -202,12 +210,8 @@ function ModeCard({
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
 }) {
   const content = MODE_GATEWAY_CONTENT[mode];
-  const accent =
-    mode === "recruiter"
-      ? "var(--observatory-amber)"
-      : mode === "explorer"
-        ? "var(--observatory-violet)"
-        : "var(--observatory-cyan)";
+  const accent = ACCENT[mode];
+  const recommended = mode === "recruiter";
 
   return (
     <button
@@ -218,61 +222,75 @@ function ModeCard({
       tabIndex={selected ? 0 : -1}
       onClick={() => onSelect(mode)}
       onKeyDown={onKeyDown}
-      className="group relative min-h-28 rounded-observatory border bg-observatory-panel/80 p-3 text-left transition duration-observatory hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-observatory-surface lg:min-h-60 lg:p-6"
+      data-mode={mode}
+      data-selected={selected}
+      className={`group relative rounded-observatory border bg-gradient-to-b from-white/[0.04] to-transparent p-3 text-left transition duration-observatory motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-observatory-surface lg:p-6 ${
+        recommended ? "lg:min-h-[19rem]" : "lg:min-h-[16.5rem] lg:self-end"
+      } ${selected ? "bg-observatory-panel" : "bg-observatory-panel/60 hover:bg-observatory-panel/80"}`}
       style={{
-        borderColor: selected
-          ? accent
-          : mode === "recruiter"
-            ? "rgba(201,146,74,0.38)"
-            : mode === "explorer"
-              ? "rgba(155,127,212,0.38)"
-              : "rgba(0,212,255,0.38)",
+        borderColor: selected ? accent : tint(accent, 32),
         boxShadow: selected
-          ? `0 0 0 1px ${accent}, 0 0 28px color-mix(in srgb, ${accent} 20%, transparent), inset 0 0 32px color-mix(in srgb, ${accent} 7%, transparent)`
+          ? `0 0 0 1px ${accent}, 0 0 32px ${tint(accent, 22)}, inset 0 0 36px ${tint(accent, 8)}`
           : undefined,
+        // The ring is the accent, so a focused card is still recognisably its own.
+        ["--tw-ring-color" as string]: accent,
       }}
     >
-      <span className="grid grid-cols-[4rem_minmax(0,1fr)_1rem] items-center gap-3 lg:block">
+      <span className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 lg:flex lg:h-full lg:flex-col lg:items-center lg:gap-0 lg:text-center">
         <span
-          className="row-span-2 flex h-14 w-14 items-center justify-center lg:mx-auto lg:mt-8 lg:h-32 lg:w-full"
+          className={`row-span-2 flex h-14 w-14 items-center justify-center transition duration-observatory motion-reduce:transition-none lg:mt-4 lg:h-28 lg:w-full ${
+            selected ? "" : "opacity-75 group-hover:opacity-100"
+          }`}
           style={{ color: accent }}
         >
           <ModeIllustration
             mode={mode}
-            className="h-full w-full max-w-14 transition duration-observatory group-hover:scale-[1.03] lg:max-w-32"
+            className="h-full w-full max-w-14 lg:max-w-28"
           />
         </span>
-        <span className="min-w-0 lg:mt-3 lg:block lg:text-center">
+
+        <span className="flex min-w-0 flex-wrap items-center gap-2 lg:mt-5 lg:justify-center">
           <span
-            className="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] lg:justify-center lg:tracking-[0.22em]"
-            style={{ color: selected ? accent : "var(--observatory-muted)" }}
+            className="font-mono text-xs font-semibold uppercase tracking-[0.16em] lg:text-sm lg:tracking-[0.22em]"
+            style={{ color: selected ? accent : "var(--observatory-ink)" }}
           >
-            <span>{content.title}</span>
-            {mode === "recruiter" ? (
-              <span
-                className="rounded-full border px-2 py-0.5 text-[8px] tracking-[0.1em] lg:py-1 lg:text-[9px] lg:tracking-[0.16em]"
-                style={{ borderColor: accent, color: accent }}
-              >
-                Recommended
-              </span>
-            ) : null}
+            {content.title}
+            <span className="hidden lg:inline"> mode</span>
           </span>
-          <span className="mt-1 block text-sm leading-5 text-observatory-muted lg:mx-auto lg:mt-3 lg:max-w-[17rem] lg:text-center lg:leading-6">
-            {content.description}
-          </span>
+          {recommended ? (
+            <span
+              className="rounded-full border px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] lg:absolute lg:right-3 lg:top-3"
+              style={{ borderColor: tint(accent, 70), color: accent }}
+            >
+              Recommended
+            </span>
+          ) : null}
         </span>
+
+        <span className="col-start-2 block text-sm leading-5 text-observatory-muted lg:mx-auto lg:mt-2 lg:max-w-[16rem] lg:leading-6">
+          {content.description}
+        </span>
+
         <span
-          aria-hidden="true"
-          className="h-3 w-3 justify-self-end rounded-full border lg:absolute lg:bottom-5 lg:right-5"
-          style={{
-            borderColor: selected ? accent : "rgba(138,147,158,0.7)",
-            backgroundColor: selected ? accent : "transparent",
-            boxShadow: selected ? `0 0 12px ${accent}` : undefined,
-          }}
-        />
+          className="col-start-3 row-span-2 row-start-1 flex items-center gap-2 justify-self-end font-mono text-[10px] uppercase tracking-[0.14em] lg:mt-auto lg:pt-5"
+          style={{ color: selected ? accent : "var(--observatory-muted)" }}
+        >
+          <span className="hidden lg:inline">
+            {selected ? "Selected" : "Select"}
+          </span>
+          <span
+            aria-hidden="true"
+            className="h-3 w-3 rounded-full border"
+            style={{
+              borderColor: selected ? accent : "rgba(138,147,158,0.7)",
+              backgroundColor: selected ? accent : "transparent",
+              boxShadow: selected ? `0 0 12px ${accent}` : undefined,
+            }}
+          />
+        </span>
       </span>
       <span className="sr-only">
-        {index + 1} of {MODE_ORDER.length}
+        {index + 1} of {GATEWAY_ORDER.length}
       </span>
     </button>
   );
@@ -284,12 +302,9 @@ export function ModeSelector() {
     useState<ObservatoryMode>("recruiter");
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  const selectedContent: ModeGatewayContent =
-    MODE_GATEWAY_CONTENT[selectedMode];
-
-  const selectMode = (nextMode: ObservatoryMode) => {
-    setSelectedMode(nextMode);
-  };
+  const selectedContent = MODE_GATEWAY_CONTENT[selectedMode];
+  const accent = ACCENT[selectedMode];
+  const selectedIndex = GATEWAY_ORDER.indexOf(selectedMode);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (
@@ -303,29 +318,17 @@ export function ModeSelector() {
 
     event.preventDefault();
     const isForward = event.key === "ArrowRight" || event.key === "ArrowDown";
-    const nextMode = getNextMode(selectedMode, isForward ? 1 : -1);
-    const nextIndex = MODE_ORDER.indexOf(nextMode);
+    const nextMode = getNextGatewayMode(selectedMode, isForward ? 1 : -1);
     setSelectedMode(nextMode);
-    buttonRefs.current[nextIndex]?.focus();
+    buttonRefs.current[GATEWAY_ORDER.indexOf(nextMode)]?.focus();
   };
 
   return (
+    // Bottom padding keeps the action clear of the dock pill on small screens.
     <section
       aria-labelledby="mode-selector-heading"
-      className="relative mx-auto w-full max-w-6xl"
+      className="relative mx-auto w-full max-w-6xl pb-24 sm:pb-28"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-[8%] right-[8%] top-[22rem] hidden h-px lg:block"
-        style={{
-          background:
-            "linear-gradient(90deg, transparent, rgba(201,146,74,0.30) 12%, rgba(155,127,212,0.34) 50%, rgba(0,212,255,0.30) 88%, transparent)",
-        }}
-      >
-        <span className="absolute left-[16.66%] top-1/2 h-2 w-2 -translate-y-1/2 rounded-full border border-observatory-amber/70 bg-observatory-surface" />
-        <span className="absolute left-1/2 top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-observatory-violet/80 bg-observatory-surface" />
-        <span className="absolute right-[16.66%] top-1/2 h-2 w-2 -translate-y-1/2 rounded-full border border-observatory-cyan/70 bg-observatory-surface" />
-      </div>
       <header className="relative mx-auto max-w-3xl text-center">
         <p className="font-mono text-[10px] uppercase tracking-[0.32em] text-observatory-muted">
           Gateway / Select Lens
@@ -338,21 +341,21 @@ export function ModeSelector() {
           <span className="text-observatory-amber">perspective.</span>
         </h1>
         <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-observatory-muted sm:text-base">
-          One observatory. Three lenses to understand the work.
+          Different visitors seek different depths.
         </p>
       </header>
 
       <div
         role="radiogroup"
         aria-label="Observatory perspectives"
-        className="relative mt-10 grid gap-3 lg:mt-12 lg:grid-cols-3 lg:gap-5"
+        className="relative mt-10 grid gap-3 lg:mt-14 lg:grid-cols-[1fr_1.12fr_1fr] lg:gap-5"
       >
-        {MODE_ORDER.map((mode, index) => (
+        {GATEWAY_ORDER.map((mode, index) => (
           <ModeCard
             key={mode}
             mode={mode}
             selected={selectedMode === mode}
-            onSelect={selectMode}
+            onSelect={setSelectedMode}
             index={index}
             buttonRef={(element) => {
               buttonRefs.current[index] = element;
@@ -364,72 +367,42 @@ export function ModeSelector() {
 
       <section
         aria-labelledby="selected-perspective-heading"
-        className="relative mt-5 overflow-hidden rounded-observatory border border-white/10 bg-observatory-panel/85 shadow-[0_12px_50px_rgba(0,0,0,0.28)] sm:mt-6"
+        data-mode={selectedMode}
+        className="relative mt-6 rounded-observatory border bg-observatory-panel/90 shadow-[0_12px_50px_rgba(0,0,0,0.28)] transition-colors duration-observatory motion-reduce:transition-none lg:mt-7"
+        style={{ borderColor: tint(accent, 55) }}
       >
-        <div
-          className="absolute inset-y-0 left-0 w-1"
+        {/* Points at the selected card, so the panel reads as its continuation. */}
+        <span
+          aria-hidden="true"
+          data-connector
+          className="absolute -top-[7px] hidden h-3.5 w-3.5 -translate-x-1/2 rotate-45 border-l border-t bg-observatory-panel transition-[left] duration-observatory motion-reduce:transition-none lg:block"
           style={{
-            backgroundColor:
-              selectedMode === "recruiter"
-                ? "var(--observatory-amber)"
-                : selectedMode === "explorer"
-                  ? "var(--observatory-violet)"
-                  : "var(--observatory-cyan)",
+            left: `${((selectedIndex * 2 + 1) / (GATEWAY_ORDER.length * 2)) * 100}%`,
+            borderColor: tint(accent, 55),
           }}
         />
-        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-5 p-5 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:p-6 lg:p-7">
-          <div
-            className="flex h-14 w-14 shrink-0 items-center justify-center sm:h-20 sm:w-20"
-            style={{
-              color:
-                selectedMode === "recruiter"
-                  ? "var(--observatory-amber)"
-                  : selectedMode === "explorer"
-                    ? "var(--observatory-violet)"
-                    : "var(--observatory-cyan)",
-            }}
-          >
-            <ModeIllustration mode={selectedMode} className="h-full w-full" />
-          </div>
-
-          <div>
+        <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8 sm:p-6 lg:px-8 lg:py-7">
+          <div className="min-w-0">
             <p
               id="selected-perspective-heading"
               className="font-mono text-[10px] uppercase tracking-[0.24em]"
-              style={{
-                color:
-                  selectedMode === "recruiter"
-                    ? "var(--observatory-amber)"
-                    : selectedMode === "explorer"
-                      ? "var(--observatory-violet)"
-                      : "var(--observatory-cyan)",
-              }}
+              style={{ color: accent }}
             >
               {selectedContent.contextLabel}
             </p>
-            <p className="mt-2 max-w-3xl text-base leading-7 text-observatory-ink sm:text-lg">
+            <p className="mt-2 max-w-2xl text-base leading-7 text-observatory-ink sm:text-lg">
               {selectedContent.contextDescription}
+            </p>
+            <p className="mt-2 text-xs text-observatory-muted">
+              You can switch perspective any time from the status bar.
             </p>
           </div>
 
           <button
             type="button"
             onClick={() => setMode(selectedMode)}
-            className="col-span-2 min-h-12 w-full rounded-xl border px-6 py-3 font-mono text-xs font-semibold uppercase tracking-[0.16em] text-observatory-surface transition duration-observatory motion-reduce:transition-none hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-observatory-panel sm:col-span-1 sm:w-auto sm:min-w-52"
-            style={{
-              borderColor:
-                selectedMode === "recruiter"
-                  ? "var(--observatory-amber)"
-                  : selectedMode === "explorer"
-                    ? "var(--observatory-violet)"
-                    : "var(--observatory-cyan)",
-              backgroundColor:
-                selectedMode === "recruiter"
-                  ? "var(--observatory-amber)"
-                  : selectedMode === "explorer"
-                    ? "var(--observatory-violet)"
-                    : "var(--observatory-cyan)",
-            }}
+            className="min-h-12 w-full shrink-0 rounded-xl border px-6 py-3 font-mono text-xs font-semibold uppercase tracking-[0.16em] text-observatory-surface transition duration-observatory hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-observatory-panel motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:w-auto sm:min-w-52"
+            style={{ borderColor: accent, backgroundColor: accent }}
           >
             Enter {selectedContent.title}
             <span aria-hidden="true" className="ml-3 text-base">
