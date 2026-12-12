@@ -193,6 +193,18 @@ export function ObservatoryShell() {
   );
 
   const surfacedApps = appRegistry.forMode(mode);
+  // An app with a window, open or suspended, stays mounted: a window the mode
+  // does not offer is hidden (see useWindowBudget), never unmounted, so it
+  // comes back with its content as it was.
+  const mountedApps = appRegistry
+    .all()
+    .filter(
+      (app) =>
+        surfacedApps.includes(app) ||
+        windows.some(
+          (item) => item.id === app.id && (item.isOpen || item.isSuspended),
+        ),
+    );
   const toLauncher = (app: (typeof surfacedApps)[number]) => ({
     id: app.id,
     title: app.title,
@@ -475,7 +487,7 @@ export function ObservatoryShell() {
         ) : null}
 
         {observatoryBootComplete
-          ? surfacedApps.map((app) => {
+          ? mountedApps.map((app) => {
               const AppComponent = app.component;
               return (
                 <WindowManager key={app.id} windowId={app.id}>

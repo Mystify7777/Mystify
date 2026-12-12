@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { appRegistry } from "@/components/shell/apps/app-registry";
 import { MODE_WINDOW_LIMIT } from "@/components/shell/apps/contract";
 import { effectiveMode, surfacesIn } from "@/components/shell/apps/registry";
@@ -46,16 +46,25 @@ export function useWindowBudget() {
 
   // Never more windows on screen than the mode allows: after a mode switch, or
   // after restoring one of the extras, the least recently focused give way.
-  useEffect(() => {
+  // A layout effect, so a window the new mode does not offer is suspended
+  // before the browser paints and never shows for a frame.
+  useLayoutEffect(() => {
     const switched =
       previousMode.current !== null && previousMode.current !== mode;
     previousMode.current = mode;
     if (mode === null) return;
     const state = useObservatoryStore.getState();
     if (switched) {
+      // An app this mode does not offer is suspended, not closed; one it does
+      // offer comes back from suspension where it was left.
       state.windows.forEach((item) => {
         const app = appRegistry.get(item.id);
-        if (app && !surfacesIn(app, mode)) state.closeWindow(item.id);
+        if (!app) return;
+        if (!surfacesIn(app, mode)) {
+          if (item.isOpen) state.suspendWindow(item.id);
+        } else if (item.isSuspended) {
+          state.resumeWindow(item.id);
+        }
       });
     }
     const extra = useObservatoryStore

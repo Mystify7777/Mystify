@@ -4,9 +4,19 @@ export interface ShellWindow {
   id: WindowId;
   title: string;
   appId: string;
+  /**
+   * False while suspended: every reader that asks "is this window open?" then
+   * ignores it without needing to know about suspension.
+   */
   isOpen: boolean;
   isMinimized: boolean;
   zIndex: number;
+  /**
+   * Set when the current mode does not offer the window's app. The window
+   * keeps its identity, position in the stack and minimized state, and comes
+   * back when a mode that offers the app returns.
+   */
+  isSuspended?: boolean;
 }
 
 /**

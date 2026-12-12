@@ -72,6 +72,10 @@ interface ObservatoryState {
   minimizeWindow: (windowId: WindowId) => void;
   restoreWindow: (windowId: WindowId) => void;
   closeWindow: (windowId: WindowId) => void;
+  /** Takes an open window out of play without forgetting it. */
+  suspendWindow: (windowId: WindowId) => void;
+  /** Puts a suspended window back as it was. It does not take focus. */
+  resumeWindow: (windowId: WindowId) => void;
   addNotification: (notification: ShellNotification) => void;
   clearNotification: (notificationId: string) => void;
   clearAllNotifications: () => void;
@@ -120,7 +124,13 @@ export const useObservatoryStore = create<ObservatoryState>((set) => ({
         return {
           windows: state.windows.map((item) =>
             item.id === window.id
-              ? { ...item, isOpen: true, isMinimized: false, zIndex }
+              ? {
+                  ...item,
+                  isOpen: true,
+                  isSuspended: false,
+                  isMinimized: false,
+                  zIndex,
+                }
               : item,
           ),
           activeWindowId: window.id,
@@ -182,6 +192,39 @@ export const useObservatoryStore = create<ObservatoryState>((set) => ({
         ),
         activeWindowId: windowId,
         nextZIndex: state.nextZIndex + 1,
+      };
+    }),
+  suspendWindow: (windowId) =>
+    set((state) => {
+      if (!state.windows.some((item) => item.id === windowId && item.isOpen)) {
+        return state;
+      }
+      const windows = state.windows.map((item) =>
+        item.id === windowId
+          ? { ...item, isOpen: false, isSuspended: true }
+          : item,
+      );
+      return {
+        windows,
+        activeWindowId:
+          state.activeWindowId === windowId
+            ? topmostShowing(windows)
+            : state.activeWindowId,
+      };
+    }),
+  resumeWindow: (windowId) =>
+    set((state) => {
+      if (
+        !state.windows.some((item) => item.id === windowId && item.isSuspended)
+      ) {
+        return state;
+      }
+      return {
+        windows: state.windows.map((item) =>
+          item.id === windowId
+            ? { ...item, isOpen: true, isSuspended: false }
+            : item,
+        ),
       };
     }),
   closeWindow: (windowId) =>
