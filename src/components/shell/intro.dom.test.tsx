@@ -47,7 +47,7 @@ async function runCommand(
   label: RegExp,
 ) {
   await user.click(screen.getByRole("button", { name: "Commands" }));
-  await user.click(screen.getByRole("button", { name: label }));
+  await user.click(screen.getByRole("option", { name: label }));
 }
 
 afterEach(() => {
