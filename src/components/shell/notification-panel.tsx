@@ -49,9 +49,9 @@ interface NotificationPanelProps {
 }
 
 /**
- * The bell's dropdown: a flat, newest-first list. Recruiter has no actions
- * (opening it marks everything read), Explorer can clear all, Engineer marks
- * all read by hand. The wireframe's categories are not drawn: nothing here
+ * The bell's dropdown: a flat, newest-first list. Recruiter has no actions at
+ * all (opening it marks everything read), Explorer can dismiss one or clear
+ * all, Engineer can dismiss one or mark all read by hand. The wireframe's categories are not drawn: nothing here
  * carries one.
  */
 export const NotificationPanel = forwardRef<
@@ -117,14 +117,16 @@ export const NotificationPanel = forwardRef<
               <span className="shrink-0 font-mono text-[10px] leading-5 text-observatory-muted">
                 {timeAgo(item.createdAt, now)}
               </span>
-              <button
-                type="button"
-                aria-label={`Dismiss: ${item.message}`}
-                className="shrink-0 rounded px-1 font-mono text-xs leading-5 text-observatory-muted hover:text-observatory-ink focus-visible:outline focus-visible:outline-1"
-                onClick={() => onDismiss(item.id)}
-              >
-                ×
-              </button>
+              {mode !== "recruiter" ? (
+                <button
+                  type="button"
+                  aria-label={`Dismiss: ${item.message}`}
+                  className="shrink-0 rounded px-1 font-mono text-xs leading-5 text-observatory-muted hover:text-observatory-ink focus-visible:outline focus-visible:outline-1"
+                  onClick={() => onDismiss(item.id)}
+                >
+                  ×
+                </button>
+              ) : null}
             </li>
           ))}
         </ul>

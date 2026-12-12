@@ -38,7 +38,7 @@ afterEach(() => {
 describe("notification panel", () => {
   it("lists notices newest first with their age, and dismisses one", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    setMode("recruiter");
+    setMode("explorer");
     add("old", "info", 12);
     add("new", "info", 0);
     render(<StatusBar />);
@@ -54,6 +54,21 @@ describe("notification panel", () => {
     expect(within(panel()).getAllByRole("listitem")).toHaveLength(1);
     expect(store().notifications.map((item) => item.id)).toEqual(["old"]);
     expect(document.activeElement).toBe(panel());
+  });
+
+  it("offers dismissal in Explorer and Engineer but never in Recruiter", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    for (const mode of ["explorer", "engineer", "recruiter"] as const) {
+      act(() => useObservatoryStore.setState({ notifications: [] }));
+      setMode(mode);
+      add("a");
+      const { unmount } = render(<StatusBar />);
+      await user.click(bell());
+      expect(
+        within(panel()).queryAllByRole("button", { name: /^Dismiss/ }),
+      ).toHaveLength(mode === "recruiter" ? 0 : 1);
+      unmount();
+    }
   });
 
   it("badges warnings and important notices but not info", () => {

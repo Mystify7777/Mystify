@@ -195,7 +195,7 @@ export function ObservatoryShell() {
         id: `launch-${request.appId}-${Date.now()}`,
         createdAt: Date.now(),
         message: `${title} is not available here.`,
-        severity: "important",
+        severity: "warning",
       });
     },
     [openWindow, openWithinLimit, addNotification],
@@ -324,7 +324,7 @@ export function ObservatoryShell() {
             id: `intro-reset-${Date.now()}`,
             createdAt: Date.now(),
             message: "Both intros will play on your next visit.",
-            severity: "important",
+            severity: "info",
           });
         },
       },
