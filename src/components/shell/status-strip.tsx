@@ -7,6 +7,7 @@ import {
   useSessionLog,
   useSessionLogRecorder,
 } from "@/components/shell/session-log";
+import { useChaosOff } from "@/components/shell/chaos";
 import { useSessionTime } from "@/components/shell/session";
 import type { ObservatoryMode } from "@/lib/observatory-mode";
 import { useObservatoryStore } from "@/state/use-observatory-store";
@@ -190,6 +191,7 @@ export function StatusStrip({
   const [secure, setSecure] = useState<boolean | null>(null);
   const [quiet, setQuiet] = useState(false);
   const autoHides = mode !== "engineer";
+  const switchedOff = useChaosOff("strip");
 
   useEffect(() => setSecure(window.location.protocol === "https:"), []);
 
@@ -218,6 +220,9 @@ export function StatusStrip({
       window.removeEventListener("pointermove", reveal);
     };
   }, [autoHides, mode, activeTitle]);
+
+  // The recorder above keeps running: only the readout goes away.
+  if (switchedOff) return null;
 
   return (
     <footer

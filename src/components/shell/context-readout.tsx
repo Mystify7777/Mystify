@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { useChaosCount } from "@/components/shell/chaos";
 import { useObservatoryStore } from "@/state/use-observatory-store";
 import type { ObservatoryMode } from "@/lib/observatory-mode";
 
@@ -25,6 +26,7 @@ const WINDOW_LINE: Record<string, string> = {
   certifications: "Proof of learning.",
   contact: "Ready to connect.",
 };
+const STRESS_LINE = "⚠ System under stress.";
 const EXPLORING_LINE = "There's more than you can see.";
 const REVISIT_LINE = "You've been here before.";
 
@@ -41,6 +43,7 @@ export function ContextReadout({ mode }: { mode: ObservatoryMode }) {
       state.windows.find((item) => item.id === state.activeWindowId)?.title,
   );
   const closedIds = useRef(new Set<string>());
+  const stressed = useChaosCount() > 0;
 
   // Notice a window being opened again after it was closed.
   useEffect(
@@ -100,6 +103,7 @@ export function ContextReadout({ mode }: { mode: ObservatoryMode }) {
 
   const line =
     transient?.text ??
+    (mode === "engineer" && stressed ? STRESS_LINE : undefined) ??
     windowLine ??
     (idle ? LONG_IDLE_LINE[mode] : undefined) ??
     IDLE_LINE[mode];

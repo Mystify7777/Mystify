@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
+import { ChaosGate } from "@/components/shell/chaos";
+import { ChaosPanel } from "@/components/shell/chaos-panel";
 import { CommandPalette } from "@/components/shell/command-palette";
 import { Dock } from "@/components/shell/dock";
 import { ModeSelector } from "@/components/modes/mode-selector";
@@ -352,7 +354,11 @@ export function ObservatoryShell() {
     <main
       className={`relative isolate overflow-x-clip bg-observatory-surface font-sans text-observatory-ink ${observatoryBootComplete ? "min-h-screen" : "observatory-boot-shell"}`}
     >
-      {observatoryBootComplete && <EnvironmentBackground mode={mode} />}
+      {observatoryBootComplete && (
+        <ChaosGate id="background">
+          <EnvironmentBackground mode={mode} />
+        </ChaosGate>
+      )}
       <StatusBar
         onTogglePalette={observatoryBootComplete ? togglePalette : undefined}
         onOpenProfile={
@@ -496,28 +502,33 @@ export function ObservatoryShell() {
 
       {observatoryBootComplete ? (
         <>
-          <Notifications />
-          <Dock
-            projects={
-              mode === null
-                ? undefined
-                : {
-                    windowId: PROJECTS_WINDOW.id,
-                    onOpen: openProjectsFromDock,
-                  }
-            }
-            apps={
-              mode === null
-                ? undefined
-                : surfacedApps.map((app) => ({
-                    windowId: app.id,
-                    title: app.title,
-                    onOpen: () => launchApp({ appId: app.id }),
-                  }))
-            }
-            onOpenEngineRoom={showEngineRoom}
-            onOpenPalette={mode === null ? undefined : openPalette}
-          />
+          <ChaosGate id="notifications">
+            <Notifications />
+          </ChaosGate>
+          <ChaosPanel />
+          <ChaosGate id="dock">
+            <Dock
+              projects={
+                mode === null
+                  ? undefined
+                  : {
+                      windowId: PROJECTS_WINDOW.id,
+                      onOpen: openProjectsFromDock,
+                    }
+              }
+              apps={
+                mode === null
+                  ? undefined
+                  : surfacedApps.map((app) => ({
+                      windowId: app.id,
+                      title: app.title,
+                      onOpen: () => launchApp({ appId: app.id }),
+                    }))
+              }
+              onOpenEngineRoom={showEngineRoom}
+              onOpenPalette={mode === null ? undefined : openPalette}
+            />
+          </ChaosGate>
           {chromeReady ? (
             <StatusStrip
               mode={mode}
@@ -541,11 +552,13 @@ export function ObservatoryShell() {
               </button>
             </ModalOverlay>
           ) : null}
-          <CommandPalette
-            open={paletteOpen}
-            onClose={() => setPaletteOpen(false)}
-            onOpen={openPalette}
-          />
+          <ChaosGate id="palette">
+            <CommandPalette
+              open={paletteOpen}
+              onClose={() => setPaletteOpen(false)}
+              onOpen={openPalette}
+            />
+          </ChaosGate>
         </>
       ) : null}
     </main>

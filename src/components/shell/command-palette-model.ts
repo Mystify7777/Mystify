@@ -19,7 +19,7 @@ export const GROUP_LABEL: Record<
 
 /** Where a command sits, read from its ID. Nothing extra is registered. */
 export function commandGroup(id: string): CommandGroup {
-  if (id.startsWith("shell.")) return "system";
+  if (id.startsWith("shell.") || id.startsWith("chaos.")) return "system";
   if (id.endsWith(".open") || id.startsWith("projects.open.")) {
     return "navigate";
   }
