@@ -78,6 +78,16 @@ export function useWindowBudget() {
         title: "Windows minimized",
         message: `Some windows were minimized to fit this mode, which shows ${MODE_WINDOW_LIMIT[mode]} at a time. They are still in the dock.`,
       });
+    } else if (extra.length > 0) {
+      // Bringing one window back pushed another out. Never do that silently.
+      const names = extra.map((item) => item.title).join(", ");
+      const limit = MODE_WINDOW_LIMIT[mode];
+      state.addNotification({
+        id: `budget-${extra.map((item) => item.id).join("+")}-${Date.now()}`,
+        createdAt: Date.now(),
+        severity: "important",
+        message: `${names} minimized to make room: ${mode[0].toUpperCase()}${mode.slice(1)} mode shows ${limit} windows at a time. ${extra.length === 1 ? "It is" : "They are"} still in the dock.`,
+      });
     }
   }, [mode, windows]);
 

@@ -13,6 +13,8 @@ export interface Size {
 
 export const MIN_WINDOW: Size = { width: 320, height: 240 };
 export const KEY_STEP = 16;
+/** A window released this close to a workspace edge sits flush against it. */
+export const SNAP_DISTANCE = 12;
 const CASCADE = 28;
 
 const between = (value: number, low: number, high: number) =>
@@ -67,4 +69,26 @@ export function resizeRect(rect: Rect, dw: number, dh: number, space: Size) {
     },
     space,
   );
+}
+
+/**
+ * Pulls a window flush to a workspace edge when it is within `distance` of it,
+ * on each axis separately. Applied when a drag is released, never while it is
+ * in progress, so the window still follows the pointer.
+ */
+export function snapToEdges(
+  rect: Rect,
+  space: Size,
+  distance = SNAP_DISTANCE,
+): Rect {
+  const snap = (start: number, size: number, extent: number) => {
+    if (start <= distance) return 0;
+    if (extent - (start + size) <= distance) return extent - size;
+    return start;
+  };
+  return {
+    ...rect,
+    x: snap(rect.x, rect.width, space.width),
+    y: snap(rect.y, rect.height, space.height),
+  };
 }

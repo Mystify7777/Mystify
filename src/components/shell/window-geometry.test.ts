@@ -5,6 +5,7 @@ import {
   MIN_WINDOW,
   moveRect,
   resizeRect,
+  snapToEdges,
 } from "@/components/shell/window-geometry";
 
 const space = { width: 1000, height: 600 };
@@ -41,5 +42,45 @@ describe("window geometry", () => {
     expect(
       defaultRect(space, 40).x + defaultRect(space, 40).width,
     ).toBeLessThanOrEqual(space.width);
+  });
+});
+
+describe("edge snap", () => {
+  const rect = { x: 100, y: 100, width: 400, height: 300 };
+
+  it("pulls a window flush to an edge it was released near", () => {
+    expect(snapToEdges({ ...rect, x: 8, y: 5 }, space)).toMatchObject({
+      x: 0,
+      y: 0,
+    });
+    // 600 - 594 - 300 = 6px from the bottom; 1000 - 590 - 400 = 10px from the right.
+    expect(snapToEdges({ ...rect, x: 590, y: 294 }, space)).toMatchObject({
+      x: 600,
+      y: 300,
+    });
+  });
+
+  it("snaps each axis independently", () => {
+    expect(snapToEdges({ ...rect, x: 5, y: 150 }, space)).toMatchObject({
+      x: 0,
+      y: 150,
+    });
+  });
+
+  it("leaves a window clear of every edge where it is", () => {
+    expect(snapToEdges(rect, space)).toEqual(rect);
+  });
+
+  it("only snaps within the distance, exactly at its limit", () => {
+    expect(snapToEdges({ ...rect, x: 12 }, space).x).toBe(0);
+    expect(snapToEdges({ ...rect, x: 13 }, space).x).toBe(13);
+  });
+
+  it("keeps a window the size of the workspace at the origin", () => {
+    expect(snapToEdges({ x: 0, y: 0, ...space }, space)).toEqual({
+      x: 0,
+      y: 0,
+      ...space,
+    });
   });
 });

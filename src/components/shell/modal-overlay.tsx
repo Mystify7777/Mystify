@@ -39,6 +39,13 @@ export function ModalOverlay({
     const items = [
       ...(ref.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []),
     ];
+    // The dialog itself has focus (the visitor clicked its text). Tab and
+    // Shift+Tab enter at the matching end, so neither can leave the dialog.
+    if (document.activeElement === ref.current) {
+      event.preventDefault();
+      (event.shiftKey ? items.at(-1) : items[0])?.focus();
+      return;
+    }
     const edge = event.shiftKey ? items[0] : items.at(-1);
     if (document.activeElement !== edge) return;
     event.preventDefault();
@@ -58,7 +65,10 @@ export function ModalOverlay({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="max-h-full w-full max-w-md overflow-y-auto rounded-xl border border-white/10 bg-observatory-elevated p-5 text-center font-sans text-sm text-observatory-ink shadow-2xl"
+        // Focusable itself, so a click on its text lands focus here rather
+        // than on the page behind, and Escape and Tab keep working.
+        tabIndex={-1}
+        className="max-h-full w-full max-w-md overflow-y-auto rounded-xl border border-white/10 bg-observatory-elevated p-5 text-center font-sans text-sm text-observatory-ink shadow-2xl outline-none"
         onKeyDown={onKeyDown}
       >
         <h2 id={titleId} className="mb-3 text-base font-medium">
