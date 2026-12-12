@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ContextReadout } from "@/components/shell/context-readout";
 import { Icon } from "@/components/shell/icons";
 import { ModeSwitch } from "@/components/shell/mode-switch";
+import { badgeCount, listable } from "@/components/shell/notification-model";
+import { NotificationPanel } from "@/components/shell/notification-panel";
 import {
   REDUCED_MOTION_CSS,
   useMotionPreference,
@@ -45,39 +47,76 @@ interface StatusBarProps {
   onOpenProfile?: () => void;
 }
 
+/** Re-reads the clock so notices age (fade at 10 minutes, go at 60). */
+function useNow(intervalMs = 30_000) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), intervalMs);
+    return () => window.clearInterval(timer);
+  }, [intervalMs]);
+  return now;
+}
+
 /**
- * Reads the store's notifications. "Seen" is only which ones this bar has
- * already shown a marker for; nothing about the notices themselves is copied.
+ * The bell: a badge for unread warnings and important notices, and a panel
+ * listing everything still within its 60 minutes. Recruiter and Explorer mark
+ * notices read when the panel opens; Engineer marks them by hand.
  */
 function NotificationButton({ mode }: { mode: ObservatoryMode }) {
   const notifications = useObservatoryStore((state) => state.notifications);
+  const clearNotification = useObservatoryStore(
+    (state) => state.clearNotification,
+  );
+  const clearAll = useObservatoryStore((state) => state.clearAllNotifications);
+  const markAllRead = useObservatoryStore(
+    (state) => state.markAllNotificationsRead,
+  );
+  const prune = useObservatoryStore((state) => state.pruneNotifications);
   const [open, setOpen] = useState(false);
-  const [seen, setSeen] = useState<ReadonlySet<string>>(new Set());
-  const total = notifications.length;
-  const fresh = notifications.filter((item) => !seen.has(item.id)).length;
+  const now = useNow();
+  const panelRef = useRef<HTMLElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
 
-  const markSeen = () => setSeen(new Set(notifications.map((item) => item.id)));
+  const items = listable(notifications, now);
+  const total = items.length;
+  const fresh = badgeCount(notifications, now);
+
+  useEffect(() => prune(now), [now, prune]);
+
+  // Keep the panel on screen however far from the edge the bell sits.
+  const [shift, setShift] = useState(0);
+  useLayoutEffect(() => {
+    if (!open) return;
+    const left = panelRef.current?.getBoundingClientRect().left ?? 16;
+    setShift(Math.max(0, 16 - left + shift));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, total]);
+
+  const toggle = () => {
+    if (!open && mode !== "engineer") markAllRead();
+    setOpen((value) => !value);
+  };
 
   return (
     <div
       className="relative"
       onKeyDown={(event) => {
-        if (event.key === "Escape") setOpen(false);
+        if (event.key !== "Escape" || !open) return;
+        setOpen(false);
+        buttonRef.current?.focus();
       }}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
       }}
     >
       <button
+        ref={buttonRef}
         type="button"
         aria-expanded={open}
         aria-label={`Notifications: ${fresh ? `${fresh} new` : total ? "no new" : "none"}`}
-        title={mode === "engineer" ? notifications[0]?.message : undefined}
+        title={mode === "engineer" ? items[0]?.message : undefined}
         className={ICON_BUTTON}
-        onClick={() => {
-          markSeen();
-          setOpen((value) => !value);
-        }}
+        onClick={toggle}
       >
         {fresh === 0 ? (
           <span
@@ -105,14 +144,23 @@ function NotificationButton({ mode }: { mode: ObservatoryMode }) {
         )}
       </button>
       {open ? (
-        <p
-          role="status"
-          className="absolute right-0 top-8 z-[1150] w-48 rounded-xl border border-white/10 bg-observatory-elevated p-3 shadow-2xl"
-        >
-          {total
-            ? `${total} open ${total === 1 ? "notice" : "notices"}, listed below.`
-            : "No new notifications."}
-        </p>
+        <div style={{ transform: `translateX(${shift}px)` }}>
+          <NotificationPanel
+            ref={panelRef}
+            mode={mode}
+            items={items}
+            now={now}
+            onDismiss={(id) => {
+              clearNotification(id);
+              panelRef.current?.focus();
+            }}
+            onClearAll={() => {
+              clearAll();
+              panelRef.current?.focus();
+            }}
+            onMarkAllRead={markAllRead}
+          />
+        </div>
       ) : null}
     </div>
   );

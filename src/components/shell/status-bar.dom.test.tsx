@@ -94,9 +94,11 @@ describe("StatusBar readout", () => {
       screen.getByRole("button", { name: "Notifications: none" }),
     );
 
-    expect(screen.getByRole("status").textContent).toBe(
-      "No new notifications.",
-    );
+    expect(
+      within(
+        screen.getByRole("region", { name: "Notifications panel" }),
+      ).getByText("You're all clear."),
+    ).toBeTruthy();
   });
 
   it("toggles the palette from the search button", async () => {

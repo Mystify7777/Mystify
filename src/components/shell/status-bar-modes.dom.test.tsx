@@ -84,7 +84,12 @@ describe("StatusBar mode variants", () => {
   it("counts unseen notices and clears the marker once opened", async () => {
     setMode("explorer");
     act(() =>
-      store().addNotification({ id: "a", message: "Hello", createdAt: 1 }),
+      store().addNotification({
+        id: "a",
+        message: "Hello",
+        createdAt: Date.now(),
+        severity: "warning",
+      }),
     );
     render(<StatusBar />);
 
@@ -92,22 +97,34 @@ describe("StatusBar mode variants", () => {
       screen.getByRole("button", { name: "Notifications: 1 new" }),
     );
 
+    // Opening marks it read in Explorer; the notice itself stays listed.
     expect(has("Notifications: no new")).toBe(true);
     expect(store().notifications).toHaveLength(1);
+    expect(store().notifications[0].read).toBe(true);
   });
 
   it("closes the notification note and the connection panel with Escape", async () => {
     const user = userEvent.setup();
     setMode("engineer");
     act(() =>
-      store().addNotification({ id: "a", message: "Hello", createdAt: 1 }),
+      store().addNotification({
+        id: "a",
+        message: "Hello",
+        createdAt: Date.now(),
+      }),
     );
     render(<StatusBar />);
 
-    await user.click(screen.getByRole("button", { name: /^Notifications/ }));
-    expect(screen.getByRole("status")).toBeTruthy();
+    const bell = screen.getByRole("button", { name: /^Notifications/ });
+    await user.click(bell);
+    expect(
+      screen.getByRole("region", { name: "Notifications panel" }),
+    ).toBeTruthy();
     await user.keyboard("{Escape}");
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(
+      screen.queryByRole("region", { name: "Notifications panel" }),
+    ).toBeNull();
+    expect(document.activeElement).toBe(bell);
   });
 
   it("reads the open window in each mode's register", () => {

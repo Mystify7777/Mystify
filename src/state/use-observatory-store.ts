@@ -5,6 +5,7 @@ import type {
   ShellWindow,
   WindowId,
 } from "@/components/shell/types";
+import { isExpired } from "@/components/shell/notification-model";
 import type { ObservatoryMode } from "@/lib/observatory-mode";
 
 export type { ObservatoryMode };
@@ -73,6 +74,10 @@ interface ObservatoryState {
   closeWindow: (windowId: WindowId) => void;
   addNotification: (notification: ShellNotification) => void;
   clearNotification: (notificationId: string) => void;
+  clearAllNotifications: () => void;
+  markAllNotificationsRead: () => void;
+  /** Removes notifications past their 60 minutes. */
+  pruneNotifications: (now: number) => void;
 }
 
 export const useObservatoryStore = create<ObservatoryState>((set) => ({
@@ -203,4 +208,23 @@ export const useObservatoryStore = create<ObservatoryState>((set) => ({
         (notification) => notification.id !== notificationId,
       ),
     })),
+  clearAllNotifications: () => set({ notifications: [] }),
+  markAllNotificationsRead: () =>
+    set((state) =>
+      state.notifications.some((item) => !item.read)
+        ? {
+            notifications: state.notifications.map((item) => ({
+              ...item,
+              read: true,
+            })),
+          }
+        : state,
+    ),
+  pruneNotifications: (now) =>
+    set((state) => {
+      const kept = state.notifications.filter((item) => !isExpired(item, now));
+      return kept.length === state.notifications.length
+        ? state
+        : { notifications: kept };
+    }),
 }));
