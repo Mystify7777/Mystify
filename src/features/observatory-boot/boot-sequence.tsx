@@ -103,9 +103,10 @@ function IdentityAnimation({
                   : { pathLength: 0, opacity: 0, fillOpacity: 0 }
               }
               transition={{
-                pathLength: timing(0.8, index * 0.17),
-                opacity: timing(0.1, index * 0.17),
-                fillOpacity: timing(0.5, 0.65 + index * 0.17),
+                // Letters finish drawing as the tracing stage ends (~4.5s in).
+                pathLength: timing(1.4, index * 0.3),
+                opacity: timing(0.1, index * 0.3),
+                fillOpacity: timing(0.9, 1.1 + index * 0.3),
               }}
             />
           ))}

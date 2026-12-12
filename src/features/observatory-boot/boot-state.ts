@@ -8,14 +8,15 @@ export const OBSERVATORY_BOOT_STAGES = [
 
 export type ObservatoryBootStage = (typeof OBSERVATORY_BOOT_STAGES)[number];
 
+/** The intro runs about 6.5 seconds in full motion. */
 export const OBSERVATORY_BOOT_STAGE_DURATIONS: Record<
   ObservatoryBootStage,
   number
 > = {
-  INITIALIZING: 300,
-  MORPHING: 800,
-  TRACING: 1500,
-  GREETING: 1100,
+  INITIALIZING: 500,
+  MORPHING: 1300,
+  TRACING: 2700,
+  GREETING: 2000,
   COMPLETE: 0,
 };
 

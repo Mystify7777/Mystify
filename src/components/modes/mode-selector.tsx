@@ -1,8 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, SVGProps } from "react";
 import {
+  AUTO_ENTER_SECONDS,
   GATEWAY_ORDER,
   getNextGatewayMode,
   MODE_GATEWAY_CONTENT,
@@ -301,6 +302,41 @@ export function ModeSelector() {
   const [selectedMode, setSelectedMode] =
     useState<ObservatoryMode>("recruiter");
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  // Counts down to entering Recruiter; null once the visitor has taken over.
+  const [secondsLeft, setSecondsLeft] = useState<number | null>(
+    AUTO_ENTER_SECONDS,
+  );
+  const [cancelled, setCancelled] = useState(false);
+
+  useEffect(() => {
+    if (secondsLeft === null) return;
+    if (secondsLeft <= 0) {
+      setMode("recruiter");
+      return;
+    }
+    const timer = window.setTimeout(
+      () =>
+        setSecondsLeft((current) => (current === null ? null : current - 1)),
+      1000,
+    );
+    return () => window.clearTimeout(timer);
+  }, [secondsLeft, setMode]);
+
+  // Any click, tap or key press means the visitor is choosing for themselves.
+  const counting = secondsLeft !== null;
+  useEffect(() => {
+    if (!counting) return;
+    const takeOver = () => {
+      setSecondsLeft(null);
+      setCancelled(true);
+    };
+    window.addEventListener("pointerdown", takeOver, true);
+    window.addEventListener("keydown", takeOver, true);
+    return () => {
+      window.removeEventListener("pointerdown", takeOver, true);
+      window.removeEventListener("keydown", takeOver, true);
+    };
+  }, [counting]);
 
   const selectedContent = MODE_GATEWAY_CONTENT[selectedMode];
   const accent = ACCENT[selectedMode];
@@ -327,7 +363,7 @@ export function ModeSelector() {
     // Bottom padding keeps the action clear of the dock pill on small screens.
     <section
       aria-labelledby="mode-selector-heading"
-      className="relative mx-auto w-full max-w-6xl pb-24 sm:pb-28"
+      className="relative mx-auto w-full max-w-6xl pb-32 sm:pb-36"
     >
       <header className="relative mx-auto max-w-3xl text-center">
         <p className="font-mono text-[10px] uppercase tracking-[0.32em] text-observatory-muted">
@@ -410,6 +446,38 @@ export function ModeSelector() {
             </span>
           </button>
         </div>
+
+        {secondsLeft !== null ? (
+          <div
+            data-countdown
+            className="relative border-t px-5 py-3 sm:px-6 lg:px-8"
+            style={{ borderColor: tint(accent, 30) }}
+          >
+            <p
+              aria-hidden="true"
+              className="font-mono text-[11px] uppercase tracking-[0.14em] text-observatory-muted"
+            >
+              Entering Recruiter mode in{" "}
+              <span className="tabular-nums" style={{ color: accent }}>
+                {secondsLeft}
+              </span>
+              s · click or press any key to choose for yourself
+            </p>
+            <span
+              aria-hidden="true"
+              className="absolute bottom-0 left-0 h-[2px] w-full origin-left transition-transform duration-[1000ms] ease-linear motion-reduce:transition-none"
+              style={{
+                backgroundColor: accent,
+                transform: `scaleX(${secondsLeft / AUTO_ENTER_SECONDS})`,
+              }}
+            />
+          </div>
+        ) : null}
+        <p className="sr-only" role="status">
+          {cancelled
+            ? "Automatic entry cancelled. Choose a perspective when you are ready."
+            : `Recruiter mode will start automatically in ${AUTO_ENTER_SECONDS} seconds unless you choose a perspective.`}
+        </p>
       </section>
     </section>
   );

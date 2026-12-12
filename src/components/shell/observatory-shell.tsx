@@ -34,6 +34,8 @@ import { getProjects } from "@/data/registry/store";
 import { projectLabel } from "@/features/projects/portfolio";
 import { ProjectsApp } from "@/features/projects/projects-app";
 import { ObservatoryBootSequence } from "@/features/observatory-boot/boot-sequence";
+import { canOfferFullscreen } from "@/features/observatory-boot/fullscreen";
+import { FullscreenPrompt } from "@/features/observatory-boot/fullscreen-prompt";
 import {
   INTRO_SEEN_KEY,
   RECRUITER_INTRO_SEEN_KEY,
@@ -78,9 +80,9 @@ export function ObservatoryShell() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   // "checking" keeps the intro out of the server markup, so a returning
   // visitor never sees it flash before storage has been read.
-  const [intro, setIntro] = useState<"checking" | "playing" | "done">(
-    "checking",
-  );
+  const [intro, setIntro] = useState<
+    "checking" | "prompt" | "playing" | "done"
+  >("checking");
   const observatoryBootComplete = intro === "done";
   const [recruiterBootComplete, setRecruiterBootComplete] = useState(false);
   const [requestedProjectId, setRequestedProjectId] = useState<string | null>(
@@ -97,10 +99,20 @@ export function ObservatoryShell() {
 
   useEffect(() => {
     hydrateMode();
-    setIntro(hasSeenIntro(INTRO_SEEN_KEY) ? "done" : "playing");
+    // First visit: offer full screen before the intro, where the browser
+    // supports it. Replays from the palette skip the question.
+    setIntro(
+      hasSeenIntro(INTRO_SEEN_KEY)
+        ? "done"
+        : canOfferFullscreen()
+          ? "prompt"
+          : "playing",
+    );
     setRecruiterBootComplete(hasSeenIntro(RECRUITER_INTRO_SEEN_KEY));
     setStartedAt(Date.now());
   }, [hydrateMode]);
+
+  const startIntro = useCallback(() => setIntro("playing"), []);
 
   const completeObservatoryBoot = useCallback(() => {
     markIntroSeen(INTRO_SEEN_KEY);
@@ -378,7 +390,9 @@ export function ObservatoryShell() {
       <div
         className={`relative ${observatoryBootComplete ? "min-h-[calc(100vh-2rem)]" : ""}`}
       >
-        {intro === "checking" ? null : intro === "playing" ? (
+        {intro === "checking" ? null : intro === "prompt" ? (
+          <FullscreenPrompt onDone={startIntro} />
+        ) : intro === "playing" ? (
           <ObservatoryBootSequence onComplete={completeObservatoryBoot} />
         ) : (
           <>
