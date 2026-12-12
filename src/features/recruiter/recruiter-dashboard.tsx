@@ -22,7 +22,26 @@ export interface RecruiterDashboardProps {
 
 const FOCUS =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-observatory-amber";
-const ACTION = `flex w-full items-center justify-between gap-2 rounded-lg border border-observatory-amber/40 px-3 py-2 font-mono text-xs uppercase tracking-[0.12em] text-observatory-amber transition duration-observatory ease-observatory hover:bg-observatory-amber/10 [@media(pointer:coarse)]:min-h-11 ${FOCUS}`;
+const ACTION = `flex w-full items-center justify-between gap-2 rounded-md border border-observatory-amber/40 px-3 py-2 font-mono text-xs uppercase tracking-[0.12em] text-observatory-amber transition duration-observatory ease-observatory hover:bg-observatory-amber/10 [@media(pointer:coarse)]:min-h-11 ${FOCUS}`;
+
+/**
+ * Quick access panels: tight corners, a faint top highlight and a cast shadow.
+ * From lg up the two outer panels tilt toward the centre one, like the
+ * wireframe's shallow arc. The tilt is decoration only: hover and keyboard
+ * focus straighten and lift a panel (and brighten its edge), and under
+ * reduced motion the panels keep their pose but nothing animates. Below lg
+ * the panels are flat and stacked.
+ */
+const MODULE_SHAPE =
+  "relative flex flex-col rounded-[10px] border bg-gradient-to-b from-observatory-panel to-observatory-panel/90 p-5 transition duration-observatory ease-observatory hover:border-observatory-amber/60 focus-within:border-observatory-amber/60 motion-reduce:transition-none [@media(max-height:800px)]:py-3 lg:will-change-transform";
+const MODULE_DEPTH = {
+  profile:
+    "border-observatory-amber/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_14px_36px_rgba(0,0,0,0.4)] lg:[transform:rotateY(7deg)] lg:motion-safe:hover:[transform:rotateY(0deg)_translateZ(18px)] lg:motion-safe:focus-within:[transform:rotateY(0deg)_translateZ(18px)] lg:z-10 lg:-mr-2 lg:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),-14px_18px_40px_rgba(0,0,0,0.45)]",
+  projects:
+    "border-observatory-amber/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_0_36px_rgba(201,146,74,0.14),0_14px_36px_rgba(0,0,0,0.4)] lg:z-20 lg:motion-safe:hover:[transform:translateZ(18px)] lg:motion-safe:focus-within:[transform:translateZ(18px)]",
+  contact:
+    "border-observatory-amber/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_14px_36px_rgba(0,0,0,0.4)] lg:[transform:rotateY(-7deg)] lg:motion-safe:hover:[transform:rotateY(0deg)_translateZ(18px)] lg:motion-safe:focus-within:[transform:rotateY(0deg)_translateZ(18px)] lg:z-10 lg:-ml-2 lg:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),14px_18px_40px_rgba(0,0,0,0.45)]",
+} as const;
 
 const ICON_PATHS = {
   profile: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0",
@@ -49,7 +68,7 @@ function Module({
     <section
       aria-labelledby={headingId}
       data-module={id}
-      className="flex flex-col rounded-observatory border border-observatory-amber/30 bg-observatory-panel/95 p-5 data-[module=projects]:border-observatory-amber/60 [@media(max-height:800px)]:py-3 shadow-[0_0_40px_rgba(201,146,74,0.08)]"
+      className={`${MODULE_SHAPE} ${MODULE_DEPTH[id]}`}
     >
       <div
         aria-hidden="true"
@@ -117,7 +136,7 @@ export function RecruiterDashboard({
         <span aria-hidden="true" className="h-px flex-1 bg-white/10" />
       </p>
 
-      <div className="mt-4 grid gap-4 md:grid-cols-3 [@media(max-height:760px)]:mt-3">
+      <div className="mt-4 grid gap-4 md:grid-cols-3 lg:gap-5 lg:[perspective:1400px] [@media(max-height:760px)]:mt-3">
         <Module
           id="profile"
           title="Profile Overview"
