@@ -78,6 +78,39 @@ describe("ModalOverlay", () => {
     expect(document.activeElement).toBe(screen.getByText("last"));
   });
 
+  describe("when the dialog itself has focus (after a click on its text)", () => {
+    async function focusDialogByClickingText() {
+      const user = userEvent.setup();
+      render(<Harness />);
+      await user.click(screen.getByText("open it"));
+      await user.click(within(dialog()!).getByText("Some explanatory text"));
+      expect(document.activeElement).toBe(dialog());
+      return user;
+    }
+
+    it("Tab enters at the first control", async () => {
+      const user = await focusDialogByClickingText();
+      await user.tab();
+      expect(document.activeElement).toBe(screen.getByText("first"));
+    });
+
+    it("Shift+Tab enters at the last control instead of leaving the dialog", async () => {
+      const user = await focusDialogByClickingText();
+      await user.tab({ shift: true });
+      expect(document.activeElement).toBe(screen.getByText("last"));
+    });
+
+    it("keeps focus inside however many times Tab is pressed from there", async () => {
+      const user = await focusDialogByClickingText();
+      for (let i = 0; i < 6; i++) {
+        await user.tab({ shift: i % 2 === 0 });
+        expect(dialog()!.contains(document.activeElement)).toBe(true);
+        // Click the text again to put focus back on the dialog itself.
+        await user.click(within(dialog()!).getByText("Some explanatory text"));
+      }
+    });
+  });
+
   it("pulls focus back in if it has strayed outside", async () => {
     const user = userEvent.setup();
     render(<Harness />);

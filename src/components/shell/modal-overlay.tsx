@@ -39,6 +39,13 @@ export function ModalOverlay({
     const items = [
       ...(ref.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []),
     ];
+    // The dialog itself has focus (the visitor clicked its text). Tab and
+    // Shift+Tab enter at the matching end, so neither can leave the dialog.
+    if (document.activeElement === ref.current) {
+      event.preventDefault();
+      (event.shiftKey ? items.at(-1) : items[0])?.focus();
+      return;
+    }
     const edge = event.shiftKey ? items[0] : items.at(-1);
     if (document.activeElement !== edge) return;
     event.preventDefault();
