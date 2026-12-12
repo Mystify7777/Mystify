@@ -58,7 +58,7 @@ function writeQuickAccess(preference: QuickAccessPreference) {
 
 const FOCUS =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-observatory-amber";
-const BUTTON = `rounded-lg border border-observatory-amber/40 px-3 py-2 font-mono text-xs text-observatory-amber hover:bg-observatory-amber/10 [@media(pointer:coarse)]:min-h-11 ${FOCUS}`;
+const BUTTON = `rounded-md border border-observatory-amber/40 px-3 py-2 font-mono text-xs text-observatory-amber hover:bg-observatory-amber/10 [@media(pointer:coarse)]:min-h-11 ${FOCUS}`;
 
 /**
  * The Recruiter desktop. First visit shows the quick access panel (the
@@ -221,7 +221,7 @@ export function QuickAccessDesktop(props: RecruiterDashboardProps) {
           <section
             key={id}
             aria-label={TITLES[id]}
-            className="flex flex-col gap-3 rounded-observatory border border-observatory-amber/30 bg-observatory-panel/95 p-4"
+            className="flex flex-col gap-3 rounded-[10px] border border-observatory-amber/30 bg-observatory-panel/95 p-4"
           >
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-mono text-xs uppercase tracking-[0.14em] text-observatory-amber">
