@@ -9,10 +9,19 @@ export interface ShellWindow {
   zIndex: number;
 }
 
+/**
+ * info: panel only. warning: panel and badge. important: panel, badge and a
+ * toast. Omitted means info.
+ */
+export type NotificationSeverity = "info" | "warning" | "important";
+
 export interface ShellNotification {
   id: string;
   message: string;
   createdAt: number;
+  severity?: NotificationSeverity;
+  /** Set once the visitor has seen it in the panel. */
+  read?: boolean;
   archived?: boolean;
 }
 
