@@ -222,7 +222,7 @@ describe("Projects App: layers", () => {
   });
 
   it("states empty layers plainly, with nothing to expand", () => {
-    render(<ProjectsApp projectId="cybershield" />);
+    render(<ProjectsApp projectId="halotask" />);
 
     for (const id of ["decisions", "constraints"]) {
       const section = layerEl(id)!;
