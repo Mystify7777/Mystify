@@ -7,7 +7,7 @@ Repositories read: CyberShield `a599a1a`, Halotask-Pro `07a135b`, StockSphere `1
 ## Summary
 
 - Every record has an explicit `deploymentStatus`: four `VERIFIED_LIVE` (owner-checked), two `URL_RECORDED`, five `NOT_DEPLOYED`, one `NOT_APPLICABLE` (DevLens).
-- The registry now holds 1 constraint and 12 tradeoffs across three projects (CyberShield, DevLens, AquaVeda v2), all owner-approved, each with a source link. Observations are still empty.
+- The registry now holds 1 constraint and 12 tradeoffs across three projects (CyberShield, DevLens, AquaVeda v2), approved for inclusion and linked to sources. Two CyberShield exchange classifications are intentionally omitted pending owner confirmation. Observations are still empty.
 - AquaVeda v1 now points at the `AquaVeda2` repository and is recorded as `DORMANT` and not deployed, per the owner (hiatus; deployment deferred; mostly complete except UI polish).
 - Unresolved: CyberShield contribution wording.
 
@@ -103,13 +103,7 @@ Implementation checks: `server/` exists beside the Next.js app; `Issue.statusHis
 
 ### How exchange and status were chosen
 
-The registry's vocabulary is fixed: performance, simplicity, cost, flexibility, maintainability, reliability. `status` is `ACCEPTED` where an ADR says Accepted, and `REVISITING` for the process-local worker, because its distributed queue is planned. `exchange` is **this audit's reading** of the costs each source states, not a quote:
-
-- Where a source names a cost that fits the vocabulary (AI service, event bus, AquaVeda v2 ADRs), the pair follows it.
-- For the process-local worker and the job/report split, the sources state the limit or the structure but not the gain, so those pairs are the weakest. The worker's "sacrificed flexibility" stands in for "cannot scale past one instance without a new queue"; the vocabulary has no scalability term.
-- Network completion events and session import have **no exchange**, because their ADRs name no cost the vocabulary covers.
-
-Please review the pairs before treating them as the owner's own statements.
+The registry's vocabulary is fixed: performance, simplicity, cost, flexibility, maintainability, reliability. `status` is `ACCEPTED` where an ADR says Accepted, and `REVISITING` for the process-local worker, because its distributed queue is planned. `exchange` is recorded only where the source supports a defensible classification. The process-local worker and job/report split retain their approved tradeoff records, but their `exchange` fields are intentionally omitted: the sources do not establish the actual gain/cost pair. These classifications are left open for the owner to establish later. Network completion events and session import also have **no exchange**, because their ADRs name no cost the vocabulary covers.
 
 ## Reviewed, not entered
 
