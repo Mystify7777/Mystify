@@ -321,7 +321,7 @@ const tradeoffs: RegistryData["tradeoffs"] = [
     name: "Process-local TrustScan worker",
     summary:
       "TrustScan jobs run in a background worker inside the API process, with atomic claims, idempotent report persistence, retries and recovery of queued or running jobs on restart. Concurrency and rate limits are enforced per process.",
-    exchange: { gained: "SIMPLICITY", sacrificed: "FLEXIBILITY" },
+    // exchange intentionally omitted: the actual gain/cost needs owner confirmation.
     status: "REVISITING",
     rationale:
       "Limit: a multi-instance deployment needs an external queue and rate limiter for fleet-wide enforcement. A Redis-backed or otherwise distributed queue is planned and NOT implemented. Evidence: verified implementation (process-local worker) and intended architecture (distributed queue). Sources: https://github.com/Mystify7777/CyberShield/blob/a599a1a6a23c44d79f9d258b90e2ec5f312169c3/docs/engineering/TRUSTSCAN_ARCHITECTURE.md; https://github.com/Mystify7777/CyberShield/blob/a599a1a6a23c44d79f9d258b90e2ec5f312169c3/server/src/services/trustscan/trustScanWorker.js; https://github.com/Mystify7777/stories/blob/master/stories/cybershield/engineering-decisions.md",
@@ -332,7 +332,7 @@ const tradeoffs: RegistryData["tradeoffs"] = [
     name: "Scan jobs and reports stored separately",
     summary:
       "TrustScan job state and completed report artifacts use separate persistence models (TrustScanJob, TrustScanReport) and distinct routes: authenticated history, and public read-only sharing.",
-    exchange: { gained: "MAINTAINABILITY", sacrificed: "SIMPLICITY" },
+    // exchange intentionally omitted: the source does not record the cost.
     status: "ACCEPTED",
     rationale:
       "Cost: not recorded in the source. Evidence: authored decision, with both models present in the source. Sources: https://github.com/Mystify7777/stories/blob/master/stories/cybershield/engineering-decisions.md; https://github.com/Mystify7777/CyberShield/blob/a599a1a6a23c44d79f9d258b90e2ec5f312169c3/server/src/models/TrustScanJob.js; https://github.com/Mystify7777/CyberShield/blob/a599a1a6a23c44d79f9d258b90e2ec5f312169c3/server/src/models/TrustScanReport.js",
