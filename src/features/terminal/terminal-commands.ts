@@ -4,6 +4,8 @@ import type { ObservatoryMode } from "@/lib/observatory-mode";
 export interface TerminalContext {
   mode: ObservatoryMode;
   openWindows: readonly string[];
+  /** Every window the shell knows, with where it stands. */
+  windowStates: readonly { title: string; state: string }[];
   notifications: number;
   log: readonly { at: string; text: string }[];
   projects: readonly { id: string; name: string; status: string }[];
@@ -11,6 +13,23 @@ export interface TerminalContext {
   commandIds: ReadonlySet<string>;
   online: boolean;
   secure: boolean;
+  now: Date;
+  /** Whole seconds since this page loaded. */
+  secondsSinceLoad: number;
+  /** What was typed in this terminal, oldest first, this command included. */
+  history: readonly string[];
+  version: string;
+  visitor: { name: string; role: string };
+  registryCounts: Readonly<Record<string, number>>;
+  chaos: readonly { label: string; off: boolean }[];
+  /** What this site keeps in the browser: key and size in characters. */
+  storage: readonly { key: string; size: number }[];
+  environment: {
+    viewport: string;
+    reducedMotion: boolean;
+    language: string;
+    pixelRatio: number;
+  };
 }
 
 export interface TerminalResult {
@@ -24,16 +43,28 @@ export const ERROR = "[ERROR]";
 const DEFAULT_LOG_LINES = 10;
 const MAX_LOG_LINES = 50;
 
-const HELP = [
-  "help              list commands",
-  "status            mode, windows, notifications, connection",
-  "log [n]           last n session events (default 10, max 50)",
-  "projects          every project in the registry",
-  "open <target>     open an app or a project (an app name or project id)",
-  "clear             clear the screen",
-];
+type Run = (args: string[], context: TerminalContext) => TerminalResult;
+
+interface Command {
+  run: Run;
+  /** Modes that can run it. Omitted: every mode the Terminal exists in. */
+  modes?: readonly ObservatoryMode[];
+  /** One line for `help`. Omitted: the command is not listed. */
+  help?: [usage: string, description: string];
+  /** Under which heading `help` lists it. */
+  group?: "engineer";
+}
 
 const pad = (value: string, width: number) => value.padEnd(width, " ");
+const say = (...lines: string[]): TerminalResult => ({ lines });
+const clock = (date: Date) => date.toTimeString().slice(0, 8);
+const duration = (total: number) =>
+  [total / 3600, (total / 60) % 60, total % 60]
+    .map((part) => String(Math.floor(part)).padStart(2, "0"))
+    .join(":");
+/** The Explorer voice: HH:MM:SS  [tag]  message, always lowercase. */
+const signal = (context: TerminalContext, tag: string, message: string) =>
+  say(`${clock(context.now)}  [${tag}]  ${message}`);
 
 /** App names that `open` can reach: every "<app>.open" except this one. */
 function appTargets(ids: ReadonlySet<string>) {
@@ -50,55 +81,79 @@ export function formatLog(
   return entries.slice(-count).map((entry) => `[${entry.at}] ${entry.text}`);
 }
 
-export function runTerminalCommand(
-  input: string,
-  context: TerminalContext,
-): TerminalResult {
-  const [name = "", ...args] = input.trim().split(/\s+/);
+const EXPLORER = ["explorer"] as const;
+const ENGINEER = ["engineer"] as const;
 
-  switch (name.toLowerCase()) {
-    case "":
-      return { lines: [] };
-    case "help":
-      return { lines: HELP };
-    case "clear":
-      return { lines: [], clear: true };
-    case "status":
-      return {
-        lines: [
-          `${pad("mode", 14)}${context.mode}`,
-          `${pad("windows", 14)}${
-            context.openWindows.length
-              ? `${context.openWindows.length} open (${context.openWindows.join(", ")})`
-              : "none open"
-          }`,
-          `${pad("notifications", 14)}${context.notifications}`,
-          `${pad("connection", 14)}${context.online ? "online" : "offline"}, ${
-            context.secure ? "HTTPS" : "not encrypted"
-          }`,
-        ],
-      };
-    case "log": {
+const COMMANDS: Record<string, Command> = {
+  // Everyone ------------------------------------------------------------
+  help: {
+    run: (_args, context) => {
+      const lines = listed()
+        .filter(([, command]) => !command.group)
+        .map(([, command]) => helpLine(command));
+      const engineer = listed().filter(
+        ([, command]) =>
+          command.group === "engineer" &&
+          (command.modes ?? []).includes(context.mode),
+      );
+      return say(
+        ...lines,
+        ...(engineer.length
+          ? ["", "engineer tools", ...engineer.map(([, c]) => helpLine(c))]
+          : []),
+        ...(context.mode === "explorer"
+          ? ["", "not everything is listed."]
+          : []),
+      );
+    },
+    help: ["help", "list commands"],
+  },
+  clear: {
+    run: () => ({ lines: [], clear: true }),
+    help: ["clear", "clear the screen"],
+  },
+  status: {
+    run: (_args, context) =>
+      say(
+        `${pad("mode", 14)}${context.mode}`,
+        `${pad("windows", 14)}${
+          context.openWindows.length
+            ? `${context.openWindows.length} open (${context.openWindows.join(", ")})`
+            : "none open"
+        }`,
+        `${pad("notifications", 14)}${context.notifications}`,
+        `${pad("connection", 14)}${context.online ? "online" : "offline"}, ${
+          context.secure ? "HTTPS" : "not encrypted"
+        }`,
+      ),
+    help: ["status", "mode, windows, notifications, connection"],
+  },
+  log: {
+    run: (args, context) => {
       const requested =
         args[0] === undefined ? DEFAULT_LOG_LINES : Number(args[0]);
       if (!Number.isInteger(requested) || requested < 1) {
-        return {
-          lines: [`${ERROR} usage: log [n], where n is a whole number`],
-        };
+        return say(`${ERROR} usage: log [n], where n is a whole number`);
       }
       const lines = formatLog(context.log, Math.min(requested, MAX_LOG_LINES));
-      return { lines: lines.length ? lines : ["no events recorded yet"] };
-    }
-    case "projects":
-      return {
-        lines: context.projects.map(
+      return say(...(lines.length ? lines : ["no events recorded yet"]));
+    },
+    help: ["log [n]", "last n session events (default 10, max 50)"],
+  },
+  projects: {
+    run: (_args, context) =>
+      say(
+        ...context.projects.map(
           (project) =>
             `${pad(project.id, 16)}${pad(project.name, 20)}${project.status}`,
         ),
-      };
-    case "open": {
+      ),
+    help: ["projects", "every project in the registry"],
+  },
+  open: {
+    run: (args, context) => {
       const target = args.join(" ").toLowerCase();
-      if (!target) return { lines: [`${ERROR} usage: open <target>`] };
+      if (!target) return say(`${ERROR} usage: open <target>`);
 
       const project = context.projects.find(
         (item) =>
@@ -116,14 +171,236 @@ export function runTerminalCommand(
       if (id) return { lines: [`opening ${target}`], execute: id };
 
       const apps = appTargets(context.commandIds);
-      return {
-        lines: [
-          `${ERROR} no app or project called "${target}"`,
-          `apps: ${apps.join(", ") || "none"}. Run projects for project ids.`,
-        ],
-      };
-    }
-    default:
-      return { lines: [`${ERROR} unknown command: ${name}. Try help.`] };
+      return say(
+        `${ERROR} no app or project called "${target}"`,
+        `apps: ${apps.join(", ") || "none"}. Run projects for project ids.`,
+      );
+    },
+    help: [
+      "open <target>",
+      "open an app or a project (an app name or project id)",
+    ],
+  },
+  ls: {
+    run: (_args, context) =>
+      say(appTargets(context.commandIds).join("  ") || "no apps registered"),
+    help: ["ls", "the apps open can reach"],
+  },
+  whoami: {
+    run: (_args, context) => say(`visitor (${context.mode} perspective)`),
+    help: ["whoami", "your perspective, as the shell sees it"],
+  },
+  about: {
+    run: (_args, context) =>
+      say(`${context.visitor.name} · ${context.visitor.role}`),
+    help: ["about", "whose portfolio this is"],
+  },
+  date: {
+    run: (_args, context) => say(context.now.toString()),
+    help: ["date", "your local date and time"],
+  },
+  session: {
+    run: (_args, context) =>
+      say(`${pad("session", 10)}${duration(context.secondsSinceLoad)}`),
+    help: ["session", "time since this page loaded"],
+  },
+  history: {
+    run: (_args, context) =>
+      say(
+        ...context.history.map(
+          (entry, index) => `${String(index + 1).padStart(3, " ")}  ${entry}`,
+        ),
+      ),
+    help: ["history", "what you have typed here"],
+  },
+  version: {
+    run: (_args, context) => say(`Mystify Observatory v${context.version}`),
+    help: ["version", "the portfolio version"],
+  },
+  echo: {
+    run: (args) => say(args.join(" ")),
+    help: ["echo <text>", "print text back"],
+  },
+
+  // Easter eggs, every mode. Not listed. -----------------------------------
+  sudo: {
+    run: () => say("nice try. there is no root here, only a portfolio."),
+  },
+  rm: {
+    run: () => say("refusing. nothing here is yours to delete, or mine."),
+  },
+  exit: { run: () => say("there is nowhere else to go. close the window.") },
+  quit: { run: () => say("there is nowhere else to go. close the window.") },
+  hello: { run: () => say("hello, observer.") },
+  hi: { run: () => say("hello, observer.") },
+  cd: { run: () => say("this is not that kind of terminal.") },
+  ping: { run: () => say("pong.") },
+  vim: {
+    run: () => say("one does not simply leave vim. you didn't enter it."),
+  },
+  coffee: { run: () => say("418: i'm a portfolio, not a teapot.") },
+  "42": { run: () => say("the answer. not the question.") },
+
+  // Explorer: the observatory speaks. Not listed. -------------------------
+  who: {
+    modes: EXPLORER,
+    run: (_args, context) =>
+      signal(context, "observer", "an observer, looking closer."),
+  },
+  what: {
+    modes: EXPLORER,
+    run: (_args, context) =>
+      signal(
+        context,
+        "discovery",
+        `a portfolio, observed. ${context.projects.length} projects are kept here.`,
+      ),
+  },
+  when: {
+    modes: EXPLORER,
+    run: (_args, context) =>
+      signal(
+        context,
+        "session",
+        `you arrived ${duration(context.secondsSinceLoad)} ago.`,
+      ),
+  },
+  why: {
+    modes: EXPLORER,
+    run: (_args, context) =>
+      signal(
+        context,
+        "observer",
+        "so the work can be explored, not only listed.",
+      ),
+  },
+  trace: {
+    modes: EXPLORER,
+    run: (_args, context) =>
+      signal(
+        context,
+        "entity",
+        "nothing to trace. no entity has been recorded.",
+      ),
+  },
+  where: {
+    modes: EXPLORER,
+    run: (_args, context) => {
+      if (context.openWindows.includes("Projects")) {
+        return signal(
+          context,
+          "discovery",
+          "you are already looking at the answer.",
+        );
+      }
+      const near = context.openWindows[context.openWindows.length - 1];
+      return signal(
+        context,
+        "discovery",
+        near
+          ? `you are near ${near.toLowerCase()}.`
+          : "somewhere the light arrives slowly.",
+      );
+    },
+  },
+
+  // Engineer: real readings of this browser session. ------------------------
+  windows: {
+    modes: ENGINEER,
+    group: "engineer",
+    help: ["windows", "every window and where it stands"],
+    run: (_args, context) =>
+      say(
+        ...(context.windowStates.length
+          ? context.windowStates.map(
+              (item) => `${pad(item.title, 18)}${item.state}`,
+            )
+          : ["no windows"]),
+      ),
+  },
+  chaos: {
+    modes: ENGINEER,
+    group: "engineer",
+    help: ["chaos", "which interface components are on or off"],
+    run: (_args, context) =>
+      say(
+        ...context.chaos.map(
+          (item) => `${pad(item.label, 24)}${item.off ? "off" : "on"}`,
+        ),
+      ),
+  },
+  registry: {
+    modes: ENGINEER,
+    group: "engineer",
+    help: ["registry", "record counts in the registry"],
+    run: (_args, context) =>
+      say(
+        ...Object.entries(context.registryCounts).map(
+          ([kind, count]) => `${pad(kind, 14)}${count}`,
+        ),
+      ),
+  },
+  env: {
+    modes: ENGINEER,
+    group: "engineer",
+    help: ["env", "viewport, motion preference, language"],
+    run: (_args, context) =>
+      say(
+        `${pad("viewport", 14)}${context.environment.viewport}`,
+        `${pad("pixel ratio", 14)}${context.environment.pixelRatio}`,
+        `${pad("motion", 14)}${context.environment.reducedMotion ? "reduced" : "standard"}`,
+        `${pad("language", 14)}${context.environment.language}`,
+      ),
+  },
+  storage: {
+    modes: ENGINEER,
+    group: "engineer",
+    help: ["storage", "what this site keeps in your browser"],
+    run: (_args, context) =>
+      say(
+        ...(context.storage.length
+          ? context.storage.map(
+              (item) => `${pad(item.key, 40)}${item.size} chars`,
+            )
+          : ["nothing stored"]),
+      ),
+  },
+  commands: {
+    modes: ENGINEER,
+    group: "engineer",
+    help: ["commands", "shell commands currently registered"],
+    run: (_args, context) =>
+      say(
+        `${context.commandIds.size} registered`,
+        ...[...context.commandIds].sort(),
+      ),
+  },
+  stop: { modes: ENGINEER, run: () => say("stop.") },
+};
+
+function listed() {
+  return Object.entries(COMMANDS).filter(([, command]) => command.help);
+}
+
+function helpLine(command: Command) {
+  const [usage, description] = command.help ?? ["", ""];
+  return `${pad(usage, 18)}${description}`;
+}
+
+export function runTerminalCommand(
+  input: string,
+  context: TerminalContext,
+): TerminalResult {
+  const [name = "", ...args] = input.trim().split(/\s+/);
+  if (!name) return { lines: [] };
+
+  const key = name.toLowerCase();
+  const command = Object.prototype.hasOwnProperty.call(COMMANDS, key)
+    ? COMMANDS[key]
+    : undefined;
+  // A command from another mode's tier is simply not a command here.
+  if (!command || (command.modes && !command.modes.includes(context.mode))) {
+    return say(`${ERROR} unknown command: ${name}. Try help.`);
   }
+  return command.run(args, context);
 }

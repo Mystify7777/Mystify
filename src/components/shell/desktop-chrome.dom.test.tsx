@@ -73,7 +73,7 @@ describe("dock", () => {
     expect(useObservatoryStore.getState().windows).toEqual([]);
   });
 
-  it("locks the Terminal outside Engineer, with a way to switch", async () => {
+  it("locks the Terminal in Recruiter, with a way to switch", async () => {
     const user = renderShell("recruiter");
 
     expect(dockButton("Terminal").getAttribute("data-state")).toBe(
@@ -81,7 +81,7 @@ describe("dock", () => {
     );
     await user.click(dockButton("Terminal"));
     expect(
-      screen.getByText("Terminal is available in Engineer mode."),
+      screen.getByText("Terminal is available in Explorer and Engineer modes."),
     ).toBeTruthy();
     expect(useObservatoryStore.getState().windows).toEqual([]);
 
@@ -89,6 +89,16 @@ describe("dock", () => {
 
     expect(useObservatoryStore.getState().mode).toBe("engineer");
     expect(dockButton("Terminal").getAttribute("data-state")).toBe("idle");
+  });
+
+  it("opens the Terminal from the dock in Explorer", async () => {
+    const user = renderShell("explorer");
+
+    expect(dockButton("Terminal").getAttribute("data-state")).toBe("idle");
+    await user.click(dockButton("Terminal"));
+
+    expect(document.querySelector('[data-window="terminal"]')).not.toBeNull();
+    expect(dockButton("Terminal").getAttribute("data-state")).toBe("active");
   });
 
   it("offers a mode switch for the restricted Engine Room", async () => {

@@ -2,8 +2,12 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import type { AppProps } from "@/components/shell/apps/contract";
+import { MODE_TEXT } from "@/components/shell/mode-accent";
 import { useSessionLog } from "@/components/shell/session-log";
-import { getProjects } from "@/data/registry/store";
+import { profileData } from "@/data/profile/data";
+import { getProjects, getRegistryCounts } from "@/data/registry/store";
+import { CHAOS_COMPONENTS, useChaos } from "@/components/shell/chaos";
+import { RECRUITER_IDENTITY } from "@/features/recruiter/recruiter-content";
 import {
   ERROR,
   formatLog,
@@ -11,6 +15,7 @@ import {
   type TerminalContext,
 } from "@/features/terminal/terminal-commands";
 import { useObservatoryStore } from "@/state/use-observatory-store";
+import packageJson from "../../../package.json";
 
 interface Block {
   /** What was typed. Absent for the opening banner. */
@@ -20,10 +25,66 @@ interface Block {
 
 const BANNER_LOG_LINES = 5;
 
-function readContext(mode: AppProps["mode"]): TerminalContext {
+const STORAGE_PREFIXES = ["observatory.", "mystify-observatory:"];
+
+/** What this site keeps in the browser, by key and size. Best effort. */
+function readStorage() {
+  try {
+    return Object.keys(window.localStorage)
+      .filter((key) =>
+        STORAGE_PREFIXES.some((prefix) => key.startsWith(prefix)),
+      )
+      .sort()
+      .map((key) => ({
+        key,
+        size: (window.localStorage.getItem(key) ?? "").length,
+      }));
+  } catch {
+    return [];
+  }
+}
+
+function windowState(item: {
+  isOpen: boolean;
+  isMinimized: boolean;
+  isSuspended?: boolean;
+}) {
+  if (item.isSuspended) return "suspended";
+  if (!item.isOpen) return "closed";
+  return item.isMinimized ? "minimized" : "open";
+}
+
+function readContext(
+  mode: AppProps["mode"],
+  history: readonly string[],
+): TerminalContext {
   const state = useObservatoryStore.getState();
+  const chaosOff = useChaos.getState().off;
   return {
     mode,
+    history,
+    now: new Date(),
+    secondsSinceLoad: Math.floor(performance.now() / 1000),
+    version: packageJson.version,
+    visitor: { name: profileData.name, role: RECRUITER_IDENTITY.role },
+    registryCounts: { ...getRegistryCounts() },
+    chaos: CHAOS_COMPONENTS.map((item) => ({
+      label: item.label,
+      off: chaosOff.includes(item.id),
+    })),
+    storage: readStorage(),
+    environment: {
+      viewport: `${window.innerWidth}x${window.innerHeight}`,
+      reducedMotion:
+        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ??
+        false,
+      language: navigator.language,
+      pixelRatio: window.devicePixelRatio,
+    },
+    windowStates: state.windows.map((item) => ({
+      title: item.title,
+      state: windowState(item),
+    })),
     openWindows: state.windows
       .filter((window) => window.isOpen)
       .map((window) => window.title),
@@ -79,7 +140,10 @@ export function TerminalApp({ mode }: AppProps) {
     if (!input) return;
     history.current.push(input);
 
-    const result = runTerminalCommand(input, readContext(mode));
+    const result = runTerminalCommand(
+      input,
+      readContext(mode, history.current),
+    );
     setBlocks((current) => [
       ...(result.clear ? [] : current),
       ...(result.clear ? [] : [{ input, lines: result.lines }]),
@@ -121,12 +185,12 @@ export function TerminalApp({ mode }: AppProps) {
         role="log"
         aria-label="Terminal output"
         tabIndex={0}
-        className="max-h-[50dvh] min-h-[12rem] flex-1 space-y-3 overflow-y-auto p-3 focus-visible:outline focus-visible:outline-1 focus-visible:outline-observatory-cyan"
+        className="max-h-[50dvh] min-h-[12rem] flex-1 space-y-3 overflow-y-auto p-3 focus-visible:outline focus-visible:outline-1 focus-visible:outline-current"
       >
         {blocks.map((block, index) => (
           <div key={index}>
             {block.input !== undefined ? (
-              <p className="text-observatory-cyan">
+              <p className={MODE_TEXT[mode]}>
                 <span aria-hidden="true">› </span>
                 {block.input}
               </p>
@@ -153,7 +217,7 @@ export function TerminalApp({ mode }: AppProps) {
           submit();
         }}
       >
-        <span aria-hidden="true" className="text-observatory-cyan">
+        <span aria-hidden="true" className={MODE_TEXT[mode]}>
           ›
         </span>
         <input

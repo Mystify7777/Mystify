@@ -21,6 +21,33 @@ afterEach(() => {
   });
 });
 
+describe("TerminalApp in Explorer", () => {
+  it("answers a hidden command in the signal voice, and keeps it out of help", async () => {
+    const user = userEvent.setup();
+    render(<TerminalApp mode="explorer" intent={null} navigate={() => {}} />);
+
+    await user.type(input(), "trace{Enter}");
+    expect(screen.getByRole("log").textContent).toMatch(
+      /\d\d:\d\d:\d\d {2}\[entity\] {2}nothing to trace/,
+    );
+
+    await user.type(input(), "help{Enter}");
+    expect(screen.getByRole("log").textContent).toContain(
+      "not everything is listed.",
+    );
+    expect(screen.getByRole("log").textContent).not.toContain("engineer tools");
+  });
+
+  it("does not know Engineer's commands", async () => {
+    const user = userEvent.setup();
+    render(<TerminalApp mode="explorer" intent={null} navigate={() => {}} />);
+
+    await user.type(input(), "storage{Enter}");
+
+    expect(screen.getByText(/\[ERROR\] unknown command: storage/)).toBeTruthy();
+  });
+});
+
 describe("TerminalApp", () => {
   it("opens with the recent session log and focus in the prompt", () => {
     act(() => useSessionLog.getState().record("Lab opened."));
@@ -60,6 +87,17 @@ describe("TerminalApp", () => {
     await user.type(input(), "open lab{Enter}");
 
     expect(open).toHaveBeenCalledOnce();
+  });
+
+  it("runs Engineer's own readings against the real session", async () => {
+    const user = userEvent.setup();
+    mountApp();
+
+    await user.type(input(), "history{Enter}");
+    expect(screen.getByRole("log").textContent).toMatch(/1\s+history/);
+
+    await user.type(input(), "registry{Enter}");
+    expect(screen.getByRole("log").textContent).toMatch(/projects\s+\d+/);
   });
 
   it("shows failures as [ERROR] lines", async () => {
