@@ -81,9 +81,13 @@ describe("StatusBar readout", () => {
 
     await user.click(screen.getByText("Welcome, Observer."));
     expect(screen.getByText(/don't poke me/)).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: /don't poke me/ }).dataset.pulse,
+    ).toBe("true");
 
     act(() => useObservatoryStore.getState().setMode("engineer"));
-    expect(screen.getByText("Switching perspective...").tagName).toBe("SPAN");
+    await user.click(screen.getByText("Switching perspective..."));
+    expect(screen.queryByText(/poke/)).toBeNull();
   });
 
   it("says when there are no notifications", async () => {

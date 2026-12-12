@@ -1,13 +1,15 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import {
+  fpsTier,
+  readConnection,
+  useFps,
+  type NetworkEstimate,
+} from "@/components/shell/diagnostics";
 
 export const ICON_BUTTON =
   "flex h-7 w-7 shrink-0 items-center justify-center rounded-md hover:bg-white/5 hover:text-observatory-ink focus-visible:outline focus-visible:outline-1";
-
-/** For a control in the design whose feature does not exist yet. */
-const UNAVAILABLE =
-  "h-7 w-7 shrink-0 items-center justify-center rounded-md border border-dashed border-white/10 opacity-60 focus-visible:outline focus-visible:outline-1";
 
 export function WeatherReadout() {
   return (
@@ -79,96 +81,54 @@ export function MotionToggle({
   );
 }
 
-export function DebugToggle() {
+export function DebugToggle({
+  active,
+  onToggle,
+}: {
+  active: boolean;
+  onToggle: () => void;
+}) {
   return (
     <button
       type="button"
-      aria-label="Diagnostics overlay (not built yet)"
-      aria-disabled="true"
-      title="Diagnostics overlay isn't built yet"
-      className={`${UNAVAILABLE} hidden md:flex`}
+      aria-label="Diagnostics overlay"
+      aria-pressed={active}
+      title="Toggle diagnostics overlay"
+      className={`${ICON_BUTTON} hidden md:flex ${
+        active
+          ? "border border-observatory-cyan/60 bg-observatory-cyan/20 text-observatory-cyan"
+          : "opacity-60 hover:opacity-100"
+      }`}
+      onClick={onToggle}
     >
       <span aria-hidden="true">⚙</span>
     </button>
   );
 }
 
-/** Frames delivered per second, measured with requestAnimationFrame. */
-export function FpsCounter() {
-  const [fps, setFps] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (!window.requestAnimationFrame) return;
-    let frame = 0;
-    let frames = 0;
-    let since: number | null = null;
-    const tick = (now: number) => {
-      if (since === null) since = now;
-      else {
-        frames += 1;
-        const elapsed = now - since;
-        if (elapsed >= 1_000) {
-          // A long gap means the tab was in the background: discard it.
-          if (elapsed < 2_000) setFps(Math.round((frames * 1_000) / elapsed));
-          frames = 0;
-          since = now;
-        }
-      }
-      frame = window.requestAnimationFrame(tick);
-    };
-    frame = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(frame);
-  }, []);
-
-  const tone =
-    fps === null
-      ? ""
-      : fps >= 55
-        ? "text-observatory-cyan"
-        : fps >= 40
-          ? "text-observatory-amber"
-          : "text-red-400";
-  const rating =
-    fps === null
-      ? "measuring"
-      : fps >= 55
-        ? "nominal"
-        : fps >= 40
-          ? "degraded"
-          : "low";
+/** Frames delivered per second. Opens the diagnostics overlay when clicked. */
+export function FpsCounter({
+  pressed,
+  onToggle,
+}: {
+  pressed: boolean;
+  onToggle: () => void;
+}) {
+  const fps = useFps();
+  const { tone, rating } = fpsTier(fps);
 
   return (
-    <span
-      aria-label={`Frame rate: ${fps === null ? "measuring" : `${fps} FPS, ${rating}`}`}
+    <button
+      type="button"
+      aria-pressed={pressed}
+      aria-label={`Frame rate: ${fps === null ? "measuring" : `${fps} FPS, ${rating}`}. Toggle diagnostics overlay`}
       title="Frames your browser delivered in the last second. The cause of a drop isn't measured."
-      className={`hidden whitespace-nowrap px-1 lg:inline ${tone}`}
+      className={`hidden h-7 whitespace-nowrap rounded px-1 hover:bg-white/5 focus-visible:outline focus-visible:outline-1 lg:inline ${tone}`}
+      onClick={onToggle}
     >
       FPS {fps ?? "--"}
-    </span>
+    </button>
   );
-}
-
-interface NetworkEstimate extends EventTarget {
-  effectiveType?: string;
-  downlink?: number;
-  rtt?: number;
-}
-
-function readConnection() {
-  const estimate = (navigator as { connection?: NetworkEstimate }).connection;
-  const value = (reading: number | undefined, unit: string) =>
-    reading === undefined ? "Unavailable" : `~${reading} ${unit}`;
-  return {
-    online: navigator.onLine,
-    rows: [
-      ["Status", navigator.onLine ? "Online" : "Offline"],
-      ["Protocol", window.location.protocol === "https:" ? "HTTPS" : "HTTP"],
-      ["Network class", estimate?.effectiveType ?? "Unavailable"],
-      ["Latency", value(estimate?.rtt, "ms")],
-      ["Downlink", value(estimate?.downlink, "Mb/s")],
-      ["Uplink", "Unavailable"],
-    ],
-  };
 }
 
 /** Only what the browser reports. No network name or IP address is read. */

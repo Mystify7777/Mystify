@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useChaosCount } from "@/components/shell/chaos";
+import { SnapshotCard } from "@/components/shell/diagnostics";
 import { useObservatoryStore } from "@/state/use-observatory-store";
 import type { ObservatoryMode } from "@/lib/observatory-mode";
 
@@ -30,8 +31,56 @@ const STRESS_LINE = "⚠ System under stress.";
 const EXPLORING_LINE = "There's more than you can see.";
 const REVISIT_LINE = "You've been here before.";
 
+const TERMINAL_LINE = "It noticed you opened this.";
+
 export const IDLE_AFTER_MS = 30_000;
 const TRANSIENT_MS = 3_000;
+const PULSE_MS = 600;
+
+// A signal dropout on hover: a character or two swap for a single frame.
+// Recruiter's is brief and gentle; Explorer's is longer and stranger.
+// Engineer's readout is a system readout, so it never glitches.
+const GLITCH: Partial<
+  Record<ObservatoryMode, { chars: string; count: number; ms: number }>
+> = {
+  recruiter: { chars: "#/_", count: 1, ms: 90 },
+  explorer: { chars: "▓▒░╳§¤", count: 3, ms: 220 },
+};
+
+const HOVER_GLOW: Record<ObservatoryMode, string> = {
+  recruiter: "hover:border-observatory-amber/50",
+  explorer: "hover:border-observatory-violet/50",
+  engineer: "hover:border-observatory-cyan/50",
+};
+
+/** Swaps up to `count` distinct non-space characters for ones from `chars`. */
+export function glitchText(
+  text: string,
+  chars: string,
+  count: number,
+  random: () => number = Math.random,
+) {
+  const slots = [...text].flatMap((char, index) =>
+    char === " " ? [] : [index],
+  );
+  // A partial shuffle: each pick removes a slot, so this always terminates.
+  const picked = new Set<number>();
+  for (let n = Math.min(count, slots.length); n > 0; n--) {
+    picked.add(slots.splice(Math.floor(random() * slots.length), 1)[0]);
+  }
+  return [...text]
+    .map((char, index) =>
+      picked.has(index) ? chars[Math.floor(random() * chars.length)] : char,
+    )
+    .join("");
+}
+
+function motionIsReduced() {
+  return (
+    document.documentElement.dataset.motion === "reduced" ||
+    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true
+  );
+}
 
 export function ContextReadout({ mode }: { mode: ObservatoryMode }) {
   const activeWindowId = useObservatoryStore((state) => state.activeWindowId);
@@ -44,6 +93,46 @@ export function ContextReadout({ mode }: { mode: ObservatoryMode }) {
   );
   const closedIds = useRef(new Set<string>());
   const stressed = useChaosCount() > 0;
+  // The glitch belongs to the line it was made from, so a new line is never
+  // covered by a stale one.
+  const [glitched, setGlitched] = useState<{
+    from: string;
+    text: string;
+  } | null>(null);
+  const [pulsing, setPulsing] = useState(false);
+  const [snapshot, setSnapshot] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const timers = useRef<number[]>([]);
+
+  useEffect(() => {
+    const pending = timers.current;
+    return () => pending.forEach((timer) => window.clearTimeout(timer));
+  }, []);
+
+  // The snapshot closes on Escape or a click elsewhere, like any popover.
+  useEffect(() => {
+    if (!snapshot) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setSnapshot(false);
+      buttonRef.current?.focus();
+    };
+    const onPointer = (event: PointerEvent) => {
+      if (!wrapRef.current?.contains(event.target as Node)) setSnapshot(false);
+    };
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [snapshot]);
+
+  // Leaving Engineer takes the snapshot with it.
+  useEffect(() => {
+    if (mode !== "engineer") setSnapshot(false);
+  }, [mode]);
 
   // Notice a window being opened again after it was closed.
   useEffect(
@@ -98,7 +187,9 @@ export function ContextReadout({ mode }: { mode: ObservatoryMode }) {
     : mode === "recruiter"
       ? WINDOW_LINE[activeWindowId]
       : mode === "explorer"
-        ? EXPLORING_LINE
+        ? activeWindowId === "terminal"
+          ? TERMINAL_LINE
+          : EXPLORING_LINE
         : activeWindowId === "engine-room"
           ? "Engine Room / Inspection"
           : activeTitle && `${activeTitle} open.`;
@@ -110,19 +201,55 @@ export function ContextReadout({ mode }: { mode: ObservatoryMode }) {
     (idle ? LONG_IDLE_LINE[mode] : undefined) ??
     IDLE_LINE[mode];
   const poke = POKE_LINE[mode];
+  const glitch = GLITCH[mode];
 
-  const className = "min-w-0 truncate px-2 text-center text-[11px]";
+  const className =
+    "min-w-0 truncate rounded border border-transparent px-2 text-center text-[11px] transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-1";
+  const later = (callback: () => void, ms: number) =>
+    timers.current.push(window.setTimeout(callback, ms));
 
-  // The Engineer readout is stable and not playful.
-  if (!poke) return <span className={className}>{line}</span>;
+  // The Engineer readout is stable and not playful. Its click opens a short
+  // snapshot of what this browser session can actually report.
+  if (!poke) {
+    return (
+      <div ref={wrapRef} className="relative min-w-0">
+        <button
+          ref={buttonRef}
+          type="button"
+          aria-expanded={snapshot}
+          aria-haspopup="dialog"
+          title="Session snapshot"
+          className={`${className} ${HOVER_GLOW[mode]} hover:text-observatory-ink`}
+          onClick={() => setSnapshot((open) => !open)}
+        >
+          {line}
+        </button>
+        {snapshot ? <SnapshotCard /> : null}
+      </div>
+    );
+  }
 
   return (
     <button
       type="button"
-      className={`${className} rounded hover:text-observatory-ink focus-visible:outline focus-visible:outline-1`}
-      onClick={() => setTransient({ text: poke })}
+      aria-label={line}
+      data-pulse={pulsing}
+      className={`${className} ${HOVER_GLOW[mode]} hover:text-observatory-ink ${pulsing ? "motion-safe:animate-pulse" : ""}`}
+      onMouseEnter={() => {
+        if (!glitch || motionIsReduced()) return;
+        setGlitched({
+          from: line,
+          text: glitchText(line, glitch.chars, glitch.count),
+        });
+        later(() => setGlitched(null), glitch.ms);
+      }}
+      onClick={() => {
+        setTransient({ text: poke });
+        setPulsing(true);
+        later(() => setPulsing(false), PULSE_MS);
+      }}
     >
-      {line}
+      {glitched?.from === line ? glitched.text : line}
     </button>
   );
 }
