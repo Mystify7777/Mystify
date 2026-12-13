@@ -338,6 +338,60 @@ describe("validateWorld on a malformed world", () => {
     );
   });
 
+  it.each(["version", "technology", "investigates"] as const)(
+    "reports a %s connection that has gone missing",
+    (kind) => {
+      const broken = copy();
+      const gone = broken.connections.find((c) => c.kind === kind)!;
+      broken.connections = broken.connections.filter((c) => c !== gone);
+
+      expect(problemsOf(broken)).toContain(`missing connection: ${gone.id}`);
+    },
+  );
+
+  it("is silent about a connection that was never expected to exist", () => {
+    const fewer = { ...sources(), investigations: [] };
+    const built = buildWorld(fewer);
+    expect(validateWorld(built, fewer)).toEqual([]);
+  });
+
+  it("reports a tool node that has gone missing", () => {
+    const broken = copy();
+    broken.nodes = broken.nodes.filter((n) => n.id !== "feature:engine-room");
+
+    expect(problemsOf(broken)).toContain("tool engine-room has no node");
+  });
+
+  it("reports an investigation claimed by a tool other than the Engine Room", () => {
+    const broken = copy();
+    const link = broken.connections.find((c) => c.kind === "investigates")!;
+    broken.nodes = [
+      ...broken.nodes,
+      {
+        id: "feature:terminal",
+        sectorId: "engineering",
+        ref: { kind: "feature", appId: "terminal" },
+        position: { x: 0.9, y: 0.7 },
+      },
+    ];
+    (link as { from: string }).from = "feature:terminal";
+
+    expect(problemsOf(broken)).toContain(
+      `${link.id}: only the Engine Room has investigations, not feature:terminal`,
+    );
+  });
+
+  it("reports a technology listed twice to reach the minimum", () => {
+    const first = world.connections.find((c) => c.kind === "technology")!;
+    if (first.kind !== "technology") throw new Error("expected technology");
+    const only = first.basis.technologies[0];
+    const broken = withTechnologies([only, only]);
+
+    expect(problemsOf(broken.world)).toContain(
+      `${broken.id}: lists a technology more than once`,
+    );
+  });
+
   it("reports an investigation link the Engine Room does not have", () => {
     const broken = copy();
     const link = broken.connections.find((c) => c.kind === "investigates")!;

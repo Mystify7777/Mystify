@@ -14,13 +14,14 @@ import {
   SECTOR_FOR_PROJECT_TYPE,
   SECTORS,
 } from "@/features/observatory-index/authored";
-import type {
-  Connection,
-  IndexNode,
-  IndexWorld,
-  NodeId,
-  Sector,
-  SectorId,
+import {
+  ENGINE_ROOM_NODE,
+  type Connection,
+  type IndexNode,
+  type IndexWorld,
+  type NodeId,
+  type Sector,
+  type SectorId,
 } from "@/features/observatory-index/types";
 
 export const projectNodeId = (projectId: string): NodeId =>
@@ -53,15 +54,8 @@ function deepFreeze<T>(value: T): T {
 
 const MISSING_POSITION = { x: NaN, y: NaN };
 
-/**
- * Builds the world from the sources. Projects become nodes, version links and
- * technology overlaps become connections, and both come from the same code the
- * Explorer uses, so the two can never disagree about what is related. The
- * result is frozen all the way down: it is read-only for good.
- */
-export function buildWorld(
-  sources: WorldSources = DEFAULT_SOURCES(),
-): IndexWorld {
+/** The nodes the sources call for: every project, and each tool whose app exists. */
+function deriveNodes(sources: WorldSources): IndexNode[] {
   const projectNodes: IndexNode[] = sources.projects.map((project) => ({
     id: projectNodeId(project.id),
     sectorId: SECTOR_FOR_PROJECT_TYPE[project.type],
@@ -74,14 +68,18 @@ export function buildWorld(
     ...node,
     position: POSITIONS[node.id] ?? MISSING_POSITION,
   }));
-  const nodes = [...projectNodes, ...featureNodes];
+  return [...projectNodes, ...featureNodes];
+}
 
-  // Only sectors that hold something are part of the world.
-  const inhabited = new Set(nodes.map((node) => node.sectorId));
-  const sectors: Sector[] = SECTORS.filter((sector) =>
-    inhabited.has(sector.id),
-  );
-
+/**
+ * Every connection the sources imply, and no other. The builder uses this to
+ * make the world and the validator uses it to check the world is complete, so
+ * the two cannot disagree about what ought to be there.
+ */
+function deriveConnections(
+  sources: WorldSources,
+  nodeIds: ReadonlySet<NodeId>,
+): Connection[] {
   const byId = new Map(
     sources.projects.map((project) => [project.id, project]),
   );
@@ -122,20 +120,41 @@ export function buildWorld(
 
   // Each Engine Room investigation is about one project. The registry of
   // investigations states that, so the connection is read from it.
-  const nodeIds = new Set(nodes.map((node) => node.id));
   for (const item of sources.investigations) {
     const to = projectNodeId(item.projectId);
-    if (nodeIds.has("feature:engine-room") && nodeIds.has(to)) {
+    if (nodeIds.has(ENGINE_ROOM_NODE) && nodeIds.has(to)) {
       connections.push({
         id: `investigates:engine-room:${item.id}`,
         kind: "investigates",
-        from: "feature:engine-room",
+        from: ENGINE_ROOM_NODE,
         to,
         basis: { type: "investigation", investigationId: item.id },
       });
     }
   }
+  return connections;
+}
 
+/**
+ * Builds the world from the sources. Projects become nodes, version links and
+ * technology overlaps become connections, and both come from the same code the
+ * Explorer uses, so the two can never disagree about what is related. The
+ * result is frozen all the way down: it is read-only for good.
+ */
+export function buildWorld(
+  sources: WorldSources = DEFAULT_SOURCES(),
+): IndexWorld {
+  const nodes = deriveNodes(sources);
+
+  // Only sectors that hold something are part of the world.
+  const inhabited = new Set(nodes.map((node) => node.sectorId));
+  const sectors: Sector[] = SECTORS.filter((sector) =>
+    inhabited.has(sector.id),
+  );
+  const connections = deriveConnections(
+    sources,
+    new Set(nodes.map((node) => node.id)),
+  );
   return deepFreeze({ sectors, nodes, connections });
 }
 
@@ -303,6 +322,10 @@ export function validateWorld(
       const { technologies } = connection.basis;
       if (!a || !b) {
         problems.push(`${label}: both ends must be projects`);
+      } else if (
+        new Set(technologies.map(techKey)).size < technologies.length
+      ) {
+        problems.push(`${label}: lists a technology more than once`);
       } else if (technologies.length < MIN_SHARED_TECHNOLOGIES) {
         problems.push(
           `${label}: fewer than ${MIN_SHARED_TECHNOLOGIES} shared technologies`,
@@ -327,6 +350,10 @@ export function validateWorld(
       );
       if (from.ref.kind !== "feature" || !b) {
         problems.push(`${label}: an investigation links a tool to a project`);
+      } else if ((connection.from as string) !== ENGINE_ROOM_NODE) {
+        problems.push(
+          `${label}: only the Engine Room has investigations, not ${connection.from as string}`,
+        );
       } else if (
         !found ||
         found.projectId !== (to.ref.kind === "project" ? to.ref.projectId : "")
@@ -335,6 +362,22 @@ export function validateWorld(
           `${label}: no investigation ${investigationId} of ${connection.to}`,
         );
       }
+    }
+  }
+
+  // Nothing the sources call for may be missing: a world with a relationship
+  // left out is as wrong as one with a relationship made up.
+  const have = new Set(world.connections.map((connection) => connection.id));
+  const expectedNodes = deriveNodes(sources);
+  for (const node of expectedNodes) {
+    if (node.ref.kind === "feature" && !nodeById.has(node.id)) {
+      problems.push(`tool ${node.ref.appId} has no node`);
+    }
+  }
+  const expectedIds = new Set(expectedNodes.map((node) => node.id));
+  for (const expected of deriveConnections(sources, expectedIds)) {
+    if (!have.has(expected.id)) {
+      problems.push(`missing connection: ${expected.id}`);
     }
   }
   return problems;

@@ -16,6 +16,9 @@ import type { RegistryId } from "@/data/registry/types";
  * `describeNode`), so there is one source of truth for every project.
  */
 
+/** The one tool whose investigations the Index records. */
+export const ENGINE_ROOM_NODE = "feature:engine-room" as const;
+
 export type SectorId = string;
 export type NodeId = string;
 
@@ -97,6 +100,7 @@ export type Connection =
   /** An Engine Room investigation of a project, from its own registry. */
   | (ConnectionBase & {
       readonly kind: "investigates";
+      readonly from: typeof ENGINE_ROOM_NODE;
       readonly basis: {
         readonly type: "investigation";
         readonly investigationId: string;
