@@ -1,31 +1,85 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { AppIntent } from "@/components/shell/apps/contract";
 import { buildEvolutionChain } from "@/features/projects/evolution";
 import { projectLabel } from "@/features/projects/portfolio";
-import { InvestigationPanel } from "./investigation-panel";
-import { investigationsFor } from "./investigations";
+import { EntryCard } from "./entry-card";
+import { intentKey, placeForIntent } from "./intent";
+import { InvestigationPanel } from "./investigation/panel";
+import { INVESTIGATIONS, investigationsFor } from "./investigation/registry";
+import { jsonForScript } from "./investigation/machine";
 import {
   engineRoomSources,
   inspect,
+  inspectionRecord,
   LEVELS,
   patternLinks,
   type EngineRoomSources,
 } from "./model";
 import { back, go, start } from "./navigation";
 import { choice, focus } from "./styles";
+import { compareVersions } from "./versions";
+
+export interface EngineRoomProps {
+  sources?: EngineRoomSources;
+  /** Where to start when nothing in the shell asks for a place. */
+  initialProjectId?: string;
+  /** What the shell last pointed this app at. */
+  intent?: AppIntent | null;
+  /** Reports a project change so the shell can restore it on reopening. */
+  onNavigate?: (intent: AppIntent) => void;
+  /** Opens the project in the shared Projects window. */
+  onOpenProject?: (projectId: string) => void;
+}
 
 export function EngineRoom({
   sources = engineRoomSources,
   initialProjectId,
-}: {
-  sources?: EngineRoomSources;
-  initialProjectId?: string;
-}) {
+  intent = null,
+  onNavigate,
+  onOpenProject,
+}: EngineRoomProps) {
   const projects = sources.getProjects();
-  const [nav, setNav] = useState(() =>
-    start(initialProjectId ?? projects[0]?.id ?? ""),
+  const firstWithInvestigation = projects.find(
+    (item) => investigationsFor(item.id).length > 0,
   );
+  const [landedByDefault] = useState(
+    () => !initialProjectId && !placeForIntent(intent, sources),
+  );
+  const [nav, setNav] = useState(() => {
+    const requested = placeForIntent(intent, sources)?.place;
+    return start(
+      requested?.projectId ??
+        initialProjectId ??
+        firstWithInvestigation?.id ??
+        projects[0]?.id ??
+        "",
+      requested?.level,
+    );
+  });
+  const investigationsRef = useRef<HTMLElement>(null);
+
+  // A new request from the shell moves the visitor; an echo of our own
+  // navigation (same key) does not.
+  const appliedKey = useRef(intentKey(intent));
+  useEffect(() => {
+    const key = intentKey(intent);
+    if (key === appliedKey.current) return;
+    appliedKey.current = key;
+    const requested = placeForIntent(intent, sources);
+    if (!requested) return;
+    setNav((current) =>
+      go(
+        current,
+        requested.exact
+          ? requested.place
+          : { projectId: requested.place.projectId },
+        { record: true },
+      ),
+    );
+  }, [intent, sources]);
+
   const { projectId, level } = nav.place;
   const found = projects.find((item) => item.id === projectId);
   const project = found ?? projects[0];
@@ -36,36 +90,84 @@ export function EngineRoom({
       </p>
     );
 
-  const jump = (to: { projectId?: string; level?: (typeof LEVELS)[number] }) =>
+  const jump = (to: {
+    projectId?: string;
+    level?: (typeof LEVELS)[number];
+  }) => {
     setNav((current) => go(current, to, { record: true }));
+    if (to.projectId && to.projectId !== project.id) {
+      appliedKey.current = `project:${to.projectId}`;
+      onNavigate?.({ target: { kind: "project", id: to.projectId } });
+    }
+  };
   const previous = nav.trail[nav.trail.length - 1];
   const previousProject = previous && sources.getProject(previous.projectId);
   const entries = inspect(project, level, sources);
   const chain = buildEvolutionChain(project, sources);
+  const comparison = compareVersions(project, sources);
   const investigations = investigationsFor(project.id);
+  const withInvestigations = projects.filter(
+    (item) => investigationsFor(item.id).length > 0,
+  );
+  const defaultOpenId =
+    landedByDefault && project.id === firstWithInvestigation?.id
+      ? investigations[0]?.id
+      : undefined;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5 p-4 text-observatory-ink sm:p-6">
+    <div
+      data-engine-room={project.id}
+      className="mx-auto w-full min-w-0 max-w-3xl space-y-5 p-4 text-observatory-ink sm:p-6"
+    >
       <header className="space-y-2">
         <h2 className="text-2xl font-semibold">Engine Room</h2>
         <p className="text-sm text-observatory-muted">
           Each record is labelled only as far as its source supports. Nothing
           here is live telemetry.
         </p>
-        <label className="block text-sm">
-          Project{" "}
-          <select
-            value={project.id}
-            onChange={(event) => jump({ projectId: event.target.value })}
-            className={`rounded-md border border-white/10 bg-observatory-elevated p-2 ${focus}`}
-          >
-            {projects.map((item) => (
-              <option key={item.id} value={item.id}>
-                {projectLabel(item)}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="block text-sm">
+            Project{" "}
+            <select
+              value={project.id}
+              onChange={(event) => jump({ projectId: event.target.value })}
+              className={`rounded-md border border-white/10 bg-observatory-elevated p-2 ${focus}`}
+            >
+              {projects.map((item) => {
+                const n = investigationsFor(item.id).length;
+                return (
+                  <option key={item.id} value={item.id}>
+                    {projectLabel(item)}
+                    {n > 0 ? ` · ${n} investigation${n === 1 ? "" : "s"}` : ""}
+                  </option>
+                );
+              })}
+            </select>
+          </label>
+          {onOpenProject && (
+            <button
+              type="button"
+              onClick={() => onOpenProject(project.id)}
+              className={choice(false)}
+            >
+              Open {projectLabel(project)} in Projects
+            </button>
+          )}
+          {investigations.length > 0 && (
+            <button
+              type="button"
+              onClick={() =>
+                investigationsRef.current?.scrollIntoView?.({
+                  block: "start",
+                })
+              }
+              className={choice(false)}
+            >
+              Jump to {investigations.length} investigation
+              {investigations.length === 1 ? "" : "s"}
+            </button>
+          )}
+        </div>
         {!found && (
           <p role="status" className="text-sm text-observatory-chaos">
             No project with the id &ldquo;{projectId}&rdquo; is in the registry.
@@ -107,6 +209,70 @@ export function EngineRoom({
           </nav>
         )}
       </header>
+
+      {comparison && (
+        <details
+          open
+          data-versions-compare
+          className="rounded-observatory border border-white/10 p-3 text-sm"
+        >
+          <summary className="cursor-pointer font-medium">
+            Compare versions, side by side
+          </summary>
+          <p className="mt-1 text-xs text-observatory-muted">
+            Each column is that version&rsquo;s own record. Nothing is carried
+            from one version to the next.
+          </p>
+          <div className="mt-2 overflow-x-auto">
+            <table className="w-full min-w-[32rem] text-left">
+              <thead>
+                <tr>
+                  <th scope="col" className="p-2 text-observatory-muted">
+                    <span className="sr-only">Field</span>
+                  </th>
+                  {comparison.columns.map((column) => (
+                    <th
+                      key={column.id}
+                      scope="col"
+                      data-version={column.id}
+                      aria-current={column.isCurrent || undefined}
+                      className={`p-2 ${column.isCurrent ? "text-observatory-cyan" : ""}`}
+                    >
+                      {column.label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {comparison.rows.map((row, index) => (
+                  <tr key={row} className="border-t border-white/10 align-top">
+                    <th
+                      scope="row"
+                      className="p-2 font-normal text-observatory-muted"
+                    >
+                      {row}
+                    </th>
+                    {comparison.columns.map((column) => {
+                      const value = column.values[index];
+                      return (
+                        <td
+                          key={column.id}
+                          data-recorded={value ? "true" : "false"}
+                          className={
+                            value ? "p-2" : "p-2 italic text-observatory-muted"
+                          }
+                        >
+                          {value ?? "Not recorded"}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
 
       <nav aria-label="Inspection ladder">
         <ol className="grid gap-2 sm:grid-cols-5">
@@ -167,49 +333,44 @@ export function EngineRoom({
           </p>
         )}
         {entries.map((entry) => (
-          <article
-            key={entry.id}
-            className="rounded-observatory bg-observatory-panel p-4"
-          >
-            <p
-              className={`text-xs ${entry.basis === "Observed" ? "text-observatory-cyan" : "text-observatory-muted"}`}
-            >
-              {entry.basis}
-            </p>
-            <h3 className="font-medium">{entry.title}</h3>
-            <dl className="mt-2 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[12rem_1fr]">
-              {entry.fields.map(([label, value]) => (
-                <div key={label} className="contents">
-                  <dt className="text-observatory-muted">{label}</dt>
-                  <dd
-                    className={
-                      value ? "break-words" : "italic text-observatory-muted"
-                    }
-                  >
-                    {value || "Not recorded"}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </article>
+          <EntryCard key={entry.id} entry={entry} />
         ))}
       </section>
 
       <section
+        ref={investigationsRef}
         aria-label="Investigations"
         className="space-y-3 border-t border-white/10 pt-4"
       >
         <h3 className="font-medium">Investigations</h3>
         {investigations.length === 0 ? (
-          <p className="rounded-observatory border border-dashed border-white/20 p-4 text-sm text-observatory-muted">
-            No investigation has been written for {projectLabel(project)} yet.
-          </p>
+          <div className="space-y-2">
+            <p className="rounded-observatory border border-dashed border-white/20 p-4 text-sm text-observatory-muted">
+              No investigation has been written for {projectLabel(project)} yet.
+            </p>
+            {INVESTIGATIONS.length > 0 && (
+              <p className="flex flex-wrap items-center gap-2 text-xs text-observatory-muted">
+                Written so far:
+                {withInvestigations.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => jump({ projectId: item.id })}
+                    className={choice(false)}
+                  >
+                    {projectLabel(item)}
+                  </button>
+                ))}
+              </p>
+            )}
+          </div>
         ) : (
           investigations.map((item) => (
             <InvestigationPanel
-              key={item.id}
+              key={`${project.id}:${item.id}`}
               investigation={item}
               projectName={projectLabel(project)}
+              defaultOpen={item.id === defaultOpenId}
             />
           ))
         )}
@@ -258,6 +419,14 @@ export function EngineRoom({
           );
         })}
       </section>
+
+      <script
+        type="application/json"
+        data-engine-room-record={project.id}
+        dangerouslySetInnerHTML={{
+          __html: jsonForScript(inspectionRecord(project, sources)),
+        }}
+      />
     </div>
   );
 }

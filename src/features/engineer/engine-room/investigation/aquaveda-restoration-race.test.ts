@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { getProject } from "@/data/registry/store";
 import {
-  INVESTIGATIONS,
-  investigationsFor,
   refreshAccepted,
   restorationRace,
-} from "./investigations";
+  restorationScenarios,
+} from "./content/aquaveda-restoration-race";
+import { halotaskQueuePromise } from "./content/halotask-queue-promise";
+import { INVESTIGATIONS, investigationsFor } from "./registry";
 
 describe("investigation content", () => {
   it("refers to projects by id and they exist", () => {
@@ -13,6 +14,7 @@ describe("investigation content", () => {
       expect(getProject(item.projectId), item.id).toBeDefined();
     expect(investigationsFor("aquaveda-v2")).toEqual([restorationRace]);
     expect(investigationsFor("aquaveda-v0")).toEqual([]);
+    expect(INVESTIGATIONS).toContain(halotaskQueuePromise);
   });
 
   it("backs every step with evidence pinned to a full revision and a line anchor", () => {
@@ -35,7 +37,7 @@ describe("investigation content", () => {
   });
 
   it("claims no runs, telemetry or observation it does not have", () => {
-    expect(restorationRace.verification).toEqual([]);
+    expect(restorationRace.verification.lines).toEqual([]);
     expect(restorationRace.limits.join(" ")).toMatch(/No tests were run/);
     expect(JSON.stringify(restorationRace)).not.toMatch(
       /\bobserved\b|\blive\b|telemetry/i,
@@ -64,7 +66,7 @@ describe("repository identity", () => {
 
 describe("restoration model", () => {
   const scenario = (id: string) =>
-    restorationRace.model.scenarios.find((item) => item.id === id)!;
+    restorationScenarios.find((item) => item.id === id)!;
   const frame = (scenarioId: string, id: string) =>
     scenario(scenarioId).frames.find((item) => item.id === id)!;
   const accepted = (scenarioId: string, frameId: string, sessionId: string) => {
@@ -106,7 +108,7 @@ describe("restoration model", () => {
   });
 
   it("never lists a stored session the refresh rule would accept besides the current generation", () => {
-    for (const { frames } of restorationRace.model.scenarios) {
+    for (const { frames } of restorationScenarios) {
       for (const item of frames) {
         for (const session of item.sessions) {
           if (refreshAccepted(item.account, item.generation, session))

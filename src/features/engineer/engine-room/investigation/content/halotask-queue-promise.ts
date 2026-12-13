@@ -1,10 +1,23 @@
-/** Registry id of the investigated project. */
-export const PROJECT_ID = "halotask";
+import { getProject } from "@/data/registry/store";
+import type { RegistryId } from "@/data/registry/types";
+import type { Investigation, InvestigationStep } from "../types";
+
+const PROJECT_ID: RegistryId = "halotask";
+
+// The repository comes from the registry record, never a second copy, so the
+// investigation and the portfolio cannot name different repositories.
+const registryRepository = getProject(PROJECT_ID)?.repository;
+if (registryRepository?.host !== "GITHUB") {
+  throw new Error(
+    `${PROJECT_ID} needs a GitHub repository in the registry to source this investigation.`,
+  );
+}
+const REPOSITORY = `https://github.com/${registryRepository.owner}/${registryRepository.repo}`;
 
 /** Claims were read from HaloTask Pro at REVISION. Update the revision only after re-checking them. */
-export const REVISION = "a86b6bc4bd4a9db72c4297662c78f7a52db22652";
-const REPO = `https://github.com/Mystify7777/Halotask-Pro/blob/${REVISION}`;
-export const STORY_URL =
+const REVISION = "a86b6bc4bd4a9db72c4297662c78f7a52db22652";
+const REPO = `${REPOSITORY}/blob/${REVISION}`;
+const STORY_URL =
   "https://github.com/Mystify7777/stories/blob/b7851046466a850708fbe1abe650f1a7d1f7676e/stories/halotask-pro/03-the-queue-is-a-promise.md";
 
 const client = (path: string) => ({
@@ -16,10 +29,11 @@ const server = (path: string) => ({
   href: `${REPO}/halotasks-server/${path}`,
 });
 
-export const STAGES = [
+const stages: InvestigationStep[] = [
   {
     id: "persist",
     name: "Save locally",
+    basis: "Verified in source",
     claim:
       "The changed task list and its queue entry are written in one IndexedDB transaction.",
     detail: [
@@ -34,6 +48,7 @@ export const STAGES = [
   {
     id: "queue",
     name: "Queue intent",
+    basis: "Verified in source",
     claim:
       "Each account has its own queue, which keeps current intent rather than every keystroke.",
     detail: [
@@ -49,6 +64,7 @@ export const STAGES = [
   {
     id: "identity",
     name: "Bind identity",
+    basis: "Verified in source",
     claim:
       "A run captures the account and token together and uses both until it ends.",
     detail: [
@@ -65,6 +81,7 @@ export const STAGES = [
   {
     id: "send",
     name: "Send safely",
+    basis: "Verified in source",
     claim:
       "Retries are recognised by the server, with a different key for each kind of change.",
     detail: [
@@ -82,6 +99,7 @@ export const STAGES = [
   {
     id: "settle",
     name: "Reconcile",
+    basis: "Verified in source",
     claim:
       "An answer settles only what was sent; work done while it was in flight survives.",
     detail: [
@@ -97,7 +115,7 @@ export const STAGES = [
 ];
 
 /** `entry` and `server` describe one entry after the outcome: an explanatory model, not captured runtime state. */
-export const OUTCOMES = [
+const outcomes = [
   {
     id: "ack",
     name: "Acknowledged",
@@ -148,7 +166,7 @@ export const OUTCOMES = [
   },
 ];
 
-export const LIMITS = [
+const limits = [
   "Update retries are only recognised within the last 25 applied updates of a task. This is not unlimited exactly-once delivery.",
   "Across devices, ordinary fields are last-write-wins in server arrival order unless the update carries base values.",
   "Without Web Locks, runs are serialised within one page only.",
@@ -156,7 +174,49 @@ export const LIMITS = [
   "No deployed service was exercised for this investigation.",
 ];
 
-export const VERIFICATION = [
+const verification = [
   "Client offline and dashboard-sync tests: 583 passed in 35 files.",
   "Server sync and session-invalidation tests: 111 passed, 10 skipped. The real-MongoDB suite did not run because its database binary could not be downloaded.",
 ];
+
+export const halotaskQueuePromise: Investigation = {
+  id: "halotask-queue-promise",
+  projectId: PROJECT_ID,
+  title: "The queue is a promise",
+  question:
+    "HaloTask Pro accepts changes offline. What must stay true until the server has them?",
+  views: { walkthrough: "Lifecycle", model: "Failure paths" },
+  source: {
+    repository: REPOSITORY,
+    revision: REVISION,
+    revisionNote:
+      "the revision these claims were re-read against; the story reviewed an older revision, before server-side retry deduplication, batching and conflict handling",
+    story: {
+      label: "HaloTask Pro, chapter 3: The Queue Is a Promise",
+      href: STORY_URL,
+    },
+  },
+  steps: stages,
+  model: {
+    caption:
+      "Pick what happens to one queued change. An explanatory model of the source rules: nothing is being sent.",
+    scenarios: outcomes.map((outcome) => ({
+      id: outcome.id,
+      name: outcome.name,
+      frames: [
+        {
+          id: outcome.id,
+          title: outcome.name,
+          facts: [
+            { label: "Queue entry", value: outcome.entry },
+            { label: "Server", value: outcome.server },
+            { label: "Rest of the run", value: outcome.rest },
+          ],
+          note: outcome.note,
+        },
+      ],
+    })),
+  },
+  verification: { ranOn: "10 December 2026", lines: verification },
+  limits,
+};

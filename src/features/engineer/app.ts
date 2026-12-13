@@ -1,13 +1,23 @@
 import { defineApp } from "@/components/shell/apps/contract";
+import { ENGINE_ROOM_ACCEPTS } from "@/features/engineer/engine-room/intent";
 import { EngineRoomApp } from "@/features/engineer/engine-room-app";
 
-/** Engineer only: the evidence-backed investigations, opened on request. */
+/** Engineer only: inspect a project rung by rung, and read evidence-backed investigations. */
 export const engineRoomApp = defineApp({
   id: "engine-room",
   title: "Engine Room",
   description:
-    "Interactive, evidence-backed investigations of how a system behaves.",
-  keywords: ["investigation", "architecture", "evidence", "halotask", "queue"],
+    "Inspect a project rung by rung, compare its versions, and read evidence-backed investigations.",
+  keywords: [
+    "investigation",
+    "architecture",
+    "evidence",
+    "structure",
+    "evolution",
+    "tradeoffs",
+    "constraints",
+  ],
   access: { engineer: "anatomy" },
+  accepts: ENGINE_ROOM_ACCEPTS,
   component: EngineRoomApp,
 });

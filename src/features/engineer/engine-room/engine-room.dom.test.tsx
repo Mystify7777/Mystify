@@ -58,15 +58,15 @@ describe("Engine Room", () => {
     };
     const project = engineRoomSources.getProject("devlens")!;
     const bases = (level: "History" | "Tradeoffs") =>
-      inspect(project, level, sources).map((item) => item.basis);
+      inspect(project, level, sources).map((item) => item.bases);
     expect(bases("History")).toEqual([
-      "Observed",
-      "Modeled",
-      "Basis not recorded",
+      ["Observed"],
+      ["Modeled"],
+      ["Basis not recorded"],
     ]);
     expect(bases("Tradeoffs")).toEqual([
-      "Basis not recorded",
-      "Authored decision",
+      ["Basis not recorded"],
+      ["Authored decision"],
     ]);
 
     const pattern = {
