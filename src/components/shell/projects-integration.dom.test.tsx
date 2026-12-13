@@ -165,7 +165,7 @@ describe("Projects in every mode", () => {
       screen.getByRole("heading", { name: "The queue is a promise" }),
     ).toBeTruthy();
 
-    await click("Open the HaloTask Pro project");
+    await click("Open HaloTask Pro in Projects");
 
     expect(shownProject()).toBe("halotask");
     expect(shownMode()).toBe("engineer");

@@ -295,6 +295,7 @@ const constraints: RegistryData["constraints"] = [
   {
     id: "cybershield:constraint-passive-trustscan",
     project: "cybershield",
+    evidenceBasis: ["AUTHORED_DECISION"],
     name: "TrustScan is passive-only",
     type: "LEGAL",
     summary:
@@ -307,6 +308,7 @@ const tradeoffs: RegistryData["tradeoffs"] = [
   {
     id: "cybershield:tradeoff-ai-service",
     project: "cybershield",
+    evidenceBasis: ["AUTHORED_DECISION", "VERIFIED_IMPLEMENTATION"],
     name: "Separate AI prediction service",
     summary:
       "The Express API calls a separate FastAPI prediction service through the AI_SERVICE_URL setting, so the AI service can be deployed independently.",
@@ -318,6 +320,7 @@ const tradeoffs: RegistryData["tradeoffs"] = [
   {
     id: "cybershield:tradeoff-process-local-worker",
     project: "cybershield",
+    evidenceBasis: ["VERIFIED_IMPLEMENTATION", "INTENDED_ARCHITECTURE"],
     name: "Process-local TrustScan worker",
     summary:
       "TrustScan jobs run in a background worker inside the API process, with atomic claims, idempotent report persistence, retries and recovery of queued or running jobs on restart. Concurrency and rate limits are enforced per process.",
@@ -329,6 +332,7 @@ const tradeoffs: RegistryData["tradeoffs"] = [
   {
     id: "cybershield:tradeoff-job-report-split",
     project: "cybershield",
+    evidenceBasis: ["AUTHORED_DECISION", "VERIFIED_IMPLEMENTATION"],
     name: "Scan jobs and reports stored separately",
     summary:
       "TrustScan job state and completed report artifacts use separate persistence models (TrustScanJob, TrustScanReport) and distinct routes: authenticated history, and public read-only sharing.",
@@ -340,6 +344,7 @@ const tradeoffs: RegistryData["tradeoffs"] = [
   {
     id: "devlens:tradeoff-sync-event-bus",
     project: "devlens",
+    evidenceBasis: ["AUTHORED_DECISION"],
     name: "Synchronous event bus",
     summary:
       "The event bus dispatches synchronously, with lightweight middleware, category and wildcard subscription filtering, and optional replay for late subscribers.",
@@ -356,6 +361,7 @@ const tradeoffs: RegistryData["tradeoffs"] = [
   {
     id: "devlens:tradeoff-minimal-event-store",
     project: "devlens",
+    evidenceBasis: ["AUTHORED_DECISION"],
     name: "Minimal event store with a larger buffer than the bus",
     summary:
       "The event store keeps a deliberately small API and gets history by subscribing to the bus with replay. It retains up to 10,000 events by default, against 1,000 for the bus replay buffer.",
@@ -367,6 +373,7 @@ const tradeoffs: RegistryData["tradeoffs"] = [
   {
     id: "devlens:tradeoff-network-completed-events",
     project: "devlens",
+    evidenceBasis: ["AUTHORED_DECISION"],
     name: "Network requests reported once, on completion",
     summary:
       "A network request produces one event, reported when the request settles. A redirect chain is one operation. A request that never settles, or is cut off by page teardown, produces no event.",
@@ -377,6 +384,7 @@ const tradeoffs: RegistryData["tradeoffs"] = [
   {
     id: "devlens:tradeoff-session-import-in-panel",
     project: "devlens",
+    evidenceBasis: ["AUTHORED_DECISION"],
     name: "Session import lives in the panel",
     summary:
       "Importing a saved session is a panel-owned operation rather than a separate package. It restores a session without touching the event bus or the core event-construction contract, and a dedicated import package is explicitly deferred.",
@@ -387,6 +395,7 @@ const tradeoffs: RegistryData["tradeoffs"] = [
   {
     id: "aquaveda-v2:tradeoff-new-repository",
     project: "aquaveda-v2",
+    evidenceBasis: ["AUTHORED_DECISION"],
     name: "Rebuild in a new repository instead of migrating",
     summary:
       "AquaVeda v2 is a reconstruction in a new repository, not a migration. Domain logic is preserved conceptually and everything else is redesigned.",
@@ -402,6 +411,7 @@ const tradeoffs: RegistryData["tradeoffs"] = [
   {
     id: "aquaveda-v2:tradeoff-express-api-service",
     project: "aquaveda-v2",
+    evidenceBasis: ["AUTHORED_DECISION"],
     name: "Express kept as a separate API service",
     summary:
       "The Next.js frontend talks over HTTP to a separate Express backend, which the ADR chose (Option B) over reversing the stack decision.",
@@ -413,6 +423,7 @@ const tradeoffs: RegistryData["tradeoffs"] = [
   {
     id: "aquaveda-v2:tradeoff-embedded-lifecycle-history",
     project: "aquaveda-v2",
+    evidenceBasis: ["AUTHORED_DECISION"],
     name: "Lifecycle history embedded in the parent document",
     summary:
       "Issue status history and Knowledge review history are embedded arrays on their parent documents, not separate collections.",
@@ -430,6 +441,7 @@ const tradeoffs: RegistryData["tradeoffs"] = [
   {
     id: "aquaveda-v2:tradeoff-conditional-lifecycle-writes",
     project: "aquaveda-v2",
+    evidenceBasis: ["AUTHORED_DECISION"],
     name: "Conditional atomic writes for lifecycle transitions",
     summary:
       "Issue and Knowledge state changes are written as conditional updates that match the expected current state, so two concurrent changes cannot both win.",
@@ -446,6 +458,7 @@ const tradeoffs: RegistryData["tradeoffs"] = [
   {
     id: "aquaveda-v2:tradeoff-governance-audit-outbox",
     project: "aquaveda-v2",
+    evidenceBasis: ["AUTHORED_DECISION"],
     name: "Same-document outbox for governance audit events",
     summary:
       "Account-state transitions stage their audit event in the same document write, deliver it idempotently afterwards, and recover leftovers in a loop, so a committed transition always has its event or a durable intent.",

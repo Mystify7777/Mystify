@@ -1,71 +1,17 @@
 import { getProject } from "@/data/registry/store";
 import type { RegistryId } from "@/data/registry/types";
-
-/**
- * Investigations are authored walkthroughs of one engineering question, held
- * apart from registry data. They reference a project by id and never copy its
- * facts. Every claim carries one of three labels, and none is ever "observed":
- * nothing here is runtime telemetry.
- */
-export type ClaimBasis =
-  | "Verified in source" // read in the cited file at the pinned revision
-  | "Authored explanation" // the owner's reading, from the cited story
-  | "Modeled"; // an explanation of the rules; nothing is executing
-
-export interface EvidenceLink {
-  label: string;
-  href: string;
-}
-
-export interface InvestigationStep {
-  id: string;
-  name: string;
-  claim: string;
-  detail: string[];
-  evidence: EvidenceLink[];
-}
+import type {
+  EvidenceLink,
+  Investigation,
+  ModelFrame,
+  ModelScenario,
+} from "../types";
 
 export type Account = "HARD_SUSPENDED" | "ACTIVE";
 
 export interface ModelSession {
   id: string;
   generation: number;
-}
-
-export interface ModelFrame {
-  id: string;
-  title: string;
-  account: Account;
-  /** The user's current credential generation in this frame. */
-  generation: number;
-  sessions: ModelSession[];
-  note: string;
-}
-
-/** One ordering of events, stepped through frame by frame. */
-export interface ModelScenario {
-  id: string;
-  name: string;
-  frames: ModelFrame[];
-}
-
-export interface Investigation {
-  id: string;
-  projectId: RegistryId;
-  title: string;
-  question: string;
-  source: {
-    repository: string;
-    revision: string;
-    revisionNote: string;
-    story: EvidenceLink;
-    storyReviewed: string;
-  };
-  steps: InvestigationStep[];
-  model: { caption: string; scenarios: ModelScenario[]; lesson: string };
-  /** What was run for this investigation. Empty means nothing was. */
-  verification: string[];
-  limits: string[];
 }
 
 /**
@@ -80,6 +26,49 @@ export function refreshAccepted(
 ): boolean {
   return account === "ACTIVE" && session.generation === userGeneration;
 }
+
+/** The scenario as authored: account state, generation and stored sessions. */
+export interface RawFrame {
+  id: string;
+  title: string;
+  account: Account;
+  /** The user's current credential generation in this frame. */
+  generation: number;
+  sessions: ModelSession[];
+  note: string;
+}
+export interface RawScenario {
+  id: string;
+  name: string;
+  frames: RawFrame[];
+}
+
+/** Shapes a raw frame into the shared form; acceptance is computed, never typed in. */
+export const toFrame = (raw: RawFrame): ModelFrame => ({
+  id: raw.id,
+  title: raw.title,
+  facts: [
+    { label: "Account", value: raw.account },
+    { label: "Current generation", value: String(raw.generation) },
+  ],
+  lists: [
+    {
+      label: "Stored sessions",
+      emptyText: "No sessions stored.",
+      items: raw.sessions.map((session) => {
+        const accepted = refreshAccepted(raw.account, raw.generation, session);
+        return {
+          id: session.id,
+          text: `${session.id} issued at generation ${session.generation}: ${
+            accepted ? "refresh accepted" : "refresh rejected"
+          }`,
+          state: accepted ? "accepted" : "rejected",
+        };
+      }),
+    },
+  ],
+  note: raw.note,
+});
 
 const PROJECT_ID: RegistryId = "aquaveda-v2";
 
@@ -102,12 +91,84 @@ const GOVERNANCE = "server/src/services/account-governance.service.js";
 const AUTH_SERVICE = "server/src/services/auth.service.js";
 const RACE_TESTS = "server/tests/restoration-session-race.test.js";
 
+export const restorationScenarios: RawScenario[] = [
+  {
+    id: "cleanup-succeeds",
+    name: "Cleanup succeeds",
+    frames: [
+      {
+        id: "read",
+        title: "A stale worker reads an expired suspension and pauses",
+        account: "HARD_SUSPENDED",
+        generation: 0,
+        sessions: [{ id: "S0", generation: 0 }],
+        note: "The worker has read the state. It has not changed anything yet.",
+      },
+      {
+        id: "lift",
+        title: "An Admin lift completes",
+        account: "ACTIVE",
+        generation: 1,
+        sessions: [],
+        note: "One conditional write restores the account and raises the generation. The winner then awaits cleanup, which removes sessions up to the generation it restored (0). S0 is gone before the lift returns.",
+      },
+      {
+        id: "login",
+        title: "The user logs in",
+        account: "ACTIVE",
+        generation: 1,
+        sessions: [{ id: "S1", generation: 1 }],
+        note: "The new session is issued at generation 1.",
+      },
+      {
+        id: "resume",
+        title: "The stale worker resumes",
+        account: "ACTIVE",
+        generation: 1,
+        sessions: [{ id: "S1", generation: 1 }],
+        note: "Its conditional update no longer matches. It reports lifted: false and does no cleanup, so S1 is untouched.",
+      },
+    ],
+  },
+  {
+    id: "cleanup-fails",
+    name: "Cleanup fails",
+    frames: [
+      {
+        id: "read",
+        title: "The suspended account holds one session",
+        account: "HARD_SUSPENDED",
+        generation: 0,
+        sessions: [{ id: "S0", generation: 0 }],
+        note: "Same starting point.",
+      },
+      {
+        id: "lift",
+        title: "An Admin lift completes, but cleanup throws",
+        account: "ACTIVE",
+        generation: 1,
+        sessions: [{ id: "S0", generation: 0 }],
+        note: "The restoration write has already committed. Cleanup catches its own error and logs it, so the lift still succeeds. S0 stays stored but cannot be refreshed.",
+      },
+      {
+        id: "login",
+        title: "The user logs in and reconciliation runs",
+        account: "ACTIVE",
+        generation: 1,
+        sessions: [{ id: "S1", generation: 1 }],
+        note: "Login runs purgeStaleSessions when the generation is above zero. It removes sessions below the current generation; S1 is at the current one and stays. An explicit purge does the same.",
+      },
+    ],
+  },
+];
+
 export const restorationRace: Investigation = {
   id: "aquaveda-restoration-race",
   projectId: PROJECT_ID,
   title: "When a stale worker loses the race",
   question:
     "A suspended account can be restored by four paths at once. How does a worker that lost still avoid deleting the fresh session of the restored user?",
+  views: { walkthrough: "Source walkthrough", model: "Interleaving model" },
   source: {
     repository: REPOSITORY,
     revision: REVISION,
@@ -123,6 +184,7 @@ export const restorationRace: Investigation = {
     {
       id: "paths",
       name: "Four ways in",
+      basis: "Verified in source",
       claim:
         "An Admin lift, request-path expiry, login-path expiry and the expiry sweep restore through one function.",
       detail: [
@@ -141,6 +203,7 @@ export const restorationRace: Investigation = {
     {
       id: "winner",
       name: "One winner",
+      basis: "Verified in source",
       claim:
         "The restoring write is conditional on the account's state and version, so only one caller wins.",
       detail: [
@@ -152,6 +215,7 @@ export const restorationRace: Investigation = {
     {
       id: "generation",
       name: "Bump the generation",
+      basis: "Verified in source",
       claim:
         "Restoring a suspension raises the user's credential generation in the same write.",
       detail: [
@@ -167,6 +231,7 @@ export const restorationRace: Investigation = {
     {
       id: "check",
       name: "Check the generation",
+      basis: "Verified in source",
       claim:
         "A credential is accepted only when its generation equals the user's current one.",
       detail: [
@@ -184,6 +249,7 @@ export const restorationRace: Investigation = {
     {
       id: "cleanup",
       name: "Bound the cleanup",
+      basis: "Verified in source",
       claim:
         "Cleanup is the winner's job, limited to older generations, and failing it does not undo the restoration.",
       detail: [
@@ -202,6 +268,7 @@ export const restorationRace: Investigation = {
     {
       id: "tests",
       name: "Pin the interleavings",
+      basis: "Verified in source",
       claim:
         "The race tests force each ordering with barriers on the service's hook points, not with sleeps.",
       detail: [
@@ -220,80 +287,15 @@ export const restorationRace: Investigation = {
   model: {
     caption:
       "Two orderings, stepped through. Account state, generation, the winner-awaits-cleanup rule and the refresh rule come from the source above; the interleaving is the scenario the story describes. Nothing is running.",
-    scenarios: [
-      {
-        id: "cleanup-succeeds",
-        name: "Cleanup succeeds",
-        frames: [
-          {
-            id: "read",
-            title: "A stale worker reads an expired suspension and pauses",
-            account: "HARD_SUSPENDED",
-            generation: 0,
-            sessions: [{ id: "S0", generation: 0 }],
-            note: "The worker has read the state. It has not changed anything yet.",
-          },
-          {
-            id: "lift",
-            title: "An Admin lift completes",
-            account: "ACTIVE",
-            generation: 1,
-            sessions: [],
-            note: "One conditional write restores the account and raises the generation. The winner then awaits cleanup, which removes sessions up to the generation it restored (0). S0 is gone before the lift returns.",
-          },
-          {
-            id: "login",
-            title: "The user logs in",
-            account: "ACTIVE",
-            generation: 1,
-            sessions: [{ id: "S1", generation: 1 }],
-            note: "The new session is issued at generation 1.",
-          },
-          {
-            id: "resume",
-            title: "The stale worker resumes",
-            account: "ACTIVE",
-            generation: 1,
-            sessions: [{ id: "S1", generation: 1 }],
-            note: "Its conditional update no longer matches. It reports lifted: false and does no cleanup, so S1 is untouched.",
-          },
-        ],
-      },
-      {
-        id: "cleanup-fails",
-        name: "Cleanup fails",
-        frames: [
-          {
-            id: "read",
-            title: "The suspended account holds one session",
-            account: "HARD_SUSPENDED",
-            generation: 0,
-            sessions: [{ id: "S0", generation: 0 }],
-            note: "Same starting point.",
-          },
-          {
-            id: "lift",
-            title: "An Admin lift completes, but cleanup throws",
-            account: "ACTIVE",
-            generation: 1,
-            sessions: [{ id: "S0", generation: 0 }],
-            note: "The restoration write has already committed. Cleanup catches its own error and logs it, so the lift still succeeds. S0 stays stored but cannot be refreshed.",
-          },
-          {
-            id: "login",
-            title: "The user logs in and reconciliation runs",
-            account: "ACTIVE",
-            generation: 1,
-            sessions: [{ id: "S1", generation: 1 }],
-            note: "Login runs purgeStaleSessions when the generation is above zero. It removes sessions below the current generation; S1 is at the current one and stays. An explicit purge does the same.",
-          },
-        ],
-      },
-    ],
+    scenarios: restorationScenarios.map((scenario): ModelScenario => ({
+      id: scenario.id,
+      name: scenario.name,
+      frames: scenario.frames.map(toFrame),
+    })),
     lesson:
       "The story's point, in short: when cleanup can race with a state change, tie credentials and destructive side effects to an explicit generation, so a stale worker can lose without being able to do harm.",
   },
-  verification: [],
+  verification: { lines: [] },
   limits: [
     "No tests were run for this investigation. The test file exists at the pinned revision; its results are not claimed.",
     "The story describes an unsafe ordering that motivated the design. The revision before the merge has no restoration-time session cleanup, so there is no before-and-after code to compare.",
@@ -302,8 +304,3 @@ export const restorationRace: Investigation = {
     "If cleanup fails, stale session documents can remain stored until reconciliation or their TTL. They cannot be used.",
   ],
 };
-
-export const INVESTIGATIONS: readonly Investigation[] = [restorationRace];
-
-export const investigationsFor = (projectId: RegistryId): Investigation[] =>
-  INVESTIGATIONS.filter((item) => item.projectId === projectId);

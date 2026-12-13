@@ -127,6 +127,7 @@ export interface ConstraintRecord {
   cost?: string;
   severity?: ConstraintSeverity;
   nature?: ConstraintNature;
+  evidenceBasis?: EvidenceBasis[];
 
   // Legacy presentation fields retained until their consumers are migrated.
   name: string;
@@ -138,6 +139,18 @@ export interface ConstraintRecord {
   jurisdiction?: string;
   limit?: string;
 }
+
+/**
+ * What kind of source stands behind a record, so a reader can tell a stated
+ * decision from a checked fact. A record may carry more than one. Absent means
+ * not recorded; it is never inferred from the text.
+ */
+export type EvidenceBasis =
+  | "AUTHORED_DECISION"
+  | "VERIFIED_IMPLEMENTATION"
+  | "OBSERVED_RESULT"
+  | "INTENDED_ARCHITECTURE"
+  | "SIMULATION";
 
 export type TradeoffValueType =
   | "PERFORMANCE"
@@ -164,6 +177,7 @@ export interface TradeoffRecord {
   exchange?: TradeoffExchange;
   cost?: string;
   status?: TradeoffStatus;
+  evidenceBasis?: EvidenceBasis[];
 
   // Legacy presentation fields retained until their consumers are migrated.
   name: string;

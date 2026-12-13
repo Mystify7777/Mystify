@@ -1,1 +1,1 @@
-export { EngineRoom } from "./engine-room";
+export { EngineRoom, type EngineRoomProps } from "./engine-room";

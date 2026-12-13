@@ -78,6 +78,13 @@ describe("Engine Room navigation", () => {
   });
 });
 
+// Every frame is in the page; these read only the one a person is looking at.
+const frame = () =>
+  document.querySelector(
+    "[data-scenario]:not([hidden]) [data-frame]:not([hidden])",
+  ) as HTMLElement;
+const session = (id: string) => frame().querySelector(`[data-item='${id}']`);
+
 describe("Engine Room investigation", () => {
   it("is offered only where it exists, and says so elsewhere", () => {
     render(<EngineRoom initialProjectId="aquaveda-v1" />);
@@ -96,7 +103,7 @@ describe("Engine Room investigation", () => {
   it("walks the source steps with pinned evidence", () => {
     render(<EngineRoom initialProjectId="aquaveda-v2" />);
     press("Open investigation");
-    expect(screen.getByText("Verified in source")).toBeTruthy();
+    expect(screen.getAllByText("Verified in source").length).toBeGreaterThan(0);
     const evidence = within(screen.getByRole("list", { name: "Evidence" }));
     for (const link of evidence.getAllByRole("link")) {
       expect(link.getAttribute("href")).toMatch(
@@ -109,7 +116,7 @@ describe("Engine Room investigation", () => {
         .getByRole("button", { name: /6\. Pin the interleavings/ })
         .getAttribute("aria-current"),
     ).toBe("step");
-    press("See the interleaving model");
+    press("See interleaving model");
     expect(
       screen.getByRole("region", { name: "Interleaving model" }),
     ).toBeTruthy();
@@ -121,23 +128,15 @@ describe("Engine Room investigation", () => {
     press("Interleaving model");
     expect(screen.getByText("Modeled")).toBeTruthy();
     expect(screen.getByText(/Nothing is running/)).toBeTruthy();
-    expect(document.querySelector("[data-session='S0']")).not.toBeNull(); // before the lift
+    expect(session("S0")).not.toBeNull(); // before the lift
     press(/2\. lift/);
-    expect(document.querySelector("[data-session='S0']")).toBeNull();
-    expect(screen.getByText("No sessions stored.")).toBeTruthy();
+    expect(session("S0")).toBeNull();
+    expect(within(frame()).getByText("No sessions stored.")).toBeTruthy();
     press(/3\. login/);
-    expect(
-      document
-        .querySelector("[data-session='S1']")
-        ?.getAttribute("data-accepted"),
-    ).toBe("true");
+    expect(session("S1")?.getAttribute("data-state")).toBe("accepted");
     press(/4\. resume/);
-    expect(
-      document
-        .querySelector("[data-session='S1']")
-        ?.getAttribute("data-accepted"),
-    ).toBe("true");
-    expect(document.querySelector("[data-session='S0']")).toBeNull();
+    expect(session("S1")?.getAttribute("data-state")).toBe("accepted");
+    expect(session("S0")).toBeNull();
   });
 
   it("shows the failed-cleanup case as a separate scenario", () => {
@@ -146,14 +145,10 @@ describe("Engine Room investigation", () => {
     press("Interleaving model");
     press("Cleanup fails");
     press(/2\. lift/);
-    expect(
-      document
-        .querySelector("[data-session='S0']")
-        ?.getAttribute("data-accepted"),
-    ).toBe("false");
+    expect(session("S0")?.getAttribute("data-state")).toBe("rejected");
     press(/3\. login/);
-    expect(document.querySelector("[data-session='S0']")).toBeNull();
-    expect(document.querySelector("[data-session='S1']")).not.toBeNull();
+    expect(session("S0")).toBeNull();
+    expect(session("S1")).not.toBeNull();
   });
 
   it("states what was and was not run", () => {
