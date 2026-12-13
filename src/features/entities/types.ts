@@ -65,7 +65,9 @@ export type EntityEvent =
       intervening: boolean;
     }
   | { type: "departed"; entity: Entity; at: number; reason: DepartureReason }
-  | { type: "intervention-released"; entity: Entity; at: number };
+  | { type: "intervention-released"; entity: Entity; at: number }
+  /** Emitted after a mode change or dispose has finished all cleanup. */
+  | { type: "changed"; at: number };
 
 export interface ActiveAppearance {
   readonly entity: Entity;

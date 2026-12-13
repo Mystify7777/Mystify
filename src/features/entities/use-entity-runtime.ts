@@ -19,6 +19,8 @@ const IDLE: EntitySnapshot = {
  * Binds one EntityRuntime to the shell: mode from the session store, status
  * messages through the shared session log (the status strip already shows its
  * latest line), timers for departures and fades, cleanup on unmount.
+ * `definitions` must have a stable identity (a module-level constant): a new
+ * array tears the runtime down and resets its caps and history.
  * Mount once, from the shell. Entity implementations receive `report` and the
  * snapshot; they never create a runtime of their own.
  */

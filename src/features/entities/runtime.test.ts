@@ -73,7 +73,7 @@ describe("caps and familiarity", () => {
   it("follows the visit table and declines after visit 5", () => {
     expect([1, 2, 3, 4, 5, 9].map(appearanceCap)).toEqual([2, 3, 3, 4, 4, 4]);
     expect(familiarity(5)).toBe(1);
-    expect(familiarity(6)).toBeLessThan(1);
+    expect([6, 7, 8].map(familiarity)).toEqual([0.85, 0.85 ** 2, 0.85 ** 3]);
     expect(familiarity(60)).toBe(0.25);
   });
 });
@@ -266,6 +266,39 @@ describe("interventions", () => {
 });
 
 describe("lifecycle cleanup", () => {
+  it("emits changed after cleanup so subscribers never see a half-cleared state", () => {
+    const { runtime } = make([
+      knight([trigger("t", "x", { intervenes: true })]),
+    ]);
+    runtime.report({ type: "x", at: 0 });
+    const seen: unknown[] = [];
+    runtime.subscribe((event) => {
+      if (event.type === "changed") seen.push(runtime.snapshot());
+    });
+    runtime.setMode("engineer", 100);
+    runtime.setMode("explorer", 200);
+    expect(seen[0]).toMatchObject({
+      active: null,
+      intervention: null,
+      lingering: null,
+    });
+  });
+
+  it("emits changed even when only a tail or lingering effect was cleared", () => {
+    const { runtime, events } = make([
+      knight([trigger("t", "x", { intervenes: true })]),
+    ]);
+    runtime.report({ type: "x", at: 0 });
+    runtime.advance(2100);
+    expect(runtime.snapshot().intervention).not.toBeNull();
+    runtime.setMode("engineer", 2100);
+    expect(events.at(-1)).toMatchObject({ type: "changed" });
+    expect(runtime.snapshot()).toMatchObject({
+      intervention: null,
+      lingering: null,
+    });
+  });
+
   it("departs on schedule and lingers for the reaction decay", () => {
     const { runtime } = make([knight([trigger("t", "x")])]);
     runtime.report({ type: "x", at: 0 });
@@ -288,10 +321,12 @@ describe("lifecycle cleanup", () => {
       intervention: null,
       lingering: null,
     });
-    expect(events.at(-2)).toMatchObject({
-      type: "departed",
-      reason: "mode-change",
-    });
+    expect(events.slice(1).map((e) => e.type)).toEqual([
+      "departed",
+      "intervention-released",
+      "changed",
+    ]);
+    expect(events[1]).toMatchObject({ reason: "mode-change" });
     expect(runtime.nextDeadline()).toBeNull();
   });
 

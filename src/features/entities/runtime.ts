@@ -34,11 +34,11 @@ export function appearanceCap(visit: number): number {
 
 /**
  * Multiplier on every trigger's chance. 1 through visit 5, then it declines
- * with familiarity: 15% less per extra visit, never below 25%.
+ * with familiarity: each extra visit multiplies it by 0.85, never below 25%.
  */
 export function familiarity(visit: number): number {
   if (visit <= 5) return 1;
-  return Math.max(0.25, 1 - 0.15 * (visit - 5));
+  return Math.max(0.25, Math.pow(0.85, visit - 5));
 }
 
 export interface EntityRuntimeOptions {
@@ -142,11 +142,14 @@ export class EntityRuntime {
     if (mode === this.mode) return;
     this.mode = mode;
     this.clear(now, "mode-change");
+    // After the full cleanup, so subscribers never read a half-cleared state.
+    this.emit({ type: "changed", at: now });
   }
 
   /** Unmount cleanup. Leaves nothing active or pending. */
   dispose(now: number): void {
     this.clear(now, "dispose");
+    this.emit({ type: "changed", at: now });
     this.listeners.clear();
   }
 
@@ -219,10 +222,11 @@ export class EntityRuntime {
   }
 
   /**
-   * An Easter-egg appearance. Skips chance, gap and cap, is not counted
+   * An Easter-egg appearance. Private: `sevenClick` is the only entry, so
+   * its mode rules cannot be bypassed. Skips chance, gap and cap, is not counted
    * against them, and never intervenes. Recruiter allows one per session.
    */
-  summon(entityId: string, now: number): EntityDecision {
+  private summon(entityId: string, now: number): EntityDecision {
     this.advance(now);
     const def = this.definitions.find((d) => d.entity.id === entityId);
     if (!def) return this.ignored("unknown-entity");

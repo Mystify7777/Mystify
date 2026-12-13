@@ -27,6 +27,26 @@ const DEFINITIONS: EntityDefinition[] = [
   },
 ];
 
+const INTERVENING: EntityDefinition[] = [
+  {
+    ...DEFINITIONS[0],
+    triggers: [
+      {
+        id: "t",
+        priority: 1,
+        chance: 1,
+        intervenes: true,
+        test: (s) => s.type === "x",
+      },
+    ],
+    intervention: {
+      durationMs: [2000, 2000],
+      tailMs: 400,
+      message: "the system has boundaries.",
+    },
+  },
+];
+
 describe("useEntityRuntime", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -48,6 +68,27 @@ describe("useEntityRuntime", () => {
     const { result } = renderHook(() => useEntityRuntime(DEFINITIONS));
     act(() => void result.current.report("x"));
     act(() => useObservatoryStore.setState({ mode: "recruiter" }));
+    expect(result.current.snapshot).toMatchObject({
+      active: null,
+      intervention: null,
+      lingering: null,
+    });
+  });
+
+  it("clears the suppression tail and lingering effect on a mode change", () => {
+    const { result } = renderHook(() => useEntityRuntime(INTERVENING));
+    act(() => void result.current.report("x"));
+    expect(result.current.snapshot.intervention?.entityVisible).toBe(true);
+    // Past departure (2000ms) but inside the 400ms tail.
+    act(() => void vi.advanceTimersByTime(2100));
     expect(result.current.snapshot.active).toBeNull();
+    expect(result.current.snapshot.intervention?.entityVisible).toBe(false);
+    expect(result.current.snapshot.lingering).not.toBeNull();
+    act(() => useObservatoryStore.setState({ mode: "engineer" }));
+    expect(result.current.snapshot).toMatchObject({
+      active: null,
+      intervention: null,
+      lingering: null,
+    });
   });
 });

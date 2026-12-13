@@ -45,22 +45,24 @@ history. History is bounded (5 minutes, 200 signals).
 
 `sevenClick(now)`: Recruiter summons the Knight (once per session), Explorer
 picks Fairy 60% / Knight 40%, Engineer announces `stop.` and summons nothing.
-A summon skips chance, gap and cap, does not count against them, and never intervenes.
+The summon step is private so these mode rules cannot be bypassed. A summon skips chance, gap and cap, does not count against them, and never intervenes.
 
 ## Cleanup
 
+`definitions` passed to the hook must be a stable, module-level constant; a new array resets the runtime.
+
 Mode change and `dispose` depart the entity at once and clear suppression and
-lingering effects. `useEntityRuntime` also clears its timer on unmount.
+lingering effects, then emit `changed` so subscribers publish the final state. `useEntityRuntime` also clears its timer on unmount.
 
 ## State
 
 Everything is in memory for the session. The one persisted value is the visit
-number (`localStorage`, counted once per tab session), because the caps depend on it.
+number (`localStorage`, counted once per tab session, which needs `sessionStorage`; without it the stored count is returned unchanged), because the caps depend on it.
 
 ## Assumptions to confirm
 
-- After visit 5, chance falls 15% per extra visit, floored at 25%. The brief only says "gradually decline".
-- Easter-egg summons do not use up the organic cap or gap.
+- After visit 5, chance is multiplied by 0.85 per extra visit (0.85, 0.72, 0.61, ...), floored at 25%. The brief only says "gradually decline".
+- Easter-egg summons do not use up the organic cap or gap. **Owner to confirm**: the brief does not say whether they are exempt.
 - The cap and gap are global across entities, not per entity.
 - Ordinary appearance messages are chosen at random from the two in the brief; an
   intervention announces its own message instead.
