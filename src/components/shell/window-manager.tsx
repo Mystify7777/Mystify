@@ -7,6 +7,7 @@ import React, {
   useState,
   useSyncExternalStore,
   type PropsWithChildren,
+  type ReactNode,
 } from "react";
 import { effectiveMode } from "@/components/shell/apps/registry";
 import type { ShellWindow, WindowId } from "@/components/shell/types";
@@ -25,6 +26,10 @@ import { useObservatoryStore } from "@/state/use-observatory-store";
 
 interface WindowManagerProps extends PropsWithChildren {
   windowId: WindowId;
+  /** Extra title-bar controls, placed before Minimize. */
+  actions?: ReactNode;
+  /** No content padding, for a window that is one full-bleed surface. */
+  flush?: boolean;
 }
 
 /** Below this width windows are a single centred sheet: no drag or resize. */
@@ -70,7 +75,12 @@ function recoverFocus() {
   }, 0);
 }
 
-export function WindowManager({ children, windowId }: WindowManagerProps) {
+export function WindowManager({
+  children,
+  windowId,
+  actions,
+  flush,
+}: WindowManagerProps) {
   const item = useObservatoryStore((state) =>
     state.windows.find((entry) => entry.id === windowId),
   );
@@ -81,11 +91,22 @@ export function WindowManager({ children, windowId }: WindowManagerProps) {
   // A suspended window stays mounted but out of sight, so its content and its
   // place on screen are still there when the mode that offers it returns.
   return (item?.isOpen || item?.isSuspended) && !hidden ? (
-    <Frame item={item}>{children}</Frame>
+    <Frame item={item} actions={actions} flush={flush}>
+      {children}
+    </Frame>
   ) : null;
 }
 
-function Frame({ item, children }: PropsWithChildren<{ item: ShellWindow }>) {
+function Frame({
+  item,
+  children,
+  actions,
+  flush,
+}: PropsWithChildren<{
+  item: ShellWindow;
+  actions?: ReactNode;
+  flush?: boolean;
+}>) {
   const mode = useObservatoryStore((state) => state.mode);
   const windows = useObservatoryStore((state) => state.windows);
   const active = useObservatoryStore(
@@ -274,6 +295,7 @@ function Frame({ item, children }: PropsWithChildren<{ item: ShellWindow }>) {
             <span className="truncate">{item.title}</span>
           )}
           <div className="flex shrink-0 items-center">
+            {actions}
             <button
               type="button"
               className={CONTROL}
@@ -308,7 +330,9 @@ function Frame({ item, children }: PropsWithChildren<{ item: ShellWindow }>) {
             </button>
           </div>
         </div>
-        <div className="flex min-h-0 flex-1 flex-col overflow-auto overscroll-contain p-4">
+        <div
+          className={`flex min-h-0 flex-1 flex-col overflow-auto overscroll-contain ${flush ? "" : "p-4"}`}
+        >
           {children}
         </div>
         {movable ? (

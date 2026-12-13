@@ -3,46 +3,27 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useShellCommands } from "@/components/shell/use-shell-commands";
 import { useIsDesktop } from "@/components/shell/window-manager";
-import { profileData } from "@/data/profile/data";
-import { getProjects } from "@/data/registry/store";
-import { getRecruiterCardModels } from "@/features/recruiter/flagship-content";
 import {
   RecruiterDashboard,
   type RecruiterDashboardProps,
 } from "@/features/recruiter/recruiter-dashboard";
-import {
-  RECRUITER_IDENTITY,
-  RECRUITER_RESUME_PATH,
-} from "@/features/recruiter/recruiter-content";
 import { useObservatoryStore } from "@/state/use-observatory-store";
 
 const STORAGE_KEY = "observatory.quickAccess";
-const MODULES = ["profile", "projects", "contact"] as const;
-type ModuleId = (typeof MODULES)[number];
-
-const TITLES: Record<ModuleId, string> = {
-  profile: "Profile",
-  projects: "Featured work",
-  contact: "Let's connect",
-};
-
-/** The only visitor preference kept here: panel dismissed, modules unpinned. */
+/** The only visitor preference kept here: the panel was dismissed. */
 export interface QuickAccessPreference {
   dismissed: boolean;
-  unpinned: ModuleId[];
 }
 
-const FIRST_VISIT: QuickAccessPreference = { dismissed: false, unpinned: [] };
+const FIRST_VISIT: QuickAccessPreference = { dismissed: false };
 
 export function readQuickAccess(): QuickAccessPreference {
   try {
     const stored = JSON.parse(
       window.localStorage.getItem(STORAGE_KEY) ?? "null",
     );
-    return {
-      dismissed: stored?.dismissed === true,
-      unpinned: MODULES.filter((id) => stored?.unpinned?.includes?.(id)),
-    };
+    // Older saves also listed unpinned modules; only `dismissed` still counts.
+    return { dismissed: stored?.dismissed === true };
   } catch {
     return FIRST_VISIT;
   }
@@ -62,10 +43,13 @@ const BUTTON = `rounded-md border border-observatory-amber/40 px-3 py-2 font-mon
 
 /**
  * The Recruiter desktop. First visit shows the quick access panel (the
- * dashboard); dismissing it leaves pinned modules. Small screens always get
- * the full dashboard.
+ * dashboard); dismissing it leaves a clean desktop with the featured project
+ * icons (`desktop`). Small screens always get the full dashboard.
  */
-export function QuickAccessDesktop(props: RecruiterDashboardProps) {
+export function QuickAccessDesktop({
+  desktop: desktopIcons,
+  ...props
+}: RecruiterDashboardProps & { desktop?: React.ReactNode }) {
   const desktop = useIsDesktop();
   // Mounted only on the client, after boot, so reading storage here is safe.
   const [preference, setPreference] = useState(readQuickAccess);
@@ -157,93 +141,11 @@ export function QuickAccessDesktop(props: RecruiterDashboardProps) {
     );
   }
 
-  const pinned = MODULES.filter((id) => !preference.unpinned.includes(id));
-  const setPinned = (id: ModuleId, pin: boolean) =>
-    update((current) => ({
-      ...current,
-      unpinned: pin
-        ? current.unpinned.filter((item) => item !== id)
-        : [...current.unpinned, id],
-    }));
-
-  const content: Record<ModuleId, React.ReactNode> = {
-    profile: (
-      <>
-        <p className="text-sm text-observatory-ink">
-          {profileData.name} · {RECRUITER_IDENTITY.role}
-        </p>
-        <button type="button" className={BUTTON} onClick={props.onOpenProfile}>
-          Open profile
-        </button>
-      </>
-    ),
-    projects: (
-      <>
-        <ul className="space-y-1">
-          {getRecruiterCardModels(getProjects()).map((project) => (
-            <li key={project.projectId}>
-              <button
-                type="button"
-                className={`rounded text-sm text-observatory-ink underline-offset-4 hover:underline ${FOCUS}`}
-                onClick={() => props.onViewProject?.(project.projectId)}
-              >
-                {project.name}
-              </button>
-            </li>
-          ))}
-        </ul>
-        <button
-          type="button"
-          className={BUTTON}
-          onClick={props.onBrowseProjects}
-        >
-          Explore projects
-        </button>
-      </>
-    ),
-    contact: (
-      <>
-        <a className={BUTTON} href={RECRUITER_RESUME_PATH} download>
-          Download resume
-        </a>
-        <button type="button" className={BUTTON} onClick={props.onContact}>
-          Get in touch
-        </button>
-      </>
-    ),
-  };
-
   return (
     <div className="mx-auto w-full max-w-5xl">
       <h1 className="sr-only">Recruiter desktop</h1>
-      <div className="grid gap-4 md:grid-cols-3">
-        {pinned.map((id) => (
-          <section
-            key={id}
-            aria-label={TITLES[id]}
-            className="flex flex-col gap-3 rounded-[10px] border border-observatory-amber/30 bg-observatory-panel/95 p-4"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="font-mono text-xs uppercase tracking-[0.14em] text-observatory-amber">
-                {TITLES[id]}
-              </h2>
-              <button
-                type="button"
-                aria-label={`Unpin ${TITLES[id]}`}
-                className={`rounded px-2 font-mono text-[11px] text-observatory-muted hover:text-observatory-ink ${FOCUS}`}
-                onClick={() => {
-                  setPinned(id, false);
-                  reopenRef.current?.focus();
-                }}
-              >
-                Unpin
-              </button>
-            </div>
-            {content[id]}
-          </section>
-        ))}
-      </div>
-      <div className="mt-4 flex flex-wrap justify-center gap-2">
+      {desktopIcons}
+      <div className="mt-4 flex justify-center">
         <button
           ref={reopenRef}
           type="button"
@@ -252,16 +154,6 @@ export function QuickAccessDesktop(props: RecruiterDashboardProps) {
         >
           Open quick access
         </button>
-        {preference.unpinned.map((id) => (
-          <button
-            key={id}
-            type="button"
-            className={BUTTON}
-            onClick={() => setPinned(id, true)}
-          >
-            Pin {TITLES[id]}
-          </button>
-        ))}
       </div>
     </div>
   );

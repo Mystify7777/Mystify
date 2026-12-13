@@ -25,22 +25,24 @@ const FOCUS =
 const ACTION = `flex w-full items-center justify-between gap-2 rounded-md border border-observatory-amber/40 px-3 py-2 font-mono text-xs uppercase tracking-[0.12em] text-observatory-amber transition duration-observatory ease-observatory hover:bg-observatory-amber/10 [@media(pointer:coarse)]:min-h-11 ${FOCUS}`;
 
 /**
- * Quick access panels: tight corners, a faint top highlight and a cast shadow.
- * From lg up the two outer panels tilt toward the centre one, like the
- * wireframe's shallow arc. The tilt is decoration only: hover and keyboard
- * focus straighten and lift a panel (and brighten its edge), and under
- * reduced motion the panels keep their pose but nothing animates. Below lg
- * the panels are flat and stacked.
+ * Quick access panels: frosted glass over the observatory backdrop (a faint
+ * white wash, a blur, a bright top edge, a cast shadow). From lg up the two
+ * outer panels tilt toward the centre one and the centre panel is
+ * set back a little, so the three read as a shallow arc with depth. The pose
+ * is decoration only: hover and keyboard focus straighten and lift a panel
+ * (and brighten its edge); under reduced motion the pose stays but nothing
+ * animates. Below lg the panels are flat and stacked.
  */
 const MODULE_SHAPE =
-  "relative flex flex-col rounded-[10px] border bg-gradient-to-b from-observatory-panel to-observatory-panel/90 p-5 transition duration-observatory ease-observatory hover:border-observatory-amber/60 focus-within:border-observatory-amber/60 motion-reduce:transition-none [@media(max-height:800px)]:py-3 lg:will-change-transform";
+  "relative flex flex-col rounded-2xl border border-white/15 bg-gradient-to-b from-white/[0.09] to-white/[0.03] p-6 backdrop-blur-xl [@media(max-height:800px)]:px-5 transition duration-observatory ease-observatory hover:border-observatory-amber/60 focus-within:border-observatory-amber/60 motion-reduce:transition-none [@media(max-height:800px)]:py-4 lg:will-change-transform";
+const GLASS_EDGE =
+  "shadow-[inset_0_1px_0_rgba(255,255,255,0.18),inset_0_0_32px_rgba(255,255,255,0.03),0_18px_44px_rgba(0,0,0,0.45)]";
+// Tilt is 15deg, the centre panel sits back at scale 0.93, hover lifts 18px.
+// Written out in full: Tailwind only generates classes it can read in source.
 const MODULE_DEPTH = {
-  profile:
-    "border-observatory-amber/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_14px_36px_rgba(0,0,0,0.4)] lg:[transform:rotateY(7deg)] lg:motion-safe:hover:[transform:rotateY(0deg)_translateZ(18px)] lg:motion-safe:focus-within:[transform:rotateY(0deg)_translateZ(18px)] lg:z-10 lg:-mr-2 lg:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),-14px_18px_40px_rgba(0,0,0,0.45)]",
-  projects:
-    "border-observatory-amber/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_0_36px_rgba(201,146,74,0.14),0_14px_36px_rgba(0,0,0,0.4)] lg:z-20 lg:motion-safe:hover:[transform:translateZ(18px)] lg:motion-safe:focus-within:[transform:translateZ(18px)]",
-  contact:
-    "border-observatory-amber/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_14px_36px_rgba(0,0,0,0.4)] lg:[transform:rotateY(-7deg)] lg:motion-safe:hover:[transform:rotateY(0deg)_translateZ(18px)] lg:motion-safe:focus-within:[transform:rotateY(0deg)_translateZ(18px)] lg:z-10 lg:-ml-2 lg:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),14px_18px_40px_rgba(0,0,0,0.45)]",
+  profile: `${GLASS_EDGE} lg:z-10 lg:-mr-0 lg:[transform:rotateY(47deg)] lg:motion-safe:hover:[transform:rotateY(0deg)_translateZ(18px)] lg:motion-safe:focus-within:[transform:rotateY(0deg)_translateZ(18px)]`,
+  projects: `${GLASS_EDGE} border-observatory-amber/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_0_36px_rgba(201,146,74,0.16),0_18px_44px_rgba(0,0,0,0.45)] lg:z-20 lg:[transform:translateZ(-90px)_scale(0.93)] lg:motion-safe:hover:[transform:scale(1)_translateZ(18px)] lg:motion-safe:focus-within:[transform:scale(1)_translateZ(18px)]`,
+  contact: `${GLASS_EDGE} lg:z-10 lg:-ml-0 lg:[transform:rotateY(-47deg)] lg:motion-safe:hover:[transform:rotateY(0deg)_translateZ(18px)] lg:motion-safe:focus-within:[transform:rotateY(0deg)_translateZ(18px)]`,
 } as const;
 
 const ICON_PATHS = {
@@ -87,20 +89,29 @@ function Module({
       </div>
       <h2
         id={headingId}
-        className="mt-3 text-center text-sm font-medium uppercase tracking-[0.14em] text-observatory-amber"
+        className="mt-4 text-center text-sm font-medium uppercase tracking-[0.14em] text-observatory-amber [@media(max-height:800px)]:mt-2"
       >
         {title}
       </h2>
-      <p className="mt-2 text-center text-xs leading-5 text-observatory-muted">
+      <p className="mt-3 text-center text-sm leading-6 text-observatory-ink/80 [@media(max-height:800px)]:mt-2 [@media(max-height:800px)]:text-[13px] [@media(max-height:800px)]:leading-5">
         {summary}
       </p>
-      <div className="mt-3 flex-1 border-t border-white/10 pt-3">
+      <div className="mt-4 flex-1 border-t border-white/10 pt-4 [@media(max-height:800px)]:mt-3 [@media(max-height:800px)]:pt-3">
         {children}
       </div>
-      <div className="mt-4 space-y-2 [@media(max-height:800px)]:mt-3">
+      <div className="mt-5 space-y-2 [@media(max-height:800px)]:mt-3">
         {actions}
       </div>
     </section>
+  );
+}
+
+/** A short, airy list: amber markers, room to breathe. */
+function Points({ children }: { children: ReactNode }) {
+  return (
+    <ul className="mt-3 space-y-1.5 text-sm leading-5 text-observatory-ink [@media(max-height:800px)]:mt-2 [@media(max-height:800px)]:space-y-1 [@media(max-height:800px)]:text-[13px] [&>li]:flex [&>li]:gap-2 [&>li]:before:mt-[0.45rem] [&>li]:before:h-1.5 [&>li]:before:w-1.5 [&>li]:before:shrink-0 [&>li]:before:rotate-45 [&>li]:before:bg-observatory-amber/70 [&>li]:before:content-['']">
+      {children}
+    </ul>
   );
 }
 
@@ -136,98 +147,109 @@ export function RecruiterDashboard({
         <span aria-hidden="true" className="h-px flex-1 bg-white/10" />
       </p>
 
-      <div className="mt-4 grid gap-4 md:grid-cols-3 lg:gap-5 lg:[perspective:1400px] [@media(max-height:760px)]:mt-3">
-        <Module
-          id="profile"
-          title="Profile Overview"
-          summary="Who I am, and how I approach engineering."
-          actions={
-            <button type="button" className={ACTION} onClick={onOpenProfile}>
-              Open profile <Arrow />
-            </button>
-          }
-        >
-          <p className="text-sm font-medium text-observatory-ink">
-            {profileData.name} · {RECRUITER_IDENTITY.role}
-          </p>
-          {RECRUITER_CREDENTIALS.map((credential) => (
-            <p
-              key={credential.label}
-              className="mt-1 text-xs leading-5 text-observatory-muted"
-            >
-              {credential.value}
-            </p>
-          ))}
-          <ul className="mt-2 list-inside list-disc text-xs leading-5 text-observatory-ink">
-            <li>Engineering principles</li>
-            <li>Current direction</li>
-            <li>Contributions and recognition</li>
-          </ul>
-        </Module>
-
-        <Module
-          id="projects"
-          title="Featured Projects"
-          summary="The work to look at first."
-          actions={
-            <button type="button" className={ACTION} onClick={onBrowseProjects}>
-              Explore projects <Arrow />
-            </button>
-          }
-        >
-          <ul className="space-y-1">
-            {featured.map((project) => (
-              <li key={project.projectId}>
-                <button
-                  type="button"
-                  data-flagship={project.projectId}
-                  aria-label={`View Project: ${project.name}`}
-                  onClick={() => onViewProject?.(project.projectId)}
-                  className={`block w-full rounded-lg px-2 py-1 text-left transition duration-observatory hover:bg-white/5 [@media(pointer:coarse)]:min-h-11 ${FOCUS}`}
-                >
-                  <span className="block text-sm leading-5 text-observatory-ink">
-                    {project.name}
-                  </span>
-                  <span className="block text-[11px] leading-4 text-observatory-muted">
-                    {project.engineeringIdentity}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </Module>
-
-        <Module
-          id="contact"
-          title="Resume & Contact"
-          summary="Read the resume or get in touch about opportunities."
-          actions={
-            <>
-              <a
-                href={RECRUITER_RESUME_PATH}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={ACTION}
-              >
-                View resume <Arrow />
-              </a>
-              <button type="button" className={ACTION} onClick={onContact}>
-                Start conversation <Arrow />
+      <div className="relative mt-4 [@media(max-height:760px)]:mt-3">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-[8%] -inset-y-4 bg-[radial-gradient(ellipse_at_30%_40%,rgba(201,146,74,0.22),transparent_55%),radial-gradient(ellipse_at_75%_60%,rgba(90,120,200,0.16),transparent_55%)] blur-2xl"
+        />
+        <div className="relative grid gap-4 md:grid-cols-3 lg:gap-1 lg:[perspective:1400px]">
+          <Module
+            id="profile"
+            title="Profile Overview"
+            summary="Get to know me: who I am, how I think and how I build."
+            actions={
+              <button type="button" className={ACTION} onClick={onOpenProfile}>
+                Open profile <Arrow />
               </button>
-            </>
-          }
-        >
-          <a
-            href={RECRUITER_RESUME_PATH}
-            download
-            className={`inline-block rounded text-xs text-observatory-ink underline underline-offset-4 [@media(pointer:coarse)]:py-2 ${FOCUS}`}
+            }
           >
-            Download Resume
-          </a>
-          <p className="mt-2 text-xs leading-5 text-observatory-muted">
-            Contact form, LinkedIn and GitHub are one step away.
-          </p>
-        </Module>
+            <p className="text-sm font-medium text-observatory-ink">
+              {profileData.name} · {RECRUITER_IDENTITY.role}
+            </p>
+            {RECRUITER_CREDENTIALS.map((credential) => (
+              <p
+                key={credential.label}
+                className="mt-0.5 text-xs leading-5 text-observatory-muted"
+              >
+                {credential.value}
+              </p>
+            ))}
+            <Points>
+              <li>How I work</li>
+              <li>What I am working on now</li>
+              <li>Open source and recognition</li>
+            </Points>
+          </Module>
+
+          <Module
+            id="projects"
+            title="Featured Projects"
+            summary="The work worth seeing first. Open any project to see what it is."
+            actions={
+              <button
+                type="button"
+                className={ACTION}
+                onClick={onBrowseProjects}
+              >
+                Explore projects <Arrow />
+              </button>
+            }
+          >
+            <ul className="space-y-1">
+              {featured.map((project) => (
+                <li key={project.projectId}>
+                  <button
+                    type="button"
+                    data-flagship={project.projectId}
+                    aria-label={`View Project: ${project.name}`}
+                    onClick={() => onViewProject?.(project.projectId)}
+                    className={`block w-full rounded-lg px-2 py-1 text-left transition duration-observatory hover:bg-white/5 [@media(pointer:coarse)]:min-h-11 ${FOCUS}`}
+                  >
+                    <span className="block text-sm leading-5 text-observatory-ink">
+                      {project.name}
+                    </span>
+                    <span className="block text-[11px] leading-4 text-observatory-muted">
+                      {project.engineeringIdentity}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Module>
+
+          <Module
+            id="contact"
+            title="Resume & Contact"
+            summary="Read my resume, or say hello if you have an opportunity in mind."
+            actions={
+              <>
+                <a
+                  href={RECRUITER_RESUME_PATH}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={ACTION}
+                >
+                  View resume <Arrow />
+                </a>
+                <button type="button" className={ACTION} onClick={onContact}>
+                  Start conversation <Arrow />
+                </button>
+              </>
+            }
+          >
+            <a
+              href={RECRUITER_RESUME_PATH}
+              download
+              className={`inline-block rounded text-sm text-observatory-ink underline underline-offset-4 [@media(pointer:coarse)]:py-2 ${FOCUS}`}
+            >
+              Download Resume
+            </a>
+            <Points>
+              <li>A short contact form</li>
+              <li>LinkedIn and GitHub</li>
+            </Points>
+          </Module>
+        </div>
       </div>
 
       <dl
