@@ -25,7 +25,7 @@ describe("Observatory boot state", () => {
     vi.useRealTimers();
   });
 
-  it("runs for about six to seven seconds in full motion, and briefly with reduced motion", () => {
+  it("runs for about 4.8 seconds in full motion, and briefly with reduced motion", () => {
     const stages = OBSERVATORY_BOOT_STAGES.filter((s) => s !== "COMPLETE");
     const total = (reduced: boolean) =>
       stages.reduce(
@@ -33,8 +33,8 @@ describe("Observatory boot state", () => {
         0,
       );
 
-    expect(total(false)).toBeGreaterThanOrEqual(6000);
-    expect(total(false)).toBeLessThanOrEqual(7000);
+    expect(total(false)).toBeGreaterThanOrEqual(4700);
+    expect(total(false)).toBeLessThanOrEqual(4900);
     expect(total(true)).toBeLessThan(1500);
   });
 

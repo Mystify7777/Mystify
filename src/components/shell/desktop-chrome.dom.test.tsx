@@ -22,12 +22,6 @@ vi.mock("@/features/mode-boot", () => ({
     return null;
   },
 }));
-vi.mock("@/features/recruiter/boot-sequence", () => ({
-  RecruiterBootSequence: ({ onComplete }: { onComplete: () => void }) => {
-    React.useEffect(() => onComplete(), [onComplete]);
-    return null;
-  },
-}));
 
 const reset = (mode: ObservatoryMode | null) =>
   act(() => {

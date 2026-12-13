@@ -18,7 +18,7 @@ vi.mock("framer-motion", async (importOriginal) => ({
 
 const intro = () =>
   screen.queryByRole("button", { name: "Skip startup animation" });
-const loader = () => screen.queryByLabelText("Recruiter mode boot sequence");
+const loader = () => document.querySelector('[data-mode-boot="recruiter"]');
 const gateway = () =>
   screen.queryByRole("radiogroup", { name: "Observatory perspectives" });
 
@@ -257,7 +257,7 @@ describe("palette commands", () => {
     const user = userEvent.setup();
     visit({ seen: BOTH, mode: "explorer" });
 
-    await runCommand(user, /Replay Recruiter loader/);
+    await runCommand(user, /Replay Recruiter entrance/);
 
     expect(useObservatoryStore.getState().mode).toBe("recruiter");
     expect(loader()).not.toBeNull();
