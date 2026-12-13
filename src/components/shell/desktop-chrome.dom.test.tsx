@@ -117,14 +117,11 @@ describe("dock", () => {
     expect(dockButton("Engine Room").getAttribute("data-state")).toBe("idle");
   });
 
-  it("opens the Engine Room as a window, from the desktop or the dock", async () => {
+  it("opens the Engine Room as a window from the dock", async () => {
     const user = renderShell("engineer");
-    const desktop = within(
-      screen.getByRole("region", { name: "Engineer desktop" }),
-    );
     expect(screen.queryByRole("region", { name: "Engine Room" })).toBeNull();
 
-    await user.click(desktop.getByRole("button", { name: /Engine Room/ }));
+    await user.click(dockButton("Engine Room"));
     expect(screen.getByRole("region", { name: "Engine Room" })).toBeTruthy();
     expect(dockButton("Engine Room").getAttribute("data-state")).toBe("active");
 
@@ -171,15 +168,12 @@ describe("dock", () => {
     expect(screen.getByRole("region", { name: "Lab" })).toBeTruthy();
   });
 
-  it("starts Explorer on a quiet desktop and opens Discover as a window", async () => {
+  it("starts Explorer on a quiet desktop and opens Discover from the dock", async () => {
     const user = renderShell("explorer");
-    const desktop = within(
-      screen.getByRole("region", { name: "Explorer desktop" }),
-    );
     expect(document.querySelector("[data-explorer-card]")).toBeNull();
     expect(useObservatoryStore.getState().windows).toEqual([]);
 
-    await user.click(desktop.getByRole("button", { name: /Discover/ }));
+    await user.click(dockButton("Discover"));
 
     expect(screen.getByRole("region", { name: "Discover" })).toBeTruthy();
     expect(

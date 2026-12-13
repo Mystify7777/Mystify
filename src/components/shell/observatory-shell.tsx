@@ -13,6 +13,10 @@ import { StatusBar } from "@/components/shell/status-bar";
 import { StatusStrip } from "@/components/shell/status-strip";
 import { RoutePanel, SystemPanels } from "@/components/shell/side-panels";
 import { WindowManager } from "@/components/shell/window-manager";
+import {
+  DesktopIcons,
+  type DesktopIcon,
+} from "@/components/shell/desktop-icons";
 import { useWindowBudget } from "@/components/shell/use-window-budget";
 import { ModalOverlay } from "@/components/shell/modal-overlay";
 import { QuickAccessDesktop } from "@/features/recruiter/quick-access";
@@ -32,6 +36,16 @@ import {
   type LaunchRequest,
 } from "@/components/shell/apps/registry";
 import { getProjects } from "@/data/registry/store";
+import {
+  LiveProjectFrame,
+  OpenInNewTab,
+} from "@/features/live/live-project-window";
+import {
+  getLiveProjects,
+  isLiveWindowId,
+  siteIconUrl,
+  type LiveProject,
+} from "@/features/live/live-projects";
 import { projectLabel } from "@/features/projects/portfolio";
 import { ProjectsApp } from "@/features/projects/projects-app";
 import { ObservatoryBootSequence } from "@/features/observatory-boot/boot-sequence";
@@ -244,12 +258,58 @@ export function ObservatoryShell() {
           (item) => item.id === app.id && (item.isOpen || item.isSuspended),
         ),
     );
-  const toLauncher = (app: (typeof surfacedApps)[number]) => ({
-    id: app.id,
-    title: app.title,
-    description: app.description,
-    onOpen: () => launchApp({ appId: app.id }),
-  });
+  // Hosted projects. Every project with a recorded URL can have a window; the
+  // mode decides which of them sit on its desktop.
+  const allLive = useMemo(() => getLiveProjects(getProjects(), "explorer"), []);
+  const modeLive = useMemo(() => getLiveProjects(getProjects(), mode), [mode]);
+  const openLive = useCallback(
+    (project: LiveProject) =>
+      openWithinLimit({
+        id: project.windowId,
+        title: project.title,
+        appId: "live",
+      }),
+    [openWithinLimit],
+  );
+  const liveIcons: DesktopIcon[] = modeLive.map((project) => ({
+    id: project.projectId,
+    title: project.title,
+    caption: project.verified ? "Verified live" : "URL recorded",
+    href: project.url,
+    iconUrl: siteIconUrl(project.url),
+    onOpen: () => openLive(project),
+  }));
+  // A window the new mode does not put on its desktop is closed, so no hidden
+  // frame counts toward the limit.
+  useEffect(() => {
+    if (mode === null) return;
+    const offered = new Set(modeLive.map((project) => project.windowId));
+    const state = useObservatoryStore.getState();
+    state.windows.forEach((item) => {
+      if (isLiveWindowId(item.id) && !offered.has(item.id)) {
+        state.closeWindow(item.id);
+      }
+    });
+  }, [mode, modeLive]);
+  const liveCommands = useMemo(
+    () =>
+      modeLive.map((project) => ({
+        id: `live.open.${project.projectId}`,
+        label: `Open live: ${project.title}`,
+        description: "Open the hosted project in a window.",
+        keywords: ["live", "demo", "hosted", "site", project.title],
+        execute: () => {
+          // A touch screen opens a tab, as a tap on the icon does.
+          if (window.matchMedia?.("(pointer: coarse)").matches) {
+            window.open(project.url, "_blank", "noopener,noreferrer");
+          } else {
+            openLive(project);
+          }
+        },
+      })),
+    [modeLive, openLive],
+  );
+  useShellCommands(liveCommands);
   const openAppKey = windows
     .filter((window) => window.isOpen)
     .map((window) => window.id)
@@ -445,7 +505,7 @@ export function ObservatoryShell() {
               ref={surfaceRef}
               data-shell-surface
               tabIndex={-1}
-              className={`relative mx-auto flex min-h-[calc(100vh-2rem)] items-center justify-center gap-4 p-4 pb-[calc(var(--shell-bottom,5rem)+1rem)] outline-none sm:p-8 sm:pb-[calc(var(--shell-bottom,5rem)+1rem)] ${showPanels ? "max-w-[96rem]" : "max-w-7xl"}`}
+              className={`relative mx-auto flex min-h-[calc(100vh-2rem)] items-center justify-center has-[[data-desktop-icons]]:items-start gap-4 p-4 pb-[calc(var(--shell-bottom,5rem)+1rem)] outline-none sm:p-8 sm:pb-[calc(var(--shell-bottom,5rem)+1rem)] ${showPanels ? "max-w-[96rem]" : "max-w-7xl"}`}
             >
               {showPanels ? (
                 <div className="hidden w-52 shrink-0 space-y-3 self-start xl:block">
@@ -505,41 +565,20 @@ export function ObservatoryShell() {
                             openWithinLimit(CONTACT_WINDOW),
                           )
                         }
+                        desktop={
+                          <DesktopIcons
+                            label="Recruiter desktop"
+                            hint="Featured projects. Click one to open it in a window."
+                            accent="recruiter"
+                            side="right"
+                            icons={liveIcons}
+                          />
+                        }
                       />
                     ) : mode === "explorer" ? (
-                      <ExplorerDesktop
-                        launchers={[
-                          ...surfacedApps
-                            .filter((app) => app.id === "discover")
-                            .map(toLauncher),
-                          {
-                            id: "projects",
-                            title: "Projects",
-                            description: "Every project in the portfolio.",
-                            onOpen: openProjectsFromDock,
-                          },
-                          ...surfacedApps
-                            .filter((app) => app.id !== "discover")
-                            .map(toLauncher),
-                        ]}
-                      />
+                      <ExplorerDesktop icons={liveIcons} />
                     ) : (
-                      <EngineerDesktop
-                        launchers={[
-                          ...surfacedApps
-                            .filter((app) => app.id === "engine-room")
-                            .map(toLauncher),
-                          {
-                            id: "projects",
-                            title: "Projects",
-                            description: "Every project in the portfolio.",
-                            onOpen: openProjectsFromDock,
-                          },
-                          ...surfacedApps
-                            .filter((app) => app.id !== "engine-room")
-                            .map(toLauncher),
-                        ]}
-                      />
+                      <EngineerDesktop icons={liveIcons} />
                     )}
                   </div>
                 )}
@@ -563,6 +602,19 @@ export function ObservatoryShell() {
             />
           </WindowManager>
         ) : null}
+
+        {observatoryBootComplete
+          ? allLive.map((project) => (
+              <WindowManager
+                key={project.windowId}
+                windowId={project.windowId}
+                actions={<OpenInNewTab project={project} />}
+                flush
+              >
+                <LiveProjectFrame project={project} />
+              </WindowManager>
+            ))
+          : null}
 
         {observatoryBootComplete ? (
           <WindowManager windowId={CONTACT_WINDOW.id}>

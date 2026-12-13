@@ -145,8 +145,8 @@ describe("Projects in every mode", () => {
     expect(document.querySelector("[data-explorer-card]")).toBeNull();
     await userEvent.click(
       within(
-        screen.getByRole("region", { name: "Explorer desktop" }),
-      ).getByRole("button", { name: /Discover/ }),
+        screen.getByRole("navigation", { name: "Applications" }),
+      ).getByRole("button", { name: "Discover" }),
     );
     await userEvent.click(
       document.querySelector('[data-explorer-card="aquaveda-v1"]')!,
@@ -164,8 +164,8 @@ describe("Projects in every mode", () => {
     ).toBeNull();
     await userEvent.click(
       within(
-        screen.getByRole("region", { name: "Engineer desktop" }),
-      ).getByRole("button", { name: /Engine Room/ }),
+        screen.getByRole("navigation", { name: "Applications" }),
+      ).getByRole("button", { name: "Engine Room" }),
     );
     expect(
       screen.getByRole("heading", { name: "The queue is a promise" }),

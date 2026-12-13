@@ -2,22 +2,18 @@
 
 import React from "react";
 import {
-  ModeDesktop,
-  type DesktopLauncher,
-} from "@/components/shell/mode-desktop";
+  DesktopIcons,
+  type DesktopIcon,
+} from "@/components/shell/desktop-icons";
 
-/** Explorer's starting surface: nothing open until the visitor chooses. */
-export function ExplorerDesktop({
-  launchers,
-}: {
-  launchers: readonly DesktopLauncher[];
-}) {
+/** Explorer's starting surface: live projects. Apps are in the dock. */
+export function ExplorerDesktop({ icons }: { icons: readonly DesktopIcon[] }) {
   return (
-    <ModeDesktop
+    <DesktopIcons
       label="Explorer desktop"
-      hint="Nothing is open. Choose where to look."
+      hint="Live projects open in a window. Apps are in the dock."
       accent="explorer"
-      launchers={launchers}
+      icons={icons}
     />
   );
 }
