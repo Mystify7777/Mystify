@@ -84,10 +84,13 @@ export const POSITIONS: Readonly<Record<string, Position>> = {
   "project:mystify": { x: 0.72, y: 0.38 },
   "project:devlens": { x: 0.62, y: 0.76 },
   "feature:engine-room": { x: 0.88, y: 0.3 },
-  "feature:terminal": { x: 0.9, y: 0.62 },
 };
 
-/** Observatory tools that appear in the Index as nodes. */
+/**
+ * Observatory tools that appear in the Index as nodes. A tool earns a node by
+ * having a relationship to show, not by being an app: the Engine Room does
+ * (its investigations), the Terminal, Lab and Credentials do not yet.
+ */
 export const FEATURE_NODES: readonly Pick<
   IndexNode,
   "id" | "sectorId" | "ref"
@@ -96,10 +99,5 @@ export const FEATURE_NODES: readonly Pick<
     id: "feature:engine-room",
     sectorId: "engineering",
     ref: { kind: "feature", appId: "engine-room" },
-  },
-  {
-    id: "feature:terminal",
-    sectorId: "engineering",
-    ref: { kind: "feature", appId: "terminal" },
   },
 ];

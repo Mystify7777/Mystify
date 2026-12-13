@@ -43,8 +43,11 @@ export interface Sector {
   readonly summary?: string;
   readonly type: SectorType;
   /**
-   * Doc 1 also allows SEALED and RESTRICTED. Nothing uses them yet, so the
-   * type admits only what is real. Widen it when a sector needs another state.
+   * Only OPEN sectors exist in this version. Observatory ontology Doc 1 also
+   * allows SEALED and RESTRICTED, and the earlier Index design described a
+   * visible but inaccessible Unknown Sector. That is deferred, not forgotten:
+   * the type admits only what the model can honour, so widen it, and give the
+   * new states their own fields, when a sector needs one.
    */
   readonly accessibility: "OPEN";
   /** Where the sector's name sits, as a hint to the renderer. */
@@ -65,30 +68,43 @@ export interface IndexNode {
 }
 
 /**
- * Why two nodes are connected. A connection grants reachability, not meaning
- * (Constitution Part VII), so every one carries the fact it rests on.
+ * A relationship between two nodes. A connection grants reachability, not
+ * meaning (Constitution Part VII), so every one carries the fact it rests on,
+ * and the kind decides which fact that is: the types do not allow a
+ * technology link that cites an investigation.
  */
-export type ConnectionBasis =
-  /** The registry's predecessor/successor link. */
-  | { readonly type: "registry-version" }
-  /** At least `MIN_SHARED_TECHNOLOGIES` listed technologies in common. */
-  | {
-      readonly type: "shared-technologies";
-      readonly technologies: readonly string[];
-    }
-  /** An Engine Room investigation, from its own registry. */
-  | { readonly type: "investigation"; readonly investigationId: string };
-
-export type ConnectionKind = "version" | "technology" | "investigates";
-
-export interface Connection {
+interface ConnectionBase {
   readonly id: string;
-  readonly kind: ConnectionKind;
   /** For "version", the earlier record. Otherwise the order carries no meaning. */
   readonly from: NodeId;
   readonly to: NodeId;
-  readonly basis: ConnectionBasis;
 }
+
+export type Connection =
+  /** The registry's predecessor/successor link. */
+  | (ConnectionBase & {
+      readonly kind: "version";
+      readonly basis: { readonly type: "registry-version" };
+    })
+  /** At least `MIN_SHARED_TECHNOLOGIES` listed technologies in common. */
+  | (ConnectionBase & {
+      readonly kind: "technology";
+      readonly basis: {
+        readonly type: "shared-technologies";
+        readonly technologies: readonly string[];
+      };
+    })
+  /** An Engine Room investigation of a project, from its own registry. */
+  | (ConnectionBase & {
+      readonly kind: "investigates";
+      readonly basis: {
+        readonly type: "investigation";
+        readonly investigationId: string;
+      };
+    });
+
+export type ConnectionKind = Connection["kind"];
+export type ConnectionBasis = Connection["basis"];
 
 export interface IndexWorld {
   readonly sectors: readonly Sector[];
