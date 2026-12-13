@@ -25,6 +25,17 @@ const REDUCED_MOTION_STAGE_DURATION_MS = 180;
 export const INTRO_SEEN_KEY = "mystify-observatory:intro-seen";
 export const RECRUITER_INTRO_SEEN_KEY =
   "mystify-observatory:recruiter-intro-seen";
+export const EXPLORER_INTRO_SEEN_KEY =
+  "mystify-observatory:explorer-intro-seen";
+export const ENGINEER_INTRO_SEEN_KEY =
+  "mystify-observatory:engineer-intro-seen";
+
+/** The flag for each mode's own entrance. Each plays once, then is skipped. */
+export const MODE_INTRO_KEYS = {
+  recruiter: RECRUITER_INTRO_SEEN_KEY,
+  explorer: EXPLORER_INTRO_SEEN_KEY,
+  engineer: ENGINEER_INTRO_SEEN_KEY,
+} as const;
 
 /**
  * Each sequence has its own version. Raise one only when returning visitors
@@ -33,10 +44,14 @@ export const RECRUITER_INTRO_SEEN_KEY =
  */
 export const OBSERVATORY_INTRO_VERSION = "1";
 export const RECRUITER_INTRO_VERSION = "1";
+export const EXPLORER_INTRO_VERSION = "1";
+export const ENGINEER_INTRO_VERSION = "1";
 
 const INTRO_VERSIONS: Record<string, string> = {
   [INTRO_SEEN_KEY]: OBSERVATORY_INTRO_VERSION,
   [RECRUITER_INTRO_SEEN_KEY]: RECRUITER_INTRO_VERSION,
+  [EXPLORER_INTRO_SEEN_KEY]: EXPLORER_INTRO_VERSION,
+  [ENGINEER_INTRO_SEEN_KEY]: ENGINEER_INTRO_VERSION,
 };
 
 type IntroStorage = Pick<Storage, "getItem" | "setItem">;

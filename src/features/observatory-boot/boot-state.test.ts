@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   INTRO_SEEN_KEY,
   RECRUITER_INTRO_SEEN_KEY,
+  MODE_INTRO_KEYS,
   clearIntroSeen,
   OBSERVATORY_BOOT_STAGES,
   getNextObservatoryBootStage,
@@ -121,6 +122,19 @@ describe("Observatory boot state", () => {
     clearIntroSeen(INTRO_SEEN_KEY, { removeItem: (k) => void store.delete(k) });
 
     expect(store.has(INTRO_SEEN_KEY)).toBe(false);
+  });
+
+  it("keeps one independent flag per mode entrance", () => {
+    const storage = createStorage();
+    const keys = Object.values(MODE_INTRO_KEYS);
+    expect(new Set([...keys, INTRO_SEEN_KEY]).size).toBe(4);
+
+    markIntroSeen(MODE_INTRO_KEYS.explorer, storage);
+
+    expect(hasSeenIntro(MODE_INTRO_KEYS.explorer, storage)).toBe(true);
+    expect(hasSeenIntro(MODE_INTRO_KEYS.engineer, storage)).toBe(false);
+    expect(hasSeenIntro(MODE_INTRO_KEYS.recruiter, storage)).toBe(false);
+    expect(hasSeenIntro(INTRO_SEEN_KEY, storage)).toBe(false);
   });
 
   it("safely handles storage failures", () => {

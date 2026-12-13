@@ -18,6 +18,7 @@ import { ModalOverlay } from "@/components/shell/modal-overlay";
 import { QuickAccessDesktop } from "@/features/recruiter/quick-access";
 import { useShellCommand } from "@/components/shell/use-shell-command";
 import { useShellCommands } from "@/components/shell/use-shell-commands";
+import { ModeBootSequence } from "@/features/mode-boot";
 import { RecruiterBootSequence } from "@/features/recruiter/boot-sequence";
 import { RecruiterContactCard } from "@/features/recruiter/contact-card";
 import { EngineerDesktop } from "@/features/engineer/engineer-desktop";
@@ -38,7 +39,7 @@ import { canOfferFullscreen } from "@/features/observatory-boot/fullscreen";
 import { FullscreenPrompt } from "@/features/observatory-boot/fullscreen-prompt";
 import {
   INTRO_SEEN_KEY,
-  RECRUITER_INTRO_SEEN_KEY,
+  MODE_INTRO_KEYS,
   clearIntroSeen,
   hasSeenIntro,
   markIntroSeen,
@@ -84,7 +85,14 @@ export function ObservatoryShell() {
     "checking" | "prompt" | "playing" | "done"
   >("checking");
   const observatoryBootComplete = intro === "done";
-  const [recruiterBootComplete, setRecruiterBootComplete] = useState(false);
+  // Each mode's own entrance plays once, then is skipped (same flags as the
+  // Observatory intro, one per mode).
+  const [modeBootDone, setModeBootDone] = useState({
+    recruiter: false,
+    explorer: false,
+    engineer: false,
+  });
+  const recruiterBootComplete = modeBootDone.recruiter;
   const [requestedProjectId, setRequestedProjectId] = useState<string | null>(
     null,
   );
@@ -108,7 +116,11 @@ export function ObservatoryShell() {
           ? "prompt"
           : "playing",
     );
-    setRecruiterBootComplete(hasSeenIntro(RECRUITER_INTRO_SEEN_KEY));
+    setModeBootDone({
+      recruiter: hasSeenIntro(MODE_INTRO_KEYS.recruiter),
+      explorer: hasSeenIntro(MODE_INTRO_KEYS.explorer),
+      engineer: hasSeenIntro(MODE_INTRO_KEYS.engineer),
+    });
     setStartedAt(Date.now());
   }, [hydrateMode]);
 
@@ -119,10 +131,25 @@ export function ObservatoryShell() {
     setIntro("done");
   }, []);
 
-  const completeRecruiterBoot = useCallback(() => {
-    markIntroSeen(RECRUITER_INTRO_SEEN_KEY);
-    setRecruiterBootComplete(true);
-  }, []);
+  const completeModeBoot = useCallback(
+    (entered: keyof typeof MODE_INTRO_KEYS) => {
+      markIntroSeen(MODE_INTRO_KEYS[entered]);
+      setModeBootDone((current) => ({ ...current, [entered]: true }));
+    },
+    [],
+  );
+  const completeRecruiterBoot = useCallback(
+    () => completeModeBoot("recruiter"),
+    [completeModeBoot],
+  );
+  const completeExplorerBoot = useCallback(
+    () => completeModeBoot("explorer"),
+    [completeModeBoot],
+  );
+  const completeEngineerBoot = useCallback(
+    () => completeModeBoot("engineer"),
+    [completeModeBoot],
+  );
 
   const openProjects = useCallback(
     (projectId: string) => {
@@ -314,6 +341,13 @@ export function ObservatoryShell() {
   );
   useShellCommand(command);
 
+  const replayModeBoot = useCallback(
+    (entered: keyof typeof MODE_INTRO_KEYS) => {
+      setMode(entered);
+      setModeBootDone((current) => ({ ...current, [entered]: false }));
+    },
+    [setMode],
+  );
   const introCommands = useMemo(
     () => [
       {
@@ -328,29 +362,40 @@ export function ObservatoryShell() {
         label: "Replay Recruiter loader",
         description: "Switch to Recruiter mode and show its loader again.",
         keywords: ["intro", "boot", "loader", "recruiter"],
-        execute: () => {
-          setMode("recruiter");
-          setRecruiterBootComplete(false);
-        },
+        execute: () => replayModeBoot("recruiter"),
+      },
+      {
+        id: "shell.replay-explorer-boot",
+        label: "Replay Explorer entrance",
+        description: "Switch to Explorer mode and show its entrance again.",
+        keywords: ["intro", "boot", "entrance", "explorer"],
+        execute: () => replayModeBoot("explorer"),
+      },
+      {
+        id: "shell.replay-engineer-boot",
+        label: "Replay Engineer entrance",
+        description: "Switch to Engineer mode and show its entrance again.",
+        keywords: ["intro", "boot", "entrance", "engineer"],
+        execute: () => replayModeBoot("engineer"),
       },
       {
         id: "shell.reset-intro-skip",
         label: "Reset intro skip",
-        description: "Show both intros again on your next visit.",
+        description: "Show every intro again on your next visit.",
         keywords: ["intro", "skip", "reset", "first visit"],
         execute: () => {
           clearIntroSeen(INTRO_SEEN_KEY);
-          clearIntroSeen(RECRUITER_INTRO_SEEN_KEY);
+          for (const key of Object.values(MODE_INTRO_KEYS)) clearIntroSeen(key);
           addNotification({
             id: `intro-reset-${Date.now()}`,
             createdAt: Date.now(),
-            message: "Both intros will play on your next visit.",
+            message: "Every intro will play on your next visit.",
             severity: "info",
           });
         },
       },
     ],
-    [addNotification, setMode],
+    [addNotification, replayModeBoot],
   );
   useShellCommands(introCommands);
 
@@ -418,6 +463,16 @@ export function ObservatoryShell() {
                   <ModeSelector />
                 ) : mode === "recruiter" && !recruiterBootComplete ? (
                   <RecruiterBootSequence onComplete={completeRecruiterBoot} />
+                ) : mode === "explorer" && !modeBootDone.explorer ? (
+                  <ModeBootSequence
+                    mode="explorer"
+                    onComplete={completeExplorerBoot}
+                  />
+                ) : mode === "engineer" && !modeBootDone.engineer ? (
+                  <ModeBootSequence
+                    mode="engineer"
+                    onComplete={completeEngineerBoot}
+                  />
                 ) : (
                   <div className="space-y-4">
                     <nav aria-label="Portfolio" className="flex justify-end">
