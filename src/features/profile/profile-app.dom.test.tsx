@@ -58,7 +58,7 @@ describe("Profile App: lenses", () => {
 
   it("names the lens differently while keeping one component", () => {
     renderProfile("explorer");
-    expect(screen.getByText("Presence")).toBeTruthy();
+    expect(screen.getByText("Profile", { selector: "p" })).toBeTruthy();
   });
 });
 

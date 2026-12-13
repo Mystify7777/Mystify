@@ -50,14 +50,8 @@ export function ProjectCard({
         </span>
 
         <span className="mt-2 block text-sm leading-6 text-observatory-ink">
-          {project.entryQuestion ?? project.summary}
+          {project.summary}
         </span>
-
-        {project.engineeringIdentity ? (
-          <span className={`mt-1 block font-mono text-xs ${ACCENT.text}`}>
-            {project.engineeringIdentity}
-          </span>
-        ) : null}
 
         {project.evolution ? (
           <span className="mt-3 flex flex-wrap items-center gap-1 font-mono text-[10px] text-observatory-muted">

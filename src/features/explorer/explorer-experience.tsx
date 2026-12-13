@@ -172,12 +172,10 @@ export function ExplorerExperience({
         >
           Explorer
         </p>
-        <h1 className="mt-1 text-xl font-semibold">
-          Browse the work by what it is and what it&rsquo;s built with
-        </h1>
+        <h1 className="mt-1 text-xl font-semibold">Projects</h1>
         <p className="mt-1 text-sm text-observatory-muted">
-          Filter by kind, status or technology, follow a project&rsquo;s version
-          history, or see which projects share tools.
+          Each project with what it does, its status and the technologies it
+          uses. Filter by type, status or technology.
         </p>
       </header>
 

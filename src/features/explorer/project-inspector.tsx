@@ -66,22 +66,18 @@ export function ProjectInspector({
         </p>
       </header>
 
-      {project.entryQuestion ? (
-        <p className="text-sm leading-6 text-observatory-ink">
-          {project.entryQuestion}
-        </p>
-      ) : null}
-      <p className="text-sm leading-6 text-observatory-muted">
+      <p className="text-sm leading-6 text-observatory-ink">
         {project.summary}
       </p>
-      {project.thesis ? (
-        <p className="text-sm italic leading-6 text-observatory-muted">
-          {project.thesis}
+      {project.engineeringIdentity ? (
+        <p className="text-sm leading-6 text-observatory-muted">
+          Focus:{" "}
+          <span className={ACCENT.text}>{project.engineeringIdentity}</span>
         </p>
       ) : null}
-      {project.engineeringIdentity ? (
-        <p className={`font-mono text-xs ${ACCENT.text}`}>
-          {project.engineeringIdentity}
+      {project.thesis ? (
+        <p className="text-sm leading-6 text-observatory-muted">
+          {project.thesis}
         </p>
       ) : null}
 

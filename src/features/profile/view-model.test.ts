@@ -50,7 +50,7 @@ describe("lenses", () => {
 
   it("leads with a different lens in each mode", () => {
     expect(view("recruiter").lens).toBe("identity");
-    expect(view("explorer").sections[0].id).toBe("progression");
+    expect(view("explorer").sections[0].id).toBe("principles");
     expect(view("engineer").sections[0].id).toBe("node");
   });
 
