@@ -30,6 +30,31 @@ vi.mock("@/features/recruiter/boot-sequence", () => ({
   },
 }));
 
+vi.mock("@/features/mode-boot", () => ({
+  ModeBootSequence: ({ onComplete }: { onComplete: () => void }) => {
+    React.useEffect(() => onComplete(), [onComplete]);
+    return null;
+  },
+}));
+
+/**
+ * A realistic `matchMedia`: a desktop-width screen with a mouse, plus a touch
+ * screen when `touch` is set (a hybrid: `pointer` stays fine, `any-pointer`
+ * is coarse). Only the queries the shell asks are answered.
+ */
+function stubMedia({ touch = false } = {}) {
+  window.matchMedia = ((query: string) => ({
+    matches: query.includes("min-width")
+      ? !touch
+      : query.includes("any-pointer: coarse")
+        ? touch
+        : false, // the main pointer is always a mouse: a hybrid laptop
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  })) as unknown as typeof window.matchMedia;
+}
+
 const reset = (mode: ObservatoryMode | null) =>
   act(() => {
     useSessionLog.setState({ entries: [] });
@@ -67,6 +92,7 @@ const liveWindows = () =>
     .windows.filter((item) => item.id.startsWith("live:") && item.isOpen);
 
 const originalMatchMedia = window.matchMedia;
+beforeEach(() => stubMedia());
 afterEach(() => {
   cleanup();
   window.matchMedia = originalMatchMedia;
@@ -108,6 +134,16 @@ describe("Explorer and Engineer desktops", () => {
     expect(icon("cybershield").textContent).toContain("C");
   });
 
+  it("keeps the embedding hint after the frame fires load", async () => {
+    const user = start("explorer");
+    await user.click(icon("cybershield"));
+    const frame = screen.getByTitle("CyberShield");
+    fireEvent.load(frame);
+    expect(
+      screen.getByText(/If this stays blank, the site may not allow embedding/),
+    ).toBeTruthy();
+  });
+
   it("opens a project in a window with a title-bar new-tab link", async () => {
     const user = start("explorer");
     await user.click(icon("cybershield"));
@@ -142,12 +178,7 @@ describe("Explorer and Engineer desktops", () => {
   });
 
   it("always opens a tab on a touch screen", () => {
-    window.matchMedia = ((query: string) => ({
-      matches: query.includes("coarse"),
-      media: query,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-    })) as unknown as typeof window.matchMedia;
+    stubMedia({ touch: true });
     start("explorer");
     expect(fireEvent.click(icon("cybershield"))).toBe(true);
     expect(liveWindows()).toEqual([]);
@@ -197,16 +228,6 @@ describe("Explorer and Engineer desktops", () => {
 });
 
 describe("Recruiter desktop", () => {
-  // The dismissed panel only applies on a desktop-width screen.
-  beforeEach(() => {
-    window.matchMedia = ((query: string) => ({
-      matches: !query.includes("coarse"),
-      media: query,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-    })) as unknown as typeof window.matchMedia;
-  });
-
   it("keeps the quick access panel on a first visit, with no icons", () => {
     start("recruiter", false);
     expect(iconIds()).toEqual([]);

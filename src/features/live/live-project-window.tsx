@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import type { LiveProject } from "@/features/live/live-projects";
 
 const LINK =
@@ -25,18 +25,18 @@ export function OpenInNewTab({ project }: { project: LiveProject }) {
 /**
  * A hosted project inside a shell window. The site is the project's own
  * page, loaded as it is: a site that does not allow embedding, or needs a
- * sign-in the frame cannot keep, will not work here, and the browser gives no
- * way to detect that, so the hint stays until the frame has loaded.
+ * sign-in the frame cannot keep, will not work here. The browser still fires
+ * `load` for a frame it refused to show, so there is no way to know the page
+ * rendered, and the hint always stays.
  */
 export function LiveProjectFrame({ project }: { project: LiveProject }) {
-  const [loaded, setLoaded] = useState(false);
   return (
     <div className="flex min-h-[60vh] flex-1 flex-col">
       <p className="shrink-0 border-b border-white/10 px-3 py-1.5 font-mono text-[11px] text-observatory-muted">
         {project.verified ? "Verified live" : "URL recorded, not verified"}
-        {loaded
-          ? null
-          : " · Loading. If this stays blank, the site may not allow embedding: use ↗ in the title bar to open it in a new tab."}
+        {
+          " · If this stays blank, the site may not allow embedding: use ↗ in the title bar to open it in a new tab."
+        }
       </p>
       <iframe
         title={project.title}
@@ -46,7 +46,6 @@ export function LiveProjectFrame({ project }: { project: LiveProject }) {
         // navigate this shell or use top-level browser features.
         sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals"
         referrerPolicy="strict-origin-when-cross-origin"
-        onLoad={() => setLoaded(true)}
       />
     </div>
   );

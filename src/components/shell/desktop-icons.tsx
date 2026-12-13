@@ -34,7 +34,9 @@ const FOCUS: Record<ObservatoryMode, string> = {
   engineer: "focus-visible:outline-observatory-cyan",
 };
 
-const COARSE = "(pointer: coarse)";
+// `any-pointer`, not `pointer`: a touchscreen laptop has a mouse as its main
+// pointer, but a touch tap should still open a tab.
+const COARSE = "(any-pointer: coarse)";
 
 function subscribeCoarse(onChange: () => void) {
   const query = window.matchMedia?.(COARSE);
@@ -42,7 +44,7 @@ function subscribeCoarse(onChange: () => void) {
   return () => query?.removeEventListener("change", onChange);
 }
 
-/** True when the main pointer is a finger: tapping then opens a new tab. */
+/** True when the device has a touch screen: tapping then opens a new tab. */
 export function useCoarsePointer() {
   return useSyncExternalStore(
     subscribeCoarse,

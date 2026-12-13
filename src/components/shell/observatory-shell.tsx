@@ -300,7 +300,7 @@ export function ObservatoryShell() {
         keywords: ["live", "demo", "hosted", "site", project.title],
         execute: () => {
           // A touch screen opens a tab, as a tap on the icon does.
-          if (window.matchMedia?.("(pointer: coarse)").matches) {
+          if (window.matchMedia?.("(any-pointer: coarse)").matches) {
             window.open(project.url, "_blank", "noopener,noreferrer");
           } else {
             openLive(project);
