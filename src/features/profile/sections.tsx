@@ -108,11 +108,17 @@ export function SectionBody({
   mode: ObservatoryMode;
 }) {
   const accent = PROFILE_ACCENT[mode];
+  // Explorer reads like a resume: plain section names, no framing sentences.
+  // Facts and provenance are unchanged; only the labels differ.
+  const plain = mode === "explorer";
 
   switch (section.id) {
     case "principles":
       return (
-        <Block id="principles" title="Engineering identity">
+        <Block
+          id="principles"
+          title={plain ? "How I work" : "Engineering identity"}
+        >
           <div>
             <p
               data-identity-status={section.identity.status}
@@ -132,7 +138,9 @@ export function SectionBody({
               <ProvenanceTag provenance={section.distinction.provenance} />
             </p>
             <p className="mt-3 text-sm leading-6 text-observatory-muted">
-              As the owner describes it, it keeps these apart:
+              {plain
+                ? "In practice, it keeps these apart:"
+                : "As the owner describes it, it keeps these apart:"}
             </p>
             <ul className="mt-2 space-y-1 text-sm leading-6 text-observatory-ink">
               {section.separations.map((separation) => (
@@ -144,7 +152,11 @@ export function SectionBody({
             </ul>
           </div>
           <div>
-            <Subheading>What the work taught</Subheading>
+            <Subheading>
+              {plain
+                ? "What I learned from the projects"
+                : "What the work taught"}
+            </Subheading>
             <ul className="mt-2 space-y-2 text-sm leading-6 text-observatory-ink">
               {section.lessons.map((lesson) => (
                 <li key={lesson.id}>
@@ -159,7 +171,10 @@ export function SectionBody({
 
     case "direction":
       return (
-        <Block id="direction" title="Where the work is now">
+        <Block
+          id="direction"
+          title={plain ? "Working on now" : "Where the work is now"}
+        >
           <DirectionList heading="Active" items={section.active} />
           {section.planned.length > 0 ? (
             <DirectionList heading="Planned" items={section.planned} />
@@ -169,10 +184,17 @@ export function SectionBody({
 
     case "progression":
       return (
-        <Block id="progression" title="How the work progressed">
+        <Block
+          id="progression"
+          title={plain ? "Projects over time" : "How the work progressed"}
+        >
           {section.chains.map((chain) => (
             <div key={chain.name}>
-              <Subheading>{chain.name}, version by version</Subheading>
+              <Subheading>
+                {plain
+                  ? `${chain.name} versions`
+                  : `${chain.name}, version by version`}
+              </Subheading>
               <ol className="mt-2 space-y-2 text-sm leading-6">
                 {chain.versions.map((version) => (
                   <li key={version.id} data-project-id={version.id}>
@@ -192,7 +214,9 @@ export function SectionBody({
           <div>
             <Subheading>Scope progression</Subheading>
             <p className="mt-1 text-xs leading-5 text-observatory-muted">
-              The concern each project was about, in order of scope.
+              {plain
+                ? "What each project focused on, smallest scope first."
+                : "The concern each project was about, in order of scope."}
             </p>
             <ol className="mt-2 space-y-2 text-sm leading-6">
               {section.scope.map((step) => (
@@ -210,7 +234,7 @@ export function SectionBody({
           {section.candidates.map((candidate) => (
             <div key={candidate.id} data-candidate={candidate.id}>
               <Subheading>
-                Candidate pattern{" "}
+                {plain ? "Pattern in progress" : "Candidate pattern"}{" "}
                 <span className="font-mono text-[11px] text-observatory-muted">
                   not yet in the registry
                 </span>
@@ -282,7 +306,7 @@ export function SectionBody({
 
     case "links":
       return (
-        <Block id="links" title="Elsewhere">
+        <Block id="links" title={plain ? "Links" : "Elsewhere"}>
           <ul className="flex flex-wrap gap-3">
             {section.links.map((link) => (
               <li key={link.id}>

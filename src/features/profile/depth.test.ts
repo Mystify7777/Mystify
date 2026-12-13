@@ -30,11 +30,11 @@ describe("Profile depth matrix", () => {
       "links",
     ]);
     expect(ids("explorer")).toEqual([
-      "progression",
       "principles",
-      "direction",
       "contributions",
       "recognition",
+      "progression",
+      "direction",
       "links",
     ]);
     expect(ids("engineer")).toEqual([

@@ -44,16 +44,17 @@ export const PROFILE_DEPTH: Readonly<Record<ObservatoryMode, ProfileDepth>> = {
     ],
   },
   explorer: {
-    label: "Presence",
+    label: "Profile",
     lens: "progression",
     anatomy: false,
     lessonLimit: null,
+    // Resume order: who (header), why a fit, then how capable.
     sections: [
-      "progression",
       "principles",
-      "direction",
       "contributions",
       "recognition",
+      "progression",
+      "direction",
       "links",
     ],
   },
