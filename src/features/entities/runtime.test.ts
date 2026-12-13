@@ -383,6 +383,17 @@ describe("seven-click Easter egg", () => {
     expect(runtime.snapshot().active).toBeNull();
   });
 
+  it("does not restart the four-minute gap for the next organic appearance", () => {
+    const { runtime } = make([knight([trigger("t", "x")])], "explorer", 4);
+    runtime.sevenClick(0);
+    runtime.advance(2000);
+    expect(runtime.snapshot().active).toBeNull();
+    expect(runtime.snapshot().intervention).toBeNull();
+    expect(runtime.report({ type: "x", at: 2000 })).toMatchObject({
+      outcome: "appeared",
+    });
+  });
+
   it("does not count against the organic cap or gap, and never intervenes", () => {
     const { runtime } = make(
       [knight([trigger("t", "x")])],

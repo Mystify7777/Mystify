@@ -318,7 +318,9 @@ export class EntityRuntime {
       intervening && spec ? now + visibleFor + spec.tailMs : null;
     this.tail = null;
     this.lingering = null;
-    this.lastAppearanceAt = now;
+    // The four-minute gap is between organic appearances; an Easter egg
+    // neither waits for it nor restarts it.
+    if (triggerId !== "easter-egg") this.lastAppearanceAt = now;
     this.appearanceCount += 1;
     if (intervening) this.intervened.add(def.entity.id);
     this.announce(
