@@ -17,8 +17,8 @@ vi.mock("@/features/observatory-boot/boot-sequence", () => ({
     return null;
   },
 }));
-vi.mock("@/features/recruiter/boot-sequence", () => ({
-  RecruiterBootSequence: ({ onComplete }: { onComplete: () => void }) => {
+vi.mock("@/features/mode-boot", () => ({
+  ModeBootSequence: ({ onComplete }: { onComplete: () => void }) => {
     React.useEffect(() => onComplete(), [onComplete]);
     return null;
   },

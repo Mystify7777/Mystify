@@ -3,7 +3,7 @@
  * not status reports: nothing here claims that anything is loading, scanning,
  * healthy or discovered, and there is no progress figure.
  */
-export type BootMode = "explorer" | "engineer";
+export type BootMode = "recruiter" | "explorer" | "engineer";
 
 export interface ModeBootContent {
   title: string;
@@ -16,6 +16,18 @@ export interface ModeBootContent {
 }
 
 export const MODE_BOOT: Record<BootMode, ModeBootContent> = {
+  recruiter: {
+    title: "Recruiter",
+    tagline: "See the work, evidence first.",
+    announcement: "Opening the Recruiter workspace.",
+    durationMs: 1200,
+    accent: {
+      text: "text-observatory-amber",
+      border:
+        "border-observatory-amber/40 hover:border-observatory-amber focus-visible:outline-observatory-amber",
+      glow: "var(--observatory-amber)",
+    },
+  },
   explorer: {
     title: "Explorer",
     tagline: "Follow the connections between projects.",

@@ -17,13 +17,16 @@ vi.mock("framer-motion", async (importOriginal) => ({
   useReducedMotion: () => motion.reduced,
 }));
 
-type Entered = "explorer" | "engineer";
+type Entered = "recruiter" | "explorer" | "engineer";
 const boot = (mode: Entered) =>
   document.querySelector(`[data-mode-boot="${mode}"]`);
+// What the mode shows once its entrance is over.
 const desktop = (mode: Entered) =>
-  screen.queryByRole("region", {
-    name: mode === "explorer" ? "Explorer desktop" : "Engineer desktop",
-  });
+  mode === "recruiter"
+    ? document.querySelector("[data-module]")
+    : screen.queryByRole("region", {
+        name: mode === "explorer" ? "Explorer desktop" : "Engineer desktop",
+      });
 const skip = () => screen.queryByRole("button", { name: "Skip" });
 const flag = (mode: Entered) =>
   window.localStorage.getItem(MODE_INTRO_KEYS[mode]);

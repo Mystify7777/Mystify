@@ -26,6 +26,13 @@ const EDGES = [
   [0, 5],
 ] as const;
 
+// Recruiter: three entries in a list, each a marker and a line.
+const ENTRIES = [
+  [30, 150],
+  [30, 190],
+  [30, 120],
+] as const;
+
 // Engineer: five rungs, the same count as the Engine Room's inspection ladder.
 const RUNGS = [
   [24, 216],
@@ -55,7 +62,36 @@ export function BootMotif({
       strokeWidth="1.4"
       strokeLinecap="round"
     >
-      {mode === "explorer" ? (
+      {mode === "recruiter" ? (
+        <>
+          {ENTRIES.map(([x1, x2], index) => {
+            const y = 36 + index * 38;
+            return (
+              <React.Fragment key={y}>
+                <motion.circle
+                  cx={x1}
+                  cy={y}
+                  r={5}
+                  fill="currentColor"
+                  initial={{ opacity: animate ? 0 : 1 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.3, delay: at(index * 2) }}
+                />
+                <motion.line
+                  x1={x1 + 16}
+                  x2={x2 + 30}
+                  y1={y}
+                  y2={y}
+                  opacity={0.65 - index * 0.12}
+                  initial={{ pathLength: animate ? 0 : 1 }}
+                  animate={{ pathLength: 1 }}
+                  transition={{ duration: time, delay: at(index * 2 + 1) }}
+                />
+              </React.Fragment>
+            );
+          })}
+        </>
+      ) : mode === "explorer" ? (
         <>
           {EDGES.map(([from, to], index) => (
             <motion.line

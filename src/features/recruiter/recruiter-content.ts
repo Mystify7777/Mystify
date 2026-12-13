@@ -18,19 +18,6 @@ export const RECRUITER_RESUME_PATH = "/resume.pdf";
 // An empty collection means nothing has been recorded, not a measured zero.
 const NOT_AVAILABLE = "Not available";
 const orNotAvailable = (count: number) => (count > 0 ? count : NOT_AVAILABLE);
-const bootCount = (count: number, noun: string) =>
-  count > 0 ? `${count} ${noun}` : `${noun} not available`;
-
-export function getRecruiterBootSteps(counts: RegistryCounts) {
-  return [
-    "initializing observatory...",
-    `loading knowledge graph... ${bootCount(counts.projects, "projects")} · ${bootCount(counts.constraints, "constraints")} · ${bootCount(counts.tradeoffs, "tradeoffs")}`,
-    "visitor context: unknown",
-    "rendering truth layer... complete",
-    "select your lens",
-  ] as const;
-}
-
 export const RECRUITER_CREDENTIALS = [
   {
     label: "Education",
@@ -84,12 +71,4 @@ export function getCategoryIntegrityExamples(
       thesis: project.thesis as string,
       engineeringIdentity: project.engineeringIdentity as string,
     }));
-}
-
-export function scheduleRecruiterBootStep(
-  callback: () => void,
-  delayMs: number,
-): () => void {
-  const timer = setTimeout(callback, delayMs);
-  return () => clearTimeout(timer);
 }

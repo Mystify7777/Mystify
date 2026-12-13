@@ -23,7 +23,6 @@ import { QuickAccessDesktop } from "@/features/recruiter/quick-access";
 import { useShellCommand } from "@/components/shell/use-shell-command";
 import { useShellCommands } from "@/components/shell/use-shell-commands";
 import { ModeBootSequence } from "@/features/mode-boot";
-import { RecruiterBootSequence } from "@/features/recruiter/boot-sequence";
 import { RecruiterContactCard } from "@/features/recruiter/contact-card";
 import { EngineerDesktop } from "@/features/engineer/engineer-desktop";
 import { ExplorerDesktop } from "@/features/explorer/explorer-desktop";
@@ -419,9 +418,9 @@ export function ObservatoryShell() {
       },
       {
         id: "shell.replay-recruiter-loader",
-        label: "Replay Recruiter loader",
-        description: "Switch to Recruiter mode and show its loader again.",
-        keywords: ["intro", "boot", "loader", "recruiter"],
+        label: "Replay Recruiter entrance",
+        description: "Switch to Recruiter mode and show its entrance again.",
+        keywords: ["intro", "boot", "entrance", "loader", "recruiter"],
         execute: () => replayModeBoot("recruiter"),
       },
       {
@@ -522,7 +521,10 @@ export function ObservatoryShell() {
                 {mode === null ? (
                   <ModeSelector />
                 ) : mode === "recruiter" && !recruiterBootComplete ? (
-                  <RecruiterBootSequence onComplete={completeRecruiterBoot} />
+                  <ModeBootSequence
+                    mode="recruiter"
+                    onComplete={completeRecruiterBoot}
+                  />
                 ) : mode === "explorer" && !modeBootDone.explorer ? (
                   <ModeBootSequence
                     mode="explorer"
