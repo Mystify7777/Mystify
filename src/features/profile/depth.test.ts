@@ -73,6 +73,16 @@ describe("Profile depth matrix", () => {
     }
   });
 
+  it("uses the owner-confirmed LinkedIn URL and repository-backed GitHub URL", () => {
+    const links = find("recruiter", "links").links;
+    expect(links.find((link) => link.id === "linkedin")?.href).toBe(
+      "https://www.linkedin.com/in/aryan-kumar-mystify7777",
+    );
+    expect(links.find((link) => link.id === "github")?.href).toBe(
+      "https://github.com/Mystify7777",
+    );
+  });
+
   it("gives every mode the same identity, distinction, direction and links", () => {
     const pick = (mode: ObservatoryMode) => ({
       identity: view(mode).identity.name,
