@@ -1,9 +1,9 @@
 # Mystify Observatory — Current Product & Implementation Brief
 
-**Version:** 1.4  
-**Updated:** 12 December 2026  
+**Version:** 1.5  
+**Updated:** 14 December 2026  
 **Repository:** https://github.com/Mystify7777/Mystify  
-**Repository snapshot:** `4653db4a3d92138550639ec613a6241c0b82a7f2`  
+**Repository snapshot:** `a5beb29c72c4224de7c266c1e282859515a36604`  
 **Status:** Current working brief for implementation agents
 
 > This is the current working brief for product direction and implementation. It is not a constitution, a complete architecture specification, or proof that every described feature exists. Repository reality records what was present at the snapshot commit; product direction records the user's current decisions. Where they differ, preserve the product decision and record the implementation gap.
@@ -123,15 +123,27 @@ This is presentation order, not a claim that all four are deployed or equally ma
 
 ### Repository snapshot and housekeeping
 
-This brief reflects `master` at **`4653db4a3d92138550639ec613a6241c0b82a7f2`**, the squash merge commit for PR **#122** on 12 December 2026. The implementation notes below describe this snapshot; older smoke-test records are explicitly historical.
+This brief reflects `master` at **`a5beb29c72c4224de7c266c1e282859515a36604`**, the merge commit for PR **#141** on 13 December 2026. PRs #142 and #143 were open against this snapshot and are not included in master.
 
-- PR #59's repository cleanup remains in effect: historical documents are under `docs/archive/`; no historical source files were deleted.
-- Prettier remains available through `npm run format`, but is not a push/PR quality gate.
-- PR #70 added the Credentials app and an Engine Room foundation/inspection experience, wired Credentials into `ObservatoryShell`, and added tests for these features.
-- PRs #117–#122 subsequently refined Engineer boot, gateway layout/navigation, Recruiter panel presentation, window persistence across perspective switches, and the first-visit fullscreen/gateway experience.
-- PR #121 preserves mode-restricted windows while hidden during perspective switches, so their local state and geometry survive and they resume when available again. The associated issue #119 was completed.
-- PR #122 adds an optional first-visit fullscreen offer where supported, the six-second Recruiter auto-entry countdown, and the longer identity animation. Quality passed on the merged PR.
-- Explorer and Engineer are no longer placeholders. Both have working surfaces, with remaining work tracked by #71 and #72.
+- PR #59's repository cleanup remains in effect: historical documents are under `docs/archive/`; the conversation archive remains under `Observatory_Archive/`. Historical source material was preserved.
+- PR #70 added Credentials and the Engine Room foundation.
+- PRs #117 and #133 establish Engineer and Explorer desktop-first entry. Both modes begin at their desktop and open their main experiences as windows.
+- PR #121 preserves mode-restricted windows while hidden during perspective switches. Their state and geometry survive and become available again when switching back.
+- PR #122 established the optional fullscreen prompt, six-second Recruiter auto-entry countdown, and gateway behavior.
+- PR #132 added the passive status log/terminal integration.
+- PR #134 hardened window behavior, overlays, focus, and edge snapping.
+- PR #135 added the diagnostics overlay and status-bar interactions.
+- PR #136 mounted the Engine Room inspection ladder in the Engineer window, consolidated the investigation form, and labelled evidence.
+- PR #138 added the typed Observatory Index world model/session foundation and the four mode/gateway background images.
+- PR #139 added the shared Entity Runtime foundation. Its existence does **not** authorize activating the deferred Knight/Fairy experience in the first release.
+- PR #140 added live-project desktop icons and project windows.
+- PR #141 replaced the separate Recruiter loader with the shared entrance and shortened the global intro to approximately 4.8 seconds.
+- PR #142 (open) adjusts Explorer project-opening behavior and makes its catalogue layout follow the resizable window width.
+- PR #143 (open) refines Recruiter dashboard panel styling and layout.
+- The four production backgrounds are present at `public/images/backgrounds/{gateway,recruiter,explorer,engineer}.webp`. Their presence and repository sizes are verified; visual contrast/crop review against the live shell remains outstanding under #93/#94.
+- PR #99's Dock work landed in PR #100; status-bar work continued through PR #102, #132, and #135. Reconcile parent/child issue states rather than reopening completed implementation.
+
+
 
 ### Stack and quality workflow
 
@@ -161,54 +173,54 @@ Do not replace this structure wholesale. Reuse the working shell and feature bou
 ### What is implemented at the current repository snapshot
 
 **Application and shell**
-
 - Home route renders `ObservatoryShell`.
-- Global Observatory boot sequence precedes the main experience.
-- Status bar, window manager, dock, notifications, command palette, and registered app contracts exist.
-- Dark visual foundation and responsive Tailwind layout exist.
-- CSS custom properties and Tailwind color tokens exist, although some values are duplicated rather than derived from one token source.
+- Shared global intro, mode gateway, status bar, status strip, dock, notifications, command palette, window manager, diagnostics surface, app registry, and shared app lifecycle exist.
+- Dark visual foundation and responsive Tailwind layout exist. CSS variables and mode accents remain the presentation foundation.
+- Four mode/gateway WebP backgrounds are committed under `public/images/backgrounds/`; the environment component selects them by mode and retains gradient fallbacks. Final visual QA is still required.
 
-**Mode gateway and shared shell**
-
-- Selector presents Recruiter, Explorer, and Engineer; Recruiter is visibly recommended.
-- Keyboard navigation and responsive mode selection exist.
+**Gateway and mode entry**
+- Recruiter is preselected and recommended. A six-second inactivity countdown enters Recruiter unless interaction cancels it.
+- The shared global intro is approximately 4.8 seconds after PR #141; Skip is available immediately and reduced-motion behavior remains abbreviated.
+- Explorer and Engineer have distinct short, skippable mode entrance sequences, then land on their own desktop surfaces.
 - Mode state is held in Zustand and persisted through browser `localStorage`.
-- The Observatory shell includes the window manager, dock, command palette, notifications, app registration, and shared app lifecycle.
-- A global Observatory intro precedes the first-visit gateway. The intro is approximately 6.5 seconds in full-motion mode and approximately 0.72 seconds with reduced motion; the visible Skip Intro control is available immediately and uses the same completion path as natural completion.
-- On a first visit, browsers that support the Fullscreen API and are not already fullscreen show an optional prompt before the intro. Visitors can enter fullscreen, continue in normal view, or press Escape to decline. Unsupported browsers skip the prompt. It is not shown again after the intro has been seen; intro replay from the command palette also skips the prompt.
-- The gateway countdown lasts six seconds. It enters Recruiter only if the visitor has not clicked/tapped or pressed a key. Choosing another perspective or interacting with the gateway cancels automatic entry.
-- The shared status bar provides perspective switching. Mode-restricted windows remain mounted but hidden across switches, preserving their state and geometry.
+- Mode-restricted windows remain mounted but hidden across switches, preserving local state and geometry.
+- Optional fullscreen behavior remains supported where the browser allows it.
 
 **Recruiter**
+- The Recruiter dashboard presents Profile, Projects, and Resume/Contact quick-access modules.
+- The modules use shared app/window actions rather than owning duplicate project/profile views.
+- The three flagship projects remain a distinct concept from the four-item Featured catalogue. Keep the exact flagship sequence and Featured order separate.
+- PR #143 is an open styling refinement and is not part of master yet.
 
-- Recruiter workspace contains evidence card, flagship sequence, cross-project signal, and contact card.
-- Project selection from Recruiter can open the shared Projects window.
-- PR #39's review summary is historical evidence about that PR's scope, not a complete assessment of the current Recruiter workspace.
+**Projects and live project windows**
+- The shared registry-backed Projects index and project detail renderer exist.
+- Project view models apply mode-specific depth while preserving shared project facts.
+- AquaVeda v0 → v1 → v2 evolution data exists.
+- PR #140 added desktop icons and windows for projects with verified live destinations. Do not infer deployment status from the presence of an icon; the registry's verified status remains authoritative.
+- PR #142 is open and improves Explorer project-opening behavior and responsive layout inside resizable windows.
+- Remaining navigation, viewport, hydration, and accessibility follow-through is tracked by #56/#58 and the pending PR review.
 
-**Projects, Explorer, and Engineer**
+**Explorer**
+- Explorer has a desktop-first entry and a practical catalogue with search/filtering and project inspection.
+- The catalogue remains the direct, reliable route to all portfolio projects.
+- The spatial Observatory Index world model is implemented in `src/features/observatory-index/` by PR #138. Its static world references existing project/app records and derives supported connections (version, shared technology, investigation) rather than copying project content.
+- The spatial Index UI and discovery interactions are not yet implemented; see #123/#125/#126.
+- The approved Explorer navigation areas are Observatory Index, Project Constellations, Evidence Archive, Signals / Recent Traces, and Explorer Terminal. Approval of the information architecture does not mean every destination is implemented.
+- Explorer discovery history is approved for browser-local `localStorage`, with a clear-history action. It must remain optional and never gate access to portfolio content.
 
-- Shared Projects app exists with registry-backed index and shared project detail renderer.
-- Project view models apply mode depth rules; navigation uses stable IDs, back-to-index behavior, and missing-project handling.
-- Project visualization and the AquaVeda v0 → v1 → v2 evolution chain exist.
-- Explorer now supports the project discovery surface, including the catalogue, search/filtering, and project inspection. Remaining practical discovery work is tracked by #71.
-- Engineer now includes the Engine Room inspection foundation and evidence/limit views. Integration and the first complete evidence-backed inspection remain tracked by #72.
-- Shell-to-Projects integration/navigation is tracked by #58; shell discoverability, viewport, responsive, and accessibility polish is tracked by #56.
-- Recheck original #7/#8 acceptance criteria before closing them; do not close them solely because a UI exists.
+**Engineer**
+- Engineer has a desktop-first entry, Terminal/status log, diagnostics/chaos controls, and an Engine Room window.
+- PR #136 mounts the five-step Engine Room ladder in the Engineer window, shares the investigation form, and labels evidence.
+- The first evidence-backed inspection and truthful separation of implementation facts, authored explanations, and modeled diagrams remain tracked by #72.
 
-**Profile**
-
-- Profile app component, view model, typed authored content, and sections exist.
-- Current profile content includes education, Category Integrity as a candidate identity, separations, project lessons, scope steps, candidate pattern, and selected achievements.
-- Content source comments refer to Master Context v2. Do not assume every desired Profile section, especially open-source contributions and a full timeline, is already presented.
-- Verify app reachability and end-to-end integration before calling Profile complete.
-
-**Profile, Credentials, and other apps**
-
-- Profile app component, view model, typed authored content, and sections exist; verify reachability and completeness before calling Profile finished.
-- Credentials app was added in PR #70 and is wired into the shell. The Smart India Hackathon 2024 finalist record currently has no verification reference and is marked unverified; see #75.
-- Contact API route and tests exist. Without a valid `CONTACT_WEBHOOK_URL`, it intentionally returns HTTP 503 with `not_configured`; production delivery has not been verified. See #73.
+**Profile, Credentials, Lab, and other apps**
+- Profile is registered and reachable through the shell; its content/provenance/contribution audit remains #88.
+- Credentials is registered and reachable. SIH 2024 finalist verification remains #75; retain an explicitly unverified state if no authoritative source is found.
+- Lab exists as a feature area but should not expand ahead of the primary visitor journeys without a concrete portfolio benefit.
+- Contact API has an intentional not-configured path. Production delivery remains unverified under #73.
 - Resume PDF is present at `public/resume.pdf`.
-- Check Lab and remaining Profile work against the current backlog before implementation; an issue's existence is not evidence of completion.
+
+
 
 ### Current registry snapshot
 
@@ -227,30 +239,56 @@ Project IDs: `cybershield`, `halotask`, `stocksphere`, `aquaveda-v0`, `aquaveda-
 
 These are repository counts, not a claim that the portfolio should display raw registry totals. Do not recreate unsupported August 2026 population counts from older context documents.
 
-### Current backlog and smoke-test follow-ups
+### Current backlog and release follow-ups — 14 December 2026
 
-The 10 December 2026 local smoke test passed the main Recruiter, Explorer, and Engineer journeys, the shared shell, and a 390×844 mobile viewport. It also confirmed the resume endpoint returned HTTP 200. This was a local test, not deployed-production verification.
+The following is the current issue map, not a claim that every acceptance criterion has been re-tested on the deployed site. See the Roadmap issue #144 for the ordered execution path.
 
-New focused follow-ups:
+**Release/content blockers**
+- **#74** — reconcile project facts, deployment status, technology completeness, engineering evidence, and Recruiter claims. PR #106 added an audit, but owner-approved factual cleanup remains necessary.
+- **#73** — configure and verify production contact delivery. The last documented state was `not_configured`; do not call contact production-ready until a controlled delivery succeeds.
+- **#75** — verify the SIH 2024 finalist record or retain the unverified status.
+- **#93** — finish image integration review: inspect the four committed backgrounds in the actual shell, check contrast/crops on desktop and mobile, tune `--env-focus`, and keep gradient fallbacks.
+- **#94** — integrated desktop/tablet/mobile review across gateway, Recruiter, Explorer, Engineer, windows, dock, status regions, safe areas, focus, and reduced motion.
+- **#19** — final production deployment/readiness after blockers are resolved.
 
-- **#73 — Contact delivery:** configure `CONTACT_WEBHOOK_URL` and verify real end-to-end delivery. The route currently returns `not_configured` when no valid webhook is configured.
-- **#74 — Evidence/content integrity:** reconcile project technology/deployment completeness, reconstruct only defensible engineering evidence, and verify or revise the Recruiter “Across six projects” statement.
-- **#75 — SIH finalist verification:** find an authoritative source or retain the explicitly unverified status.
-- **#76 — First-visit boot experience:** completed and closed after PR #122. Skip Intro is immediately available, the full-motion intro is approximately 6.5 seconds (shorter than the original 10–11-second sequence), and reduced-motion behavior remains abbreviated.
-- **#77 — Node test compatibility:** investigate why Node 26.8.1 needed `NODE_OPTIONS=--no-experimental-webstorage`; CI currently uses Node 20 and `package.json` allows Node >=20.9.
-- **#78 — ESLint warning:** remove the anonymous default-export warning in `eslint.config.mjs` without changing lint rules.
+**Core visitor journeys**
+- **#90** — Recruiter dashboard design/acceptance; PR #143 is open and should be reviewed before declaring the dashboard visual pass complete.
+- **#56** — project index discoverability, viewport behavior, narrow-screen visualization labels, hydration issue, and accessible descriptions; PR #142 is open against part of this scope.
+- **#58** — shared Projects navigation and mode integration; verify against current desktop/live-project flows and #142 before closing.
+- **#71** — practical Explorer discovery/filtering; preserve real-data-only categories and the five approved Explorer areas.
+- **#72** — complete the first evidence-backed Engineer inspection and verify shell reachability after PR #136.
+- **#88** — verify Profile provenance, URLs, contribution wording, and all-mode access.
+- **#89** — finish accessible, responsive Explorer filter/group disclosure behavior.
+- **#92** — final acceptance of window/widget behavior after PRs #101, #121, and #134; preserve hidden mode-restricted windows and their state.
+- **#98** — final acceptance of mode-aware status bar/status strip after PRs #102, #132, and #135.
+- **#91** — shell chrome integration umbrella; close after #98 and the dock integration are verified together.
+- **#18** — final visual/interaction polish after core journeys and responsive integration.
 
-Related existing issues:
+**Explorer spatial extension**
+- **#123** — parent for the spatial Index.
+- **#125** — render sectors, nodes, and factual connections from the PR #138 world model.
+- **#126** — node inspection, discovery events, local history, and clear-history.
+- **#131** — restrained ambient motion after #125; lower priority.
+- Entity implementation #128–#130 is deferred from first release by owner decision. PR #139's shared runtime is present but dormant.
 
-- **#56 — Index reachability and responsive shell polish:** viewport positioning, discoverability, mobile visualization labels, accessible descriptions, and the reported hydration error #418.
-- **#58 — Complete mode integration and project navigation:** shared Projects access and navigation contract across all three modes.
-- **#71 — Explorer practical discovery experience.**
-- **#72 — Engine Room integration and first evidence-backed Engineer inspection.**
-- **#18 — Final visual, interaction, mobile, and accessibility polish.**
-- **#19 — Production deployment/readiness:** deployed smoke test, contact verification, external links, metadata/Open Graph, and release runbook.
-- **#6/#7/#8:** recheck original acceptance criteria against current implementation before closing.
+**Quality/performance cleanup**
+- **#77** — resolve Node 26 Web Storage test-runner compatibility or explicitly define the tested Node boundary. CI's Node 20 path is the current supported gate.
+- **#78** — remove the isolated ESLint anonymous-export warning.
+- **#113** — remeasure development startup and first-route compilation before optimizing; historical numbers are not production performance evidence.
 
-Coordinate focused issues with their umbrella issue. Do not duplicate work from the older blueprint.
+**Completed/superseded work to reconcile**
+- #114 mode boot sequences are implemented by the shared mode-boot components and Explorer/Engineer desktop entry.
+- #115 research is complete; owner decisions are incorporated in Section 5.
+- #116 production backgrounds have been generated and committed; visual review remains #93/#94.
+- #124 world model landed in PR #138.
+- #127 shared entity runtime foundation landed in PR #139, but runtime use is deferred.
+- #99 dock implementation landed in PR #100.
+- #76 first-visit intro behavior was superseded by PR #141's shorter shared intro.
+- Older #6/#7/#8/#11 and umbrella #91 should be closed only after their current acceptance criteria are mapped to the merged implementation and surviving follow-ups. Do not leave duplicate issue trees open indefinitely.
+
+The current branch also has two open PRs: **#142** (Explorer opening/responsive behavior) and **#143** (Recruiter dashboard visual refinement). They are not merged and must be reviewed independently.
+
+
 
 ### Historical local smoke-test snapshot — 10 December 2026
 
@@ -317,173 +355,92 @@ The existing CSS gradients remain the fallback and should not be removed. No bac
 
 If an older document conflicts with this brief, do not silently follow the older document. Surface the conflict and continue with the current brief unless the user decision is ambiguous or a factual/public claim needs confirmation.
 
-## 5. Observatory Index and ambient entities
+## 5. Explorer Index, discovery, and deferred entities
 
-This section records the current direction for the spatial Observatory Index and its inhabitants, the Knight and Fairy. It is an experience layer within Explorer, not a replacement for the practical project catalogue and not a mandate to build a general-purpose ontology or graph platform.
+This section incorporates the research proposal at `docs/design/explorer-discovery-research-proposal.md` and the owner's decisions recorded on 13 December 2026 in #115. The practical portfolio remains the priority.
 
 ### Product intent
 
-The Observatory Index is a spatial environment through which visitors can encounter projects, engineering stories, and relationships gradually. It gives Explorer a sense of place and makes room for ambient entities whose behavior responds to genuine visitor activity.
+Explorer should be a curiosity-led map of real work and real engineering knowledge, not a game layered over a portfolio. Discoveries reveal existing truths; they are evidence, not rewards. Exploration outcomes are useful information, not points, badges, streaks, loot, or gated access.
 
-The Index and the entities are separate responsibilities:
+The practical project catalogue remains available and direct. Optional exploration must never be required to reach projects, resume, contact, or other important content.
 
-- The **Index** owns the world model: sectors, nodes, connections, content references, and discovery/visibility state.
-- The **Entity System** owns shared entity lifecycle and coordination: trigger evaluation, appearance/departure, cooldowns, session limits, and shared environmental reactions.
-- **Knight** and **Fairy** own their distinct identity, presentation, triggers, and intervention behavior. They consume the Index and shared Entity System; they do not create or own either.
-- The existing practical Explorer catalogue and shared Projects experience remain available and distinct. Do not duplicate project records or make optional exploration a prerequisite for reaching portfolio content.
+### Approved Explorer areas
 
-### Observatory Index
+The owner approved all five proposed areas:
 
-The Index should represent the Observatory as a set of meaningful sectors containing nodes connected by grounded relationships.
+1. **Observatory Index** — a spatial overview of what exists and how records connect.
+2. **Project Constellations** — browse projects by type, status, technology, and supported evolution.
+3. **Evidence Archive** — inspect engineering stories and supporting material.
+4. **Signals / Recent Traces** — revisit discoveries already opened by the visitor; do not imply live telemetry.
+5. **Explorer Terminal** — optional search/navigation over existing records; it is not the only route to content.
 
-Expected concepts:
+These are approved navigation areas, not a mandate to invent fictional locations or make all five elaborate applications before release.
 
-- **Sectors:** recognizable areas of the Observatory, suitable for grouping related content and providing entity affinity/origin locations.
-- **Nodes:** inspectable locations representing actual projects, engineering stories, Observatory features, or other confirmed content.
-- **Connections:** meaningful relationships between nodes, based on existing project/version data or confirmed engineering evidence.
-- **Discovery state:** whether a node is known/catalogued in the current experience, kept separate from static world content.
-- **Visitor signals:** reliable dwell, revisit, inspection, and cataloguing events that can be consumed by the Entity System.
+### Discovery rules
 
-Use stable IDs and existing project/story references wherever possible. Keep static world content separate from mutable discovery/session state. Start with the smallest typed model that supports the experience; do not introduce a generic graph engine, elaborate physics, backend accounts, analytics, or a second project registry.
+- Discoveries are evidence that reveal truths that already exist.
+- Use three presentation classes: **Connection discovered**, **Evidence revealed**, and **Context revealed**.
+- Hide the path to understanding when useful, never the underlying truth or essential portfolio access.
+- Do not add points, leaderboards, streaks, daily rewards, random loot, countdowns, completion pressure, or gated project access.
+- Persist opened discovery IDs in browser `localStorage`; provide a clear-history action. No accounts, analytics, or backend persistence.
+- Use only source-backed project/version relationships, shared technologies, investigations, and engineering stories.
+- Do not create a Discovery record merely because the UI has a discovery affordance.
 
-The spatial presentation should feel atmospheric while remaining understandable and usable. Desktop can use a spatial composition; touch/mobile needs an intentional adaptation rather than a shrunken desktop map. Important content must remain reachable through ordinary navigation. Discovery is optional.
+### First discovery paths
 
-### Shared Entity System
+- **AquaVeda v0 → v1 → v2** is the first approved discovery path.
+- **HaloTask evolution** is a second candidate. Archived repository evidence suggests a vanilla HTML/CSS/JavaScript task manager from the Codveda-era work was retained as a legacy implementation before the current MERN/TypeScript HaloTask Pro. Do not publish the full chronology until commit history and the Stories repository corroborate the transitions.
+- Any discovery must distinguish verified chronology from interpretation and unresolved gaps.
 
-The shared runtime coordinates Knight and Fairy without flattening their different personalities or behaviors.
+### Observatory Index model
 
-Responsibilities include:
+The world model is implemented by PR #138 in `src/features/observatory-index/`.
 
-- Entity identity kept separate from observations, behavior, location, movement, affinity, and appearance history.
-- Trigger evaluation and explicit handling of overlapping triggers.
-- Appearance/departure lifecycle, cooldowns, session caps, and intervention limits.
-- Shared status-bar messages and environmental reaction hooks.
-- Mode restrictions and cleanup when an entity departs, a mode changes, or its owning experience unmounts.
+- **World data** is static/frozen: sectors, nodes, connections, and content references.
+- **Session data** is mutable and refers to world nodes by stable ID; it does not copy project facts.
+- Nodes reference existing project records or Observatory apps.
+- Connections must carry a factual basis: registry version lineage, shared listed technologies, or a documented Engine Room investigation.
+- Current sectors group actual project types (Applications, Systems, Libraries, Experiments) plus Engineering tools. They are practical groupings, not fictional lore.
+- The model is not a generic graph engine and does not replace Explorer's catalogue.
+- #124 (world model) is implemented. #125 (spatial rendering) and #126 (node inspection/discovery state) remain.
 
-The minimal identity concept is:
+### Entity system — explicitly deferred from first release
 
-`Entity { id: string; name: string; type: "KNIGHT" | "FAIRY" | string }`
+The archived design contains detailed Knight/Fairy behavior, including environmental reactions and cursor intervention. The shared runtime foundation landed in PR #139, but the owner approved deferring the entity system from the first release.
 
-Do not force every responsibility into this identity record. Observations can record appearances, movement, and other events; sector affinity can be represented as a relationship; session state should remain separate from canonical identity.
+Therefore:
+- Do not activate Knight/Fairy appearances, entity-driven content, cursor suppression, wrong-coordinate clicks, or character/mascot behavior in the initial release.
+- Do not let entity work block the spatial Index, discovery paths, responsive behavior, or release.
+- Keep the merged runtime dormant and avoid building UI around it in the first release.
+- #127's shared runtime foundation is implemented. #128–#130 are deferred and should remain out of the first-release critical path.
+- If entities are reconsidered later, reopen the design decision first. Any future interaction must be reviewed for usability, accessibility, and user control rather than inheriting disruptive cursor behavior automatically.
 
-### Knight
+### Ambient motion
 
-**Meaning:** discipline, engineering integrity, and system protection.
+A quiet sense of life is still a valid visual direction: subtle, optional ambient geometry movement and restrained state transitions. It must not fabricate system activity, change content while idle, or compete with reading. Implement only after the spatial Index has a real rendered surface; see #131. Respect reduced motion and mobile performance.
 
-**Presentation:**
-- Dark angular silhouette, sharp geometry, no glow; it absorbs ambient light.
-- Appears already still and may slowly turn toward the cursor over approximately 1.5 seconds.
-- Normally visible for approximately 1.2–1.8 seconds, then disappears instantly.
-- Preferred locations: passive Terminal area, Engine Room node, and system-critical desktop areas. The top-right corner is reserved for the Easter egg.
-- Never appears over windows, dock, status bar, or screen center.
+### Implementation boundaries
 
-**Organic triggers:**
-- Chaos overload: 3 or more chaos controls toggled within 4 seconds.
-- Repeated failed commands: the same invalid terminal command entered 4 or more times.
-- Observatory Core forced: clicked before the Core is accessible.
-- System stress: measured FPS below 44 for 8 or more consecutive seconds while chaos controls are active.
-- A system-stress appearance does not trigger cursor intervention. Do not fabricate FPS; if a trustworthy measurement is unavailable, this trigger stays inactive.
+- The Index, discovery state, and practical Explorer catalogue have separate responsibilities.
+- Keep content grounded in registry projects, verified engineering stories, and approved Observatory material.
+- Keep all essential portfolio navigation available without optional discovery.
+- Prefer typed local data and browser-local state; no backend is implied.
+- Keep implementation portfolio-sized. Do not build generic graph infrastructure, analytics, or an elaborate simulation.
+- The locked wireframe pages 5–6 are visual/interaction references. Their entity and progression panels do not override the later approved deferral and evidence-first discovery rules.
 
-**Cursor intervention:**
-- Suppress clicks, hover events, and interactive triggers for 2.0–3.2 seconds while the cursor remains visually movable.
-- Knight remains visible and watches.
-- Knight disappears instantly; suppression continues for another 400ms before interaction returns.
-- Status message: `the system has boundaries.`
+### Work tracking
 
-**Mode behavior:**
-- Explorer: full documented trigger system.
-- Engineer: documented organic Knight triggers, including system-stress behavior.
-- Recruiter: Easter egg only, at most once per session.
-- Seven-click Easter egg: Recruiter summons Knight; Explorer selects Fairy with 60% probability or Knight with 40% probability; Engineer shows `stop.` and summons no entity.
+- **#115** — research and owner decisions complete.
+- **#123** — spatial Index parent.
+- **#124** — world model implemented by PR #138.
+- **#125** — spatial Index rendering remains.
+- **#126** — node inspection and local discovery state remain.
+- **#127** — shared entity runtime foundation implemented by PR #139; dormant for first release.
+- **#128–#130** — entity appearances, interventions, reactions, and traces deferred.
+- **#131** — restrained ambient motion; only after a useful Index surface exists.
 
-### Fairy
 
-**Meaning:** curiosity, playful exploration, and acknowledgment of genuine discovery.
-
-**Presentation:**
-- Fragmented violet-adjacent light, faint shimmer, undefined edges; never fully solid.
-- Appears at the edge of vision, drifts approximately 2–3px, and shimmers without purposeful movement.
-- Normally visible for approximately 1.2–1.8 seconds.
-- Disappears by fragmenting outward over approximately 400ms.
-- Preferred locations: uncatalogued Index nodes, Observatory Fragment widget, areas the visitor has been circling/dwelling on, and screen edges. Never the center.
-
-**Organic triggers:**
-- Genuine dwell: remain on an uncatalogued node for 6 or more seconds without clicking.
-- Repeated area return: return to the same desktop region 4 or more times within 90 seconds; 40% chance.
-- Quiet terminal exploration: read Signal Interface logs for 45 or more seconds without issuing commands.
-- Post-cataloguing: brief appearance after a new node is catalogued. This is the intended trigger; do not replace it with arbitrary discovery-milestone thresholds.
-
-**Cursor intervention:**
-- Misdirect the cursor for 2.0–3.0 seconds.
-- Cursor visually drifts 2–4px.
-- Clicks register at slightly incorrect coordinates and hover states may activate on adjacent elements.
-- Fairy flickers at the peripheral screen edge.
-- Cursor gradually returns to normal over 600ms.
-- Status message: `it was only curious.`
-
-**Intervention triggers:**
-- Attempt to click directly on Fairy.
-- Repeated probing of the same hidden area.
-- Artificially forcing discovery triggers.
-
-**Mode behavior:** Explorer only. Fairy never appears in Recruiter or Engineer.
-
-### Shared appearance, rarity, and environmental behavior
-
-- Entities are deliberately silent. The Observatory communicates through the status bar.
-- Ordinary appearance messages may use `the system noticed.` or `something was here.`
-- Knight intervention message: `the system has boundaries.`
-- Fairy intervention message: `it was only curious.`
-- Knight appearance causes subtle global desaturation, tighter contrast, and a pause/freeze in ambient geometry.
-- Fairy appearance brightens the violet accent by approximately 10–15% and makes nearby connection lines slightly more visible.
-- Environmental effects decay over approximately 600ms after departure.
-- A faint dotted trace may appear 30–60 seconds after departure, pointing toward the entity's origin sector. Keep it at approximately 4–6% opacity, without a label or confirmation, and for the current session only. Do not persist traces in localStorage.
-- Minimum four-minute gap between appearances.
-- Session appearance maxima: first visit, at most 2; visits 2–3, at most 3; visits 4–5, at most 4. After visit 5, appearances gradually decline with familiarity.
-- These are maximums, never guaranteed counts. Actual appearances should be probabilistic and may be fewer, including none.
-- At most one cursor intervention per entity per session. Further qualifying events may produce a brief appearance only, without another intervention.
-- Trigger conditions may intentionally overlap. Coordinate them with explicit priorities/cooldowns where necessary, but do not remove valid triggers merely to make them mutually exclusive.
-- The exact persistence mechanism is an implementation choice. Prefer session-scoped state for traces and intervention limits; add longer-lived history only where a demonstrated requirement needs it.
-
-### Experience boundaries and implementation guidance
-
-- The cursor suppression and wrong-coordinate click behavior are intentional core parts of Explorer's inhabited experience. Do not remove or neuter them in the name of conventional UX. Implement them deliberately and ensure their temporary state is reliably restored.
-- Recruiter remains protected from organic entity behavior and cursor disruption.
-- Engineer supports Knight behavior only; Fairy is absent.
-- Keep all effects bounded to the relevant mode and experience. Clean up pointer interception, cursor offsets, timers, and environmental effects on departure, mode transition, and unmount.
-- Preserve keyboard/touch usability for the rest of the portfolio. Entity behavior must not make essential navigation or content permanently inaccessible.
-- Respect reduced-motion preferences without erasing the defining interaction.
-- Use real visitor signals. Do not fabricate runtime measurements, terminal activity, discovery progress, or system events.
-- Leave room for visual and implementation creativity where the behavior and boundaries are clear. Wireframes and older archived descriptions are references, not a demand for literal pixel-perfect reproduction.
-- Build the Index contract first. The spatial view and shared Entity System can then progress in parallel against that contract; discovery interactions follow the Index model; Knight and Fairy can be implemented independently against the shared entity contract. Environmental reactions and traces are integration work.
-- Keep implementation portfolio-sized. Prefer typed local data and browser/session state; no backend or elaborate persistence is implied.
-
-### Current implementation status and work tracking
-
-At the repository snapshot described above, the practical Explorer catalogue exists, but the full spatial Observatory Index and Knight/Fairy Entity System are not implemented. Do not mistake the existing project catalogue, Explorer feature, or Engine Room foundation for the spatial Index.
-
-The implementation breakdown is tracked by:
-
-- **#123** — Parent: build the spatial Observatory Index foundation.
-- **#124** — Define the spatial world model and registry contract.
-- **#125** — Render sectors, nodes, and connections.
-- **#126** — Implement node inspection and discovery state.
-- **#127** — Implement shared entity lifecycle and trigger coordination.
-- **#128** — Implement Knight appearances and cursor intervention.
-- **#129** — Implement Fairy appearances and cursor misdirection.
-- **#130** — Add environmental reactions, departure traces, and session cleanup.
-
-Existing related work remains separate:
-- **#115** — Research and define Observatory lore, discoveries, and exploration rewards. Confirmed material in this brief takes precedence; proposed lore must be approved before becoming canon.
-- **#71** — Practical Explorer project discovery experience.
-- **#110** — Explorer desktop entry experience.
-- **#92** — Shared window behavior/state coordination.
-- **#94** — Responsive wireframe integration.
-- **#98** — Mode-aware status bar and bottom status region.
-
-Do not duplicate those issues' responsibilities. Update implementation issues if the brief changes; the brief is the current product-direction source of truth.
-
----
 
 ## 6. Engineering storytelling direction
 
@@ -581,6 +538,23 @@ Do not block implementation on these unless the specific feature requires an ans
 For reversible implementation choices, use the simplest reasonable option and record the assumption. Ask the user before publishing factual claims, selecting public deployment status, or making a major change to the visitor experience.
 
 ## 9. Immediate next work
+
+1. **Review pending PRs #142 and #143.** They touch active #56 and #90 scope; merge only after checking behavior against current master and their CI.
+2. **Close the truth gaps.** Work #74, #75, and #88 before polishing unsupported claims or publishing the portfolio.
+3. **Finish core visitor journeys.** Complete #56/#58, #71/#72, and the final acceptance passes for #90/#92/#98.
+4. **Review the four backgrounds in context.** #93/#94 own visual contrast, responsive crop, and shell integration checks. No additional full-screen background is currently required.
+5. **Finish Explorer's useful first release.** Implement #125 then #126 against the existing #138 world model and the approved #115 discovery proposal. Keep the catalogue as the reliable direct path.
+6. **Defer optional atmosphere.** #131 may follow the spatial Index. Do not activate Knight/Fairy or cursor-intervention behavior (#128–#130) in the first release.
+7. **Release readiness.** Verify contact delivery (#73), then run the production checks and deployment walkthrough in #19.
+
+**Working principle**
+
+> Build the experience. Establish the content. Make it work. Refine the architecture when real implementation demonstrates a need.
+
+> We are relaxing implementation requirements, not permission to misrepresent the work.
+
+
+
 
 1. **Truth and content:** address #74 and #75. Preserve empty evidence collections until records can be reconstructed from defensible source material; correct any Recruiter claim that cannot be mapped to its evidence.
 2. **Visitor experience:** first-visit boot and skip behavior are complete (#76). Continue with remaining gateway, shell, responsive, and mode-navigation polish under the relevant open issues.
