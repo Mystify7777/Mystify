@@ -3,7 +3,7 @@
 **Version:** 1.5  
 **Updated:** 14 December 2026  
 **Repository:** https://github.com/Mystify7777/Mystify  
-**Repository snapshot:** `a5beb29c72c4224de7c266c1e282859515a36604`  
+**Repository snapshot:** `e383f3fc6572ffe5e645325711afea5a01813aa7`  
 **Status:** Current working brief for implementation agents
 
 > This is the current working brief for product direction and implementation. It is not a constitution, a complete architecture specification, or proof that every described feature exists. Repository reality records what was present at the snapshot commit; product direction records the user's current decisions. Where they differ, preserve the product decision and record the implementation gap.
@@ -256,7 +256,6 @@ The following is the current issue map, not a claim that every acceptance criter
 - **#56** — project index discoverability, viewport behavior, narrow-screen visualization labels, hydration issue, and accessible descriptions; PR #142 is open against part of this scope.
 - **#58** — shared Projects navigation and mode integration; verify against current desktop/live-project flows and #142 before closing.
 - **#71** — practical Explorer discovery/filtering; preserve real-data-only categories and the five approved Explorer areas.
-- **#72** — complete the first evidence-backed Engineer inspection and verify shell reachability after PR #136.
 - **#88** — verify Profile provenance, URLs, contribution wording, and all-mode access.
 - **#89** — finish accessible, responsive Explorer filter/group disclosure behavior.
 - **#92** — final acceptance of window/widget behavior after PRs #101, #121, and #134; preserve hidden mode-restricted windows and their state.
@@ -284,7 +283,7 @@ The following is the current issue map, not a claim that every acceptance criter
 - #127 shared entity runtime foundation landed in PR #139, but runtime use is deferred.
 - #99 dock implementation landed in PR #100.
 - #76 first-visit intro behavior was superseded by PR #141's shorter shared intro.
-- Older #6/#7/#8/#11 and umbrella #91 should be closed only after their current acceptance criteria are mapped to the merged implementation and surviving follow-ups. Do not leave duplicate issue trees open indefinitely.
+- Older issues have now been reconciled: #6 was superseded by the dashboard direction; #7/#8/#11 are completed. #91 remains the shell integration umbrella until #98 and the combined dock/status composition are verified.
 
 The current branch also has two open PRs: **#142** (Explorer opening/responsive behavior) and **#143** (Recruiter dashboard visual refinement). They are not merged and must be reviewed independently.
 
