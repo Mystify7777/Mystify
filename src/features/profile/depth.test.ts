@@ -60,6 +60,12 @@ describe("Profile depth matrix", () => {
       );
       expect(find(mode, "contributions").items.map((i) => i.id)).toEqual([
         "hacktoberfest",
+        "freecodecamp-cohort",
+        "word-wizards",
+        "catalog-service",
+        "pulseboard",
+        "cohort-pr-reviews",
+        "cohort-merged-prs",
       ]);
       expect(find(mode, "recognition").items.map((i) => i.id)).not.toContain(
         "hacktoberfest",
