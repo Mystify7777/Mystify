@@ -14,8 +14,9 @@ const MC = "Master Context v2";
  * recognition. Add a credential here only with its own source, and mark it
  * verified only once its link is in verification.ts.
  *
- * `projectIds` is empty: the sources describe AquaVeda v0 as an SIH prototype
- * but do not say the 2024 finalist result was for it.
+ * `projectIds` is empty: the SIH certificate and team details identify the
+ * problem statement, but do not establish a relationship to a portfolio
+ * project in the registry.
  */
 export const credentials: readonly Credential[] = Object.freeze<Credential[]>([
   {
@@ -23,9 +24,9 @@ export const credentials: readonly Credential[] = Object.freeze<Credential[]>([
     kind: "competition",
     name: "Smart India Hackathon 2024",
     issuer: { name: "Smart India Hackathon" },
-    outcome: "Finalist",
+    outcome: "Software Grand Finale Participant",
     year: 2024,
-    verification: { state: "unverified" },
+    verification: { state: "verified", referenceId: "sih-2024-certificate" },
     projectIds: [],
     source: `${MC} · Appendix`,
   },
