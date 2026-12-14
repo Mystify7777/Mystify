@@ -268,6 +268,7 @@ The following is the current issue map, not a claim that every acceptance criter
 - **#125** — render sectors, nodes, and factual connections from the PR #138 world model.
 - **#126** — node inspection, discovery events, local history, and clear-history.
 - **#131** — restrained ambient motion after #125; lower priority.
+- **#145** — verify HaloTask's earlier-to-current evolution before adding a second discovery path.
 - Entity implementation #128–#130 is deferred from first release by owner decision. PR #139's shared runtime is present but dormant.
 
 **Quality/performance cleanup**
@@ -286,7 +287,7 @@ The following is the current issue map, not a claim that every acceptance criter
 - #76 first-visit intro behavior was superseded by PR #141's shorter shared intro.
 - Older issues have now been reconciled: #6 was superseded by the dashboard direction; #7/#8/#11 are completed. #91 remains the shell integration umbrella until #98 and the combined dock/status composition are verified.
 
-The current branch also has two open PRs: **#142** (Explorer opening/responsive behavior) and **#143** (Recruiter dashboard visual refinement). They are not merged and must be reviewed independently.
+The current branch also has two open PRs: **#142** (Explorer opening/responsive behavior) and **#143** (Recruiter dashboard visual refinement). PR #142 currently has failing Quality checks: 17 failures in one DOM test file share a stale test helper that looks for Discover on the desktop rather than in the Applications dock; a PR comment records the correction. PR #143's Quality checks are green. Neither PR is merged.
 
 
 
