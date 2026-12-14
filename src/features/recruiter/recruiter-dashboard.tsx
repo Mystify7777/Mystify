@@ -22,27 +22,36 @@ export interface RecruiterDashboardProps {
 
 const FOCUS =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-observatory-amber";
-const ACTION = `flex w-full items-center justify-between gap-2 rounded-md border border-observatory-amber/40 px-3 py-2 font-mono text-xs uppercase tracking-[0.12em] text-observatory-amber transition duration-observatory ease-observatory hover:bg-observatory-amber/10 [@media(pointer:coarse)]:min-h-11 ${FOCUS}`;
+const ACTION = `flex w-full items-center justify-between gap-2 rounded-lg border border-[#c9924a]/70 bg-[#0e0b07] px-4 py-2.5 font-mono text-xs font-medium uppercase tracking-[0.14em] text-[#ecc27c] shadow-[inset_0_0_16px_rgba(201,146,74,0.14)] transition duration-observatory ease-observatory hover:border-[#ecc27c] hover:bg-[#1a130a] hover:text-[#f6d9a3] hover:shadow-[inset_0_0_18px_rgba(201,146,74,0.28),0_0_18px_rgba(201,146,74,0.25)] [@media(pointer:coarse)]:min-h-11 ${FOCUS}`;
 
 /**
- * Quick access panels: frosted glass over the observatory backdrop (a faint
- * white wash, a blur, a bright top edge, a cast shadow). From lg up the two
- * outer panels tilt toward the centre one and the centre panel is
- * set back a little, so the three read as a shallow arc with depth. The pose
- * is decoration only: hover and keyboard focus straighten and lift a panel
- * (and brighten its edge); under reduced motion the pose stays but nothing
- * animates. Below lg the panels are flat and stacked.
+ * Quick access panels: a deep, warm-black surface with a soft gloss at the
+ * top, edged by a one-pixel gold line that is brightest at the top-left and
+ * fades toward the far corner (a gradient ring drawn by `before:`, masked to
+ * the border only). A faint gold glow sits around it. Matte rather than
+ * frosted: the backdrop only shows through a little. From lg up the outer
+ * panels tilt toward the centre one and the centre panel sits back a touch;
+ * hover and keyboard focus straighten and lift a panel and brighten its edge.
+ * Under reduced motion the pose stays but nothing animates. Below lg the
+ * panels are flat and stacked.
  */
 const MODULE_SHAPE =
-  "relative flex flex-col rounded-2xl border border-white/15 bg-gradient-to-b from-white/[0.09] to-white/[0.03] p-6 backdrop-blur-xl [@media(max-height:800px)]:px-5 transition duration-observatory ease-observatory hover:border-observatory-amber/60 focus-within:border-observatory-amber/60 motion-reduce:transition-none [@media(max-height:800px)]:py-4 lg:will-change-transform";
+  // The gold hairline is a gradient painted behind a solid surface that stops
+  // at the padding box, so only the 1px border shows it.
+  "relative flex flex-col rounded-[20px] border border-transparent [background:linear-gradient(180deg,#1b1610_0%,#0d0b08_45%,#090807_100%)_padding-box,linear-gradient(135deg,rgba(255,255,255,0.95),rgba(226,214,190,0.5)_14%,rgba(201,146,74,0.3)_38%,rgba(201,146,74,0.14)_62%,rgba(201,146,74,0.6))_border-box] p-6 transition duration-observatory ease-observatory motion-reduce:transition-none [@media(max-height:800px)]:px-5 [@media(max-height:800px)]:py-4 lg:will-change-transform " +
+  // the soft gloss along the top
+  "after:pointer-events-none after:absolute after:inset-x-0 after:top-0 after:h-1/3 after:rounded-t-[19px] after:bg-gradient-to-b after:from-white/[0.06] after:to-transparent after:content-['']";
 const GLASS_EDGE =
-  "shadow-[inset_0_1px_0_rgba(255,255,255,0.18),inset_0_0_32px_rgba(255,255,255,0.03),0_18px_44px_rgba(0,0,0,0.45)]";
-// Tilt is 15deg, the centre panel sits back at scale 0.93, hover lifts 18px.
-// Written out in full: Tailwind only generates classes it can read in source.
+  "shadow-[0_0_30px_rgba(201,146,74,0.09),0_22px_48px_rgba(0,0,0,0.55)] hover:shadow-[0_0_38px_rgba(201,146,74,0.22),0_22px_48px_rgba(0,0,0,0.55)] focus-within:shadow-[0_0_38px_rgba(201,146,74,0.22),0_22px_48px_rgba(0,0,0,0.55)]";
+// The outer panels pivot on their inner edge (origin-right / origin-left), so
+// that edge stays flush against the centre panel and no gap opens as they
+// tilt. The centre panel sits slightly back. Hover and focus straighten and
+// lift a panel. Written out in full: Tailwind only generates classes it can
+// read in source.
 const MODULE_DEPTH = {
-  profile: `${GLASS_EDGE} lg:z-10 lg:-mr-0 lg:[transform:rotateY(47deg)] lg:motion-safe:hover:[transform:rotateY(0deg)_translateZ(18px)] lg:motion-safe:focus-within:[transform:rotateY(0deg)_translateZ(18px)]`,
-  projects: `${GLASS_EDGE} border-observatory-amber/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_0_36px_rgba(201,146,74,0.16),0_18px_44px_rgba(0,0,0,0.45)] lg:z-20 lg:[transform:translateZ(-90px)_scale(0.93)] lg:motion-safe:hover:[transform:scale(1)_translateZ(18px)] lg:motion-safe:focus-within:[transform:scale(1)_translateZ(18px)]`,
-  contact: `${GLASS_EDGE} lg:z-10 lg:-ml-0 lg:[transform:rotateY(-47deg)] lg:motion-safe:hover:[transform:rotateY(0deg)_translateZ(18px)] lg:motion-safe:focus-within:[transform:rotateY(0deg)_translateZ(18px)]`,
+  profile: `${GLASS_EDGE} lg:z-10 lg:origin-right lg:[transform:rotateY(36deg)] lg:motion-safe:hover:[transform:rotateY(0deg)_translateZ(18px)] lg:motion-safe:focus-within:[transform:rotateY(0deg)_translateZ(18px)]`,
+  projects: `${GLASS_EDGE} shadow-[0_0_42px_rgba(201,146,74,0.2),0_22px_48px_rgba(0,0,0,0.55)] lg:z-20 lg:[transform:translateZ(-40px)_scale(0.98)] lg:motion-safe:hover:[transform:scale(1)_translateZ(18px)] lg:motion-safe:focus-within:[transform:scale(1)_translateZ(18px)]`,
+  contact: `${GLASS_EDGE} lg:z-10 lg:origin-left lg:[transform:rotateY(-36deg)] lg:motion-safe:hover:[transform:rotateY(0deg)_translateZ(18px)] lg:motion-safe:focus-within:[transform:rotateY(0deg)_translateZ(18px)]`,
 } as const;
 
 const ICON_PATHS = {
@@ -74,14 +83,14 @@ function Module({
     >
       <div
         aria-hidden="true"
-        className="mx-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-observatory-amber/40 text-observatory-amber [@media(max-height:760px)]:hidden"
+        className="mx-auto flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-[#c9924a]/60 text-[#e2b56c] shadow-[0_0_18px_rgba(201,146,74,0.18),inset_0_0_14px_rgba(201,146,74,0.12)] [@media(max-height:760px)]:h-11 [@media(max-height:760px)]:w-11"
       >
         <svg
           viewBox="0 0 24 24"
-          className="h-5 w-5"
+          className="h-6 w-6"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.5"
+          strokeWidth="1.25"
           strokeLinejoin="round"
         >
           <path d={ICON_PATHS[id]} />
@@ -89,14 +98,18 @@ function Module({
       </div>
       <h2
         id={headingId}
-        className="mt-4 text-center text-sm font-medium uppercase tracking-[0.14em] text-observatory-amber [@media(max-height:800px)]:mt-2"
+        className="mt-5 text-center text-[15px] font-medium uppercase tracking-[0.16em] text-[#e2b56c] [@media(max-height:800px)]:mt-3"
       >
         {title}
       </h2>
-      <p className="mt-3 text-center text-sm leading-6 text-observatory-ink/80 [@media(max-height:800px)]:mt-2 [@media(max-height:800px)]:text-[13px] [@media(max-height:800px)]:leading-5">
+      <p className="mt-3 text-center text-sm leading-6 text-[#cfc7b8] [@media(max-height:800px)]:mt-2 [@media(max-height:800px)]:text-[13px] [@media(max-height:800px)]:leading-5">
         {summary}
       </p>
-      <div className="mt-4 flex-1 border-t border-white/10 pt-4 [@media(max-height:800px)]:mt-3 [@media(max-height:800px)]:pt-3">
+      <div className="mt-4 flex-1 pt-4 [@media(max-height:800px)]:mt-3 [@media(max-height:800px)]:pt-3">
+        <div
+          aria-hidden="true"
+          className="-mt-4 mb-4 h-px bg-gradient-to-r from-transparent via-[#c9924a]/45 to-transparent [@media(max-height:800px)]:mb-3"
+        />
         {children}
       </div>
       <div className="mt-5 space-y-2 [@media(max-height:800px)]:mt-3">
@@ -109,7 +122,7 @@ function Module({
 /** A short, airy list: amber markers, room to breathe. */
 function Points({ children }: { children: ReactNode }) {
   return (
-    <ul className="mt-3 space-y-1.5 text-sm leading-5 text-observatory-ink [@media(max-height:800px)]:mt-2 [@media(max-height:800px)]:space-y-1 [@media(max-height:800px)]:text-[13px] [&>li]:flex [&>li]:gap-2 [&>li]:before:mt-[0.45rem] [&>li]:before:h-1.5 [&>li]:before:w-1.5 [&>li]:before:shrink-0 [&>li]:before:rotate-45 [&>li]:before:bg-observatory-amber/70 [&>li]:before:content-['']">
+    <ul className="mt-3 space-y-1.5 text-sm leading-5 text-observatory-ink [@media(max-height:800px)]:mt-2 [@media(max-height:800px)]:space-y-1 [@media(max-height:800px)]:text-[13px] [&>li]:flex [&>li]:gap-2 [&>li]:before:mt-[0.45rem] [&>li]:before:h-1.5 [&>li]:before:w-1.5 [&>li]:before:shrink-0 [&>li]:before:rotate-45 [&>li]:before:bg-[#d4a35c] [&>li]:before:content-['']">
       {children}
     </ul>
   );
@@ -126,28 +139,10 @@ export function RecruiterDashboard({
 }: RecruiterDashboardProps) {
   const featured = getRecruiterCardModels(getProjects());
   return (
-    <div className="mx-auto w-full max-w-5xl">
-      <header className="text-center">
-        <h1 className="font-medium uppercase">
-          <span className="block text-sm tracking-[0.2em] text-observatory-amber">
-            Welcome to
-          </span>{" "}
-          <span className="mt-1 block text-3xl tracking-wide sm:text-4xl">
-            <span className="text-observatory-amber">Recruiter</span> Mode
-          </span>
-        </h1>
-        <p className="mt-2 text-sm text-observatory-muted">
-          Optimized for rapid evaluation and guided exploration.
-        </p>
-      </header>
+    <div className="mx-auto w-full max-w-4xl lg:pt-12">
+      <h1 className="sr-only">Recruiter mode: quick access</h1>
 
-      <p className="mt-5 flex items-center gap-3 font-mono text-[11px] uppercase tracking-[0.2em] text-observatory-amber [@media(max-height:760px)]:mt-3">
-        <span aria-hidden="true" className="h-px flex-1 bg-white/10" />
-        Quick access panel
-        <span aria-hidden="true" className="h-px flex-1 bg-white/10" />
-      </p>
-
-      <div className="relative mt-4 [@media(max-height:760px)]:mt-3">
+      <div className="relative mt-2">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-[8%] -inset-y-4 bg-[radial-gradient(ellipse_at_30%_40%,rgba(201,146,74,0.22),transparent_55%),radial-gradient(ellipse_at_75%_60%,rgba(90,120,200,0.16),transparent_55%)] blur-2xl"
