@@ -3,7 +3,7 @@
 **Version:** 1.5  
 **Updated:** 14 December 2026  
 **Repository:** https://github.com/Mystify7777/Mystify  
-**Repository snapshot:** `e383f3fc6572ffe5e645325711afea5a01813aa7`  
+**Repository snapshot:** `a5beb29c72c4224de7c266c1e282859515a36604`  
 **Status:** Current working brief for implementation agents
 
 > This is the current working brief for product direction and implementation. It is not a constitution, a complete architecture specification, or proof that every described feature exists. Repository reality records what was present at the snapshot commit; product direction records the user's current decisions. Where they differ, preserve the product decision and record the implementation gap.
@@ -123,7 +123,7 @@ This is presentation order, not a claim that all four are deployed or equally ma
 
 ### Repository snapshot and housekeeping
 
-This brief reflects `master` at **`a5beb29c72c4224de7c266c1e282859515a36604`**, the merge commit for PR **#141** on 13 December 2026. PRs #142 and #143 were open against this snapshot and are not included in master.
+The implementation snapshot is `master` at **`a5beb29c72c4224de7c266c1e282859515a36604`**, the merge commit for PR **#141** on 13 December 2026. Subsequent commits through 14 December updated this brief and backlog only; they did not change application code. PRs #142 and #143 remain open and are not included in the implementation snapshot.
 
 - PR #59's repository cleanup remains in effect: historical documents are under `docs/archive/`; the conversation archive remains under `Observatory_Archive/`. Historical source material was preserved.
 - PR #70 added Credentials and the Engine Room foundation.
