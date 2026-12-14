@@ -63,6 +63,17 @@ describe.each(MODE_ORDER)("shell entry points in %s mode", (mode) => {
     expect(dock().getAllByRole("button", { name: "Projects" })).toHaveLength(1);
   });
 
+  it("opens Profile from the status bar in every mode", async () => {
+    const user = renderShell();
+
+    await user.click(screen.getByRole("button", { name: "Open profile" }));
+
+    expect(
+      document.querySelector('[data-window="profile"] [data-app="profile"]'),
+    ).not.toBeNull();
+    expect(screen.getByText("Aryan Kumar")).toBeTruthy();
+  });
+
   it("opens the command palette, and Escape returns focus", async () => {
     const user = renderShell();
     const trigger = dock().getByRole("button", { name: "Commands" });
