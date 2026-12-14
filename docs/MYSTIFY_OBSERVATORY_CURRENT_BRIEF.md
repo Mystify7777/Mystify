@@ -552,19 +552,3 @@ For reversible implementation choices, use the simplest reasonable option and re
 > Build the experience. Establish the content. Make it work. Refine the architecture when real implementation demonstrates a need.
 
 > We are relaxing implementation requirements, not permission to misrepresent the work.
-
-
-
-
-1. **Truth and content:** address #74 and #75. Preserve empty evidence collections until records can be reconstructed from defensible source material; correct any Recruiter claim that cannot be mapped to its evidence.
-2. **Visitor experience:** first-visit boot and skip behavior are complete (#76). Continue with remaining gateway, shell, responsive, and mode-navigation polish under the relevant open issues.
-3. **Contact/release readiness:** configure and verify contact delivery under #73, then complete deployed checks and metadata/link verification under #19.
-4. **Runtime reliability:** investigate the Node 26 Web Storage test interaction under #77; clean the isolated lint warning under #78 when convenient.
-5. **Existing feature follow-through:** coordinate #56/#58 and complete Explorer #71 and Engineer #72 without duplicating shell or project-renderer work.
-6. **Original acceptance criteria:** re-evaluate #6/#7/#8 against current behavior before closing them.
-
-**Working principle**
-
-> Build the experience. Establish the content. Make it work. Refine the architecture when real implementation demonstrates a need.
-
-> We are relaxing implementation requirements, not permission to misrepresent the work.
