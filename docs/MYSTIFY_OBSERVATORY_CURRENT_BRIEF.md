@@ -276,6 +276,7 @@ The following is the current issue map, not a claim that every acceptance criter
 - **#113** — remeasure development startup and first-route compilation before optimizing; historical numbers are not production performance evidence.
 
 **Completed/superseded work to reconcile**
+- #72 Engine Room integration and first evidence-backed inspection completed by PR #136.
 - #114 mode boot sequences are implemented by the shared mode-boot components and Explorer/Engineer desktop entry.
 - #115 research is complete; owner decisions are incorporated in Section 5.
 - #116 production backgrounds have been generated and committed; visual review remains #93/#94.
