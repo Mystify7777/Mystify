@@ -220,6 +220,91 @@ describe("dock keyboard navigation", () => {
   });
 });
 
+describe("dock reordering", () => {
+  const names = () =>
+    dock()
+      .getAllByRole("button")
+      .map((button) => button.textContent);
+  const focusItem = (name: string) => act(() => dockButton(name).focus());
+
+  it("moves an item with Alt+Arrow, keeps focus, and says where it went", async () => {
+    const user = renderShell("engineer");
+    const before = names();
+
+    focusItem("Projects");
+    await user.keyboard("{Alt>}{ArrowRight}{/Alt}");
+
+    const after = names();
+    expect(after.indexOf("Projects")).toBe(before.indexOf("Projects") + 1);
+    expect(document.activeElement).toBe(dockButton("Projects"));
+    expect(
+      screen.getByText(/Projects moved to position 3 of/, {
+        selector: '[role="status"]',
+      }),
+    ).toBeTruthy();
+  });
+
+  it("does not move past either end", async () => {
+    const user = renderShell("engineer");
+    const before = names();
+
+    focusItem("Profile");
+    await user.keyboard("{Alt>}{ArrowLeft}{/Alt}");
+
+    expect(names()).toEqual(before);
+  });
+
+  it("keeps Trash and Commands in place", async () => {
+    const user = renderShell("engineer");
+
+    focusItem("Assistant");
+    await user.keyboard("{Alt>}{ArrowRight}{/Alt}");
+
+    const after = names();
+    expect(after.slice(-2)).toEqual(["Trash", "Commands"]);
+  });
+
+  it("remembers the order for Engineer across a reload", async () => {
+    const user = renderShell("engineer");
+    focusItem("Projects");
+    await user.keyboard("{Alt>}{ArrowRight}{/Alt}");
+    const moved = names();
+    cleanup();
+
+    renderShell("engineer");
+
+    expect(names()).toEqual(moved);
+  });
+
+  it("falls back to the default order when the saved one is stale", () => {
+    window.localStorage.setItem(
+      "observatory.dockOrder",
+      JSON.stringify(["lab", "gone"]),
+    );
+    const before = (() => {
+      renderShell("engineer");
+      const list = names();
+      cleanup();
+      return list;
+    })();
+    window.localStorage.removeItem("observatory.dockOrder");
+    renderShell("engineer");
+
+    expect(before).toEqual(names());
+  });
+
+  it("is fixed in Recruiter mode", async () => {
+    const user = renderShell("recruiter");
+    const before = names();
+
+    focusItem("Projects");
+    await user.keyboard("{Alt>}{ArrowRight}{/Alt}");
+
+    expect(names()).toEqual(before);
+    expect(window.localStorage.getItem("observatory.dockOrder")).toBeNull();
+  });
+});
+
 describe("restricted Engine Room notice", () => {
   it.each(["Maybe Later", "Dismiss"])(
     "closes with %s and returns focus",

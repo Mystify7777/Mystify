@@ -1,12 +1,21 @@
 "use client";
 
 import React, {
+  useMemo,
   useEffect,
   useId,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
+import {
+  canReorderDock,
+  loadDockOrder,
+  moveDockItem,
+  resolveDockOrder,
+  saveDockOrder,
+} from "@/components/shell/dock-order";
+import { useDockReorder } from "@/components/shell/use-dock-reorder";
 import { MODE_GATEWAY_CONTENT } from "@/components/modes/mode-gateway";
 import { Icon, type IconName } from "@/components/shell/icons";
 import type { WindowId } from "@/components/shell/types";
@@ -24,7 +33,7 @@ interface DockProps {
 }
 
 const BUTTON =
-  "group/dock relative flex min-h-12 min-w-14 shrink-0 flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-xl px-2 pb-1.5 pt-1 font-mono text-[10px] transition duration-observatory motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[rgb(var(--dock-accent))] focus-visible:shadow-[inset_0_0_12px_rgb(var(--dock-accent)/0.4)]";
+  "group/dock relative flex min-h-12 min-w-14 shrink-0 flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-xl px-2 pb-1.5 pt-1 font-mono text-[10px] transition duration-observatory motion-reduce:transition-none select-none [-webkit-touch-callout:none] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[rgb(var(--dock-accent))] focus-visible:shadow-[inset_0_0_12px_rgb(var(--dock-accent)/0.4)]";
 const IDLE = "text-observatory-ink/70";
 // Dimmed but still legible, at every width.
 const BLOCKED = "text-observatory-muted/70";
@@ -208,6 +217,10 @@ export function Dock({
   const stopRef = useRef<HTMLButtonElement | null>(null);
   // Screen-reader text for the mode-specific name, spoken on keyboard focus.
   const [announce, setAnnounce] = useState("");
+  // Bumped when the visitor saves a new order, so it is read again.
+  const [orderVersion, setOrderVersion] = useState(0);
+  const [moved, setMoved] = useState("");
+  const refocusId = useRef<string | null>(null);
 
   const dockButtons = () =>
     Array.from(navRef.current?.querySelectorAll("button") ?? []);
@@ -341,6 +354,7 @@ export function Dock({
     restricted: `${id}-restricted`,
     terminalRestricted: `${id}-terminal-restricted`,
     unbuilt: `${id}-unbuilt`,
+    reorder: `${id}-reorder`,
   };
 
   const stateOf = (windowId: WindowId) => {
@@ -377,7 +391,7 @@ export function Dock({
     );
   };
 
-  const entry = (entryId: string) => {
+  const buildEntry = (entryId: string) => {
     const app = pinned.find((item) => item.windowId === entryId);
     if (app) {
       return windowButton(
@@ -474,6 +488,58 @@ export function Dock({
     );
   };
 
+  // Launchers the visitor may rearrange, in the default order. Trash stays
+  // last, and open windows follow it.
+  const reorderable = canReorderDock(mode);
+  const defaultIds = [
+    ...ORDER.filter((entryId) => entryId !== "trash"),
+    ...pinned
+      .map((item) => item.windowId as string)
+      .filter((windowId) => !ORDER.includes(windowId)),
+  ].filter((entryId) => buildEntry(entryId) !== null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const saved = useMemo(() => loadDockOrder(mode), [mode, orderVersion]);
+  const orderedIds = resolveDockOrder(defaultIds, reorderable ? saved : null);
+  const orderedKey = orderedIds.join();
+
+  const entry = (entryId: string) => {
+    const node = buildEntry(entryId);
+    return node
+      ? React.cloneElement(node, {
+          "data-reorder": entryId,
+        } as Record<string, string>)
+      : null;
+  };
+
+  const moveTo = (entryId: string, toIndex: number) => {
+    if (!mode) return;
+    saveDockOrder(mode, moveDockItem(orderedIds, entryId, toIndex));
+    setOrderVersion((version) => version + 1);
+  };
+  const reorder = useDockReorder({
+    navRef,
+    enabled: reorderable,
+    onMove: moveTo,
+    onGrab: hideTip,
+  });
+
+  // After a keyboard move React reinserts the button, which drops focus.
+  // Put it back and say where the item went.
+  useLayoutEffect(() => {
+    const entryId = refocusId.current;
+    if (!entryId) return;
+    refocusId.current = null;
+    const button = navRef.current?.querySelector<HTMLElement>(
+      `[data-reorder="${entryId}"]`,
+    );
+    if (!button) return;
+    button.focus();
+    setMoved(
+      `${button.textContent} moved to position ${orderedIds.indexOf(entryId) + 1} of ${orderedIds.length}`,
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orderedKey]);
+
   const separator = (
     <span
       aria-hidden="true"
@@ -491,6 +557,10 @@ export function Dock({
           Available in Explorer and Engineer modes
         </span>
         <span id={describe.unbuilt}>Not built yet</span>
+        <span id={describe.reorder}>
+          Press Alt and the left or right arrow to rearrange. With a pointer,
+          drag, or press and hold on a touch screen.
+        </span>
       </div>
 
       {notice ? (
@@ -592,14 +662,25 @@ export function Dock({
           className="pointer-events-none absolute inset-x-5 top-0 h-1 rounded-[50%/100%_100%_0_0] border-t border-[rgb(var(--dock-accent)/0.95)] opacity-0 transition-opacity duration-observatory motion-reduce:hidden [-webkit-mask-image:radial-gradient(80px_100%_at_var(--glow-x,-200px)_0,#000,transparent)] [mask-image:radial-gradient(80px_100%_at_var(--glow-x,-200px)_0,#000,transparent)] group-hover:opacity-100"
         />
         <div role="status" className="sr-only">
-          {announce}
+          {moved || announce}
         </div>
         <nav
           ref={navRef}
           aria-label="Applications"
+          aria-describedby={reorderable ? describe.reorder : undefined}
+          {...reorder.handlers}
+          onClickCapture={(event) => {
+            if (reorder.shouldSuppressClick()) {
+              event.preventDefault();
+              event.stopPropagation();
+            }
+          }}
+          onContextMenu={(event) => {
+            if (reorder.shouldSuppressClick()) event.preventDefault();
+          }}
           className="flex min-w-0 gap-0.5 overflow-x-auto overscroll-x-contain rounded-2xl p-1 sm:gap-1"
           onPointerOver={(event) => {
-            if (event.pointerType === "mouse")
+            if (event.pointerType === "mouse" && !reorder.isDragging())
               showTip(event.target, mode ? TIP_DELAY[mode] : 200);
           }}
           onPointerLeave={hideTip}
@@ -624,11 +705,29 @@ export function Dock({
           onBlur={() => {
             hideTip();
             setAnnounce("");
+            setMoved("");
           }}
           onKeyDown={(event) => {
             if (event.key === "Escape") {
               hideTip();
               setAnnounce("");
+              return;
+            }
+            const entryId = (event.target as Element).closest<HTMLElement>(
+              "[data-reorder]",
+            )?.dataset.reorder;
+            if (
+              event.altKey &&
+              reorderable &&
+              entryId &&
+              (event.key === "ArrowLeft" || event.key === "ArrowRight")
+            ) {
+              event.preventDefault();
+              const at = orderedIds.indexOf(entryId);
+              const to = at + (event.key === "ArrowRight" ? 1 : -1);
+              if (to < 0 || to >= orderedIds.length) return;
+              refocusId.current = entryId;
+              moveTo(entryId, to);
               return;
             }
             const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
@@ -652,19 +751,13 @@ export function Dock({
             all[to]?.focus();
           }}
         >
-          {ORDER.map((entryId) =>
-            entryId === "trash" ? (
-              <React.Fragment key={entryId}>
-                {separator}
-                {entry(entryId)}
-              </React.Fragment>
-            ) : (
-              entry(entryId)
-            ),
-          )}
-          {pinned
-            .filter((item) => !ORDER.includes(item.windowId))
-            .map((item) => entry(item.windowId))}
+          {orderedIds.map((entryId) => entry(entryId))}
+          {entry("trash") ? (
+            <>
+              {separator}
+              {entry("trash")}
+            </>
+          ) : null}
           {!hasLaunchers && otherWindows.length === 0 ? (
             <span className="px-3 py-1 font-mono text-[11px] text-observatory-muted">
               no open windows
