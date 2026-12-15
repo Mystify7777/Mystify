@@ -279,8 +279,8 @@ The following is the current issue map, not a claim that every acceptance criter
 - **#123** — parent for the spatial Index.
 - **#125** — render sectors, nodes, and factual connections from the PR #138 world model.
 - **#126** — node inspection, discovery events, local history, and clear-history.
-- **#131** — restrained ambient motion after #125; lower priority.
-- **#145** — verify HaloTask's earlier-to-current evolution before adding a second discovery path.
+- **#131** — shared ambient motion implemented by PR #168; integrated review remains under #94.
+- **#145** — source research complete; evidence-backed chapter proposed in Stories PR #16. Discovery record remains a separate #126 task.
 - Entity implementation #128–#130 is deferred from first release by owner decision. PR #139's shared runtime is present but dormant.
 
 **Quality/performance cleanup**
@@ -403,7 +403,7 @@ These are approved navigation areas, not a mandate to invent fictional locations
 ### First discovery paths
 
 - **AquaVeda v0 → v1 → v2** is the first approved discovery path.
-- **HaloTask evolution** is a second candidate. Archived repository evidence suggests a vanilla HTML/CSS/JavaScript task manager from the Codveda-era work was retained as a legacy implementation before the current MERN/TypeScript HaloTask Pro. Do not publish the full chronology until commit history and the Stories repository corroborate the transitions.
+- **HaloTask evolution** is a second candidate path. Commit history now corroborates the Codeveda-era vanilla HTML/CSS/JavaScript predecessor, the exact V2 files retained in the current repository, and the client/server rebuild. The source-grounded chapter is proposed in [Stories PR #16](https://github.com/Mystify7777/stories/pull/16). Add the discovery only after the chapter is reviewed/merged and the path is grounded in the verified chronology.
 - Any discovery must distinguish verified chronology from interpretation and unresolved gaps.
 
 ### Observatory Index model
