@@ -147,6 +147,79 @@ describe("dock hover names", () => {
   });
 });
 
+describe("dock keyboard navigation", () => {
+  const buttons = () => dock().getAllByRole("button");
+  // Put keyboard focus on the dock's Tab stop, as tabbing into it would.
+  const tabToDock = async (user: ReturnType<typeof renderShell>) => {
+    await user.click(document.body);
+    act(() =>
+      buttons()
+        .find((b) => b.tabIndex === 0)
+        ?.focus(),
+    );
+  };
+
+  it("is a single Tab stop", () => {
+    renderShell("engineer");
+
+    expect(buttons().filter((b) => b.tabIndex === 0)).toHaveLength(1);
+  });
+
+  it("moves with the arrow keys, Home and End, and wraps", async () => {
+    const user = renderShell("engineer");
+    const all = buttons();
+
+    await tabToDock(user);
+    // Tab lands on the dock's single stop.
+    const first = all.find((b) => b === document.activeElement);
+    expect(first).toBe(all[0]);
+
+    await user.keyboard("{ArrowRight}");
+    expect(document.activeElement).toBe(all[1]);
+    await user.keyboard("{End}");
+    expect(document.activeElement).toBe(all[all.length - 1]);
+    await user.keyboard("{ArrowRight}");
+    expect(document.activeElement).toBe(all[0]);
+    await user.keyboard("{ArrowLeft}");
+    expect(document.activeElement).toBe(all[all.length - 1]);
+    await user.keyboard("{Home}");
+    expect(document.activeElement).toBe(all[0]);
+  });
+
+  it("returns to the last focused item when tabbing back in", async () => {
+    const user = renderShell("engineer");
+    const all = buttons();
+
+    await tabToDock(user);
+    await user.keyboard("{ArrowRight}{ArrowRight}");
+    expect(all.filter((b) => b.tabIndex === 0)).toEqual([all[2]]);
+  });
+
+  it("speaks the mode name on keyboard focus, and only when it adds a name", async () => {
+    const explorer = renderShell("explorer");
+    await tabToDock(explorer);
+    expect(
+      screen.getByText("Identity Archive", { selector: '[role="status"]' }),
+    ).toBeTruthy();
+    cleanup();
+
+    const engineer = renderShell("engineer");
+    await tabToDock(engineer);
+    expect(
+      screen.queryByText("Profile", { selector: '[role="status"]' }),
+    ).toBeNull();
+  });
+
+  it("hides the tooltip on Escape", async () => {
+    const user = renderShell("explorer");
+
+    await tabToDock(user);
+    await waitFor(() => expect(tooltips("Identity Archive")).toHaveLength(1));
+    await user.keyboard("{Escape}");
+    expect(tooltips("Identity Archive")).toHaveLength(0);
+  });
+});
+
 describe("restricted Engine Room notice", () => {
   it.each(["Maybe Later", "Dismiss"])(
     "closes with %s and returns focus",
