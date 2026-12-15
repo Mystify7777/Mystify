@@ -24,34 +24,62 @@ interface DockProps {
 }
 
 const BUTTON =
-  "relative flex min-h-12 min-w-14 shrink-0 flex-col items-center justify-center gap-1 whitespace-nowrap rounded-xl px-2 pb-1.5 font-mono text-[10px] transition duration-observatory motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2";
-const IDLE = "text-observatory-ink/70 hover:bg-white/5";
-const ACTIVE = "bg-white/10 shadow-[inset_0_0_14px_-6px_currentColor]";
+  "group/dock relative flex min-h-12 min-w-14 shrink-0 flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-xl px-2 pb-1.5 pt-1 font-mono text-[10px] transition duration-observatory motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2";
+const IDLE = "text-observatory-ink/70";
 // Dimmed but still legible, at every width.
-const BLOCKED = "text-observatory-muted/70 hover:bg-white/5";
+const BLOCKED = "text-observatory-muted/70";
+// Wireframe: dimmed items sit at 45% and come up to 65% on hover. Only the
+// icon ring dims; the label keeps its contrast.
+const DIM_RING =
+  "opacity-45 group-hover/dock:opacity-65 group-focus-visible/dock:opacity-65";
 
-// Written out in full so Tailwind can see every class.
+// The icon sits in a ring. Hover lifts it a little and a press settles it
+// back, which is the single bounce. Motion is gated on motion-safe.
+const RING =
+  "flex h-[34px] w-[34px] items-center justify-center rounded-full border bg-white/[0.03] transition duration-observatory motion-reduce:transition-none motion-safe:group-hover/dock:scale-[1.12] motion-safe:group-active/dock:scale-95 [&_svg]:h-5 [&_svg]:w-5";
+
+// Written out in full so Tailwind can see every class. `rgb` is the mode
+// colour as space-separated channels, for the edge light.
 const ACCENT: Record<
   ObservatoryMode,
-  { text: string; hover: string; solid: string }
+  {
+    text: string;
+    hover: string;
+    solid: string;
+    ring: string;
+    ringActive: string;
+    rgb: string;
+  }
 > = {
   recruiter: {
     text: "text-observatory-amber",
     hover:
       "hover:text-observatory-amber focus-visible:text-observatory-amber focus-visible:outline-observatory-amber",
     solid: "bg-observatory-amber",
+    ring: "border-white/10 group-hover/dock:border-observatory-amber/50 group-focus-visible/dock:border-observatory-amber/50",
+    ringActive:
+      "border-observatory-amber/60 bg-observatory-amber/10 shadow-[0_0_14px_-3px_rgba(201,146,74,0.7)]",
+    rgb: "[--dock-accent:201_146_74]",
   },
   explorer: {
     text: "text-observatory-violet",
     hover:
       "hover:text-observatory-violet focus-visible:text-observatory-violet focus-visible:outline-observatory-violet",
     solid: "bg-observatory-violet",
+    ring: "border-white/10 group-hover/dock:border-observatory-violet/50 group-focus-visible/dock:border-observatory-violet/50",
+    ringActive:
+      "border-observatory-violet/60 bg-observatory-violet/10 shadow-[0_0_14px_-3px_rgba(155,127,212,0.7)]",
+    rgb: "[--dock-accent:155_127_212]",
   },
   engineer: {
     text: "text-observatory-cyan",
     hover:
       "hover:text-observatory-cyan focus-visible:text-observatory-cyan focus-visible:outline-observatory-cyan",
     solid: "bg-observatory-cyan",
+    ring: "border-white/10 group-hover/dock:border-observatory-cyan/50 group-focus-visible/dock:border-observatory-cyan/50",
+    ringActive:
+      "border-observatory-cyan/60 bg-observatory-cyan/10 shadow-[0_0_14px_-3px_rgba(0,212,255,0.7)]",
+    rgb: "[--dock-accent:0_212_255]",
   },
 };
 
@@ -91,8 +119,56 @@ type Notice = "engine-room" | (typeof NOT_BUILT)[number]["title"];
 // Built, but only for Engineer. Locked elsewhere, with a way to switch.
 const ENGINEER_ONLY = new Set<Notice>(["engine-room", "Terminal"]);
 
+// Hover names. Only the name changes with the mode; no counts or statuses
+// are shown, because the dock has no live data to back them.
+const TIP_NAMES: Record<ObservatoryMode, Record<string, string>> = {
+  recruiter: {
+    profile: "About Me",
+    projects: "My Work",
+    certifications: "Credentials",
+    assistant: "Get Help",
+    trash: "Recycle Bin",
+  },
+  explorer: {
+    profile: "Identity Archive",
+    projects: "Project Archive",
+    "engine-room": "Observatory Core",
+    terminal: "Signal Interface",
+    lab: "Experiment Lab",
+    certifications: "Certification Log",
+    assistant: "Observatory Guide",
+    trash: "Archive Vault",
+  },
+  engineer: {
+    certifications: "Certifications",
+    assistant: "System Assistant",
+    trash: "Null Container",
+  },
+};
+// Hover delay per mode, in ms.
+const TIP_DELAY: Record<ObservatoryMode, number> = {
+  recruiter: 200,
+  explorer: 200,
+  engineer: 150,
+};
+
 const POPOVER_WIDTH = 288;
 const EDGE = 8;
+
+function Face({
+  icon,
+  ring,
+}: {
+  icon: IconName;
+  /** Ring colours for the current state. */
+  ring: string;
+}) {
+  return (
+    <span aria-hidden="true" className={`${RING} ${ring}`}>
+      <Icon name={icon} />
+    </span>
+  );
+}
 
 function Dot({ state }: { state: "active" | "open" | "none" }) {
   if (state === "none") return null;
@@ -100,7 +176,7 @@ function Dot({ state }: { state: "active" | "open" | "none" }) {
     <span
       aria-hidden="true"
       data-dot={state}
-      className={`absolute bottom-0.5 h-1 rounded-full bg-current ${state === "active" ? "w-3" : "w-1 opacity-60"}`}
+      className={`absolute bottom-0.5 rounded-full bg-current ${state === "active" ? "h-1.5 w-1.5 shadow-[0_0_6px_currentColor]" : "h-1 w-1 opacity-50"}`}
     />
   );
 }
@@ -123,7 +199,38 @@ export function Dock({
   const primaryRef = useRef<HTMLButtonElement>(null);
   const engineRef = useRef<HTMLButtonElement>(null);
   const [left, setLeft] = useState(EDGE);
+  const [tip, setTip] = useState<{
+    text: string;
+    left: number;
+    bottom: number;
+  } | null>(null);
+  const tipTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const edgeRef = useRef<HTMLDivElement>(null);
   const id = useId();
+
+  const hideTip = () => {
+    clearTimeout(tipTimer.current);
+    setTip(null);
+  };
+  // One tooltip for the whole dock. It is fixed-positioned from the hovered
+  // button, because the dock scrolls on narrow screens and would clip it.
+  const showTip = (target: EventTarget, delay: number) => {
+    clearTimeout(tipTimer.current);
+    const el = (target as Element).closest?.<HTMLElement>("[data-tip]");
+    if (!el) return setTip(null);
+    tipTimer.current = setTimeout(() => {
+      const rect = el.getBoundingClientRect();
+      setTip({
+        text: el.dataset.tip ?? "",
+        left: Math.max(
+          EDGE + 64,
+          Math.min(rect.left + rect.width / 2, window.innerWidth - EDGE - 64),
+        ),
+        bottom: window.innerHeight - rect.top + 10,
+      });
+    }, delay);
+  };
+  useEffect(() => () => clearTimeout(tipTimer.current), []);
 
   const dismiss = () => {
     setNotice(null);
@@ -135,6 +242,10 @@ export function Dock({
   };
 
   useEffect(() => setNotice(null), [mode]);
+  useEffect(() => {
+    clearTimeout(tipTimer.current);
+    setTip(null);
+  }, [mode, notice]);
 
   // Centre the notice over its launcher, kept inside the viewport.
   useLayoutEffect(() => {
@@ -203,7 +314,11 @@ export function Dock({
   // No launchers exist before a mode, so the fallback is never seen on one.
   const accent = ACCENT[mode ?? "recruiter"];
   const look = (active: boolean) =>
-    `${BUTTON} ${accent.hover} ${active ? `${ACTIVE} ${accent.text}` : IDLE}`;
+    `${BUTTON} ${accent.hover} ${active ? accent.text : IDLE}`;
+  const ringFor = (active: boolean) =>
+    active ? accent.ringActive : accent.ring;
+  const tipName = (entryId: string, title: string) =>
+    (mode && TIP_NAMES[mode][entryId]) || title;
   const describe = {
     active: `${id}-active`,
     open: `${id}-open`,
@@ -230,6 +345,7 @@ export function Dock({
         key={windowId}
         type="button"
         data-state={state === "none" ? "idle" : state}
+        data-tip={tipName(windowId, title)}
         aria-current={state === "active" ? "true" : undefined}
         aria-describedby={state === "none" ? undefined : describe[state]}
         className={look(state === "active")}
@@ -238,7 +354,7 @@ export function Dock({
           onOpen();
         }}
       >
-        <Icon name={icon} />
+        <Face icon={icon} ring={ringFor(state === "active")} />
         {title}
         <Dot state={state} />
       </button>
@@ -265,11 +381,15 @@ export function Dock({
           ref={engineRef}
           type="button"
           data-state={available ? (active ? "active" : "idle") : "restricted"}
+          data-tip={
+            available
+              ? tipName("engine-room", "Engine Room")
+              : `${tipName("engine-room", "Engine Room")} · Available in Engineer mode`
+          }
           aria-current={active ? "true" : undefined}
           aria-disabled={available ? undefined : true}
           aria-haspopup={available ? undefined : "dialog"}
           aria-describedby={available ? undefined : describe.restricted}
-          title={available ? undefined : "Available in Engineer mode"}
           className={
             available
               ? look(active)
@@ -281,12 +401,15 @@ export function Dock({
             onOpenEngineRoom();
           }}
         >
-          <Icon name="engine" />
+          <Face
+            icon="engine"
+            ring={available ? ringFor(active) : `border-white/10 ${DIM_RING}`}
+          />
           Engine Room
           {available ? null : (
             <span
               aria-hidden="true"
-              className="absolute right-1 top-1 scale-75"
+              className="absolute right-2 top-1 scale-75"
             >
               <Icon name="lock" />
             </span>
@@ -301,16 +424,16 @@ export function Dock({
           key={entryId}
           type="button"
           data-state="restricted"
+          data-tip={`${tipName("terminal", "Terminal")} · Available in Explorer and Engineer modes`}
           aria-disabled="true"
           aria-haspopup="dialog"
           aria-describedby={describe.terminalRestricted}
-          title="Available in Explorer and Engineer modes"
           className={`${BUTTON} ${BLOCKED} focus-visible:outline-current`}
           onClick={(event) => explain("Terminal", event.currentTarget)}
         >
-          <Icon name="terminal" />
+          <Face icon="terminal" ring={`border-white/10 ${DIM_RING}`} />
           Terminal
-          <span aria-hidden="true" className="absolute right-1 top-1 scale-75">
+          <span aria-hidden="true" className="absolute right-2 top-1 scale-75">
             <Icon name="lock" />
           </span>
         </button>
@@ -323,18 +446,28 @@ export function Dock({
         key={entryId}
         type="button"
         data-state="unavailable"
+        data-tip={`${tipName(entryId, missing.title)} · Not built yet`}
         aria-disabled="true"
         aria-haspopup="dialog"
         aria-describedby={describe.unbuilt}
-        title="Not built yet"
-        className={`${BUTTON} ${BLOCKED} border border-dashed border-white/10 focus-visible:outline-current`}
+        className={`${BUTTON} ${BLOCKED} focus-visible:outline-current`}
         onClick={(event) => explain(missing.title, event.currentTarget)}
       >
-        <Icon name={missing.id} />
+        <Face
+          icon={missing.id}
+          ring={`border-dashed border-white/15 ${DIM_RING}`}
+        />
         {missing.title}
       </button>
     );
   };
+
+  const separator = (
+    <span
+      aria-hidden="true"
+      className="mx-0.5 w-px shrink-0 self-stretch bg-white/10"
+    />
+  );
 
   return (
     <>
@@ -414,44 +547,95 @@ export function Dock({
         </div>
       ) : null}
 
-      <nav
-        aria-label="Applications"
-        className="fixed bottom-[var(--dock-offset,0.5rem)] left-1/2 z-[1000] flex w-max max-w-[calc(100vw-0.5rem)] -translate-x-1/2 gap-0.5 overflow-x-auto overscroll-x-contain rounded-2xl border border-white/10 bg-observatory-panel/90 p-1 shadow-2xl backdrop-blur sm:gap-1"
+      {tip ? (
+        <div
+          aria-hidden="true"
+          style={{ left: tip.left, bottom: tip.bottom }}
+          className="pointer-events-none fixed z-[1060] max-w-[14rem] -translate-x-1/2 rounded-lg border border-white/10 bg-observatory-elevated px-2.5 py-1.5 text-center font-mono text-[11px] text-observatory-ink shadow-xl"
+        >
+          {tip.text}
+        </div>
+      ) : null}
+
+      <div
+        className={`${accent.rgb} group fixed bottom-[var(--dock-offset,0.5rem)] left-1/2 z-[1000] flex w-max max-w-[calc(100vw-0.5rem)] -translate-x-1/2 rounded-2xl border border-white/[0.07] bg-gradient-to-b from-observatory-panel to-observatory-surface shadow-[0_14px_28px_-10px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.04)] after:pointer-events-none after:absolute after:inset-x-8 after:-bottom-2 after:-z-10 after:h-3 after:rounded-full after:bg-[rgb(var(--dock-accent)/0.14)] after:blur-xl after:content-['']`}
+        onPointerMove={(event) => {
+          // The edge light follows the pointer along the dock.
+          const rect = event.currentTarget.getBoundingClientRect();
+          edgeRef.current?.style.setProperty(
+            "--glow-x",
+            `${event.clientX - rect.left}px`,
+          );
+        }}
+        onPointerLeave={() => edgeRef.current?.style.removeProperty("--glow-x")}
       >
-        {ORDER.map(entry)}
-        {pinned
-          .filter((item) => !ORDER.includes(item.windowId))
-          .map((item) => entry(item.windowId))}
-        {!hasLaunchers && otherWindows.length === 0 ? (
-          <span className="px-3 py-1 font-mono text-[11px] text-observatory-muted">
-            no open windows
-          </span>
-        ) : (
-          otherWindows.map((item) =>
-            windowButton(item.id, item.title, "window", () => {
-              if (item.isMinimized) restoreWindow(item.id);
-              else focusWindow(item.id);
-            }),
-          )
-        )}
-        {onOpenPalette ? (
-          <>
-            <span
-              aria-hidden="true"
-              className="mx-0.5 w-px shrink-0 self-stretch bg-white/10"
-            />
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              className={look(false)}
-              onClick={onOpenPalette}
-            >
-              <Icon name="grid" />
-              Commands
-            </button>
-          </>
-        ) : null}
-      </nav>
+        {/* The lit top edge: a shallow arc, brightest at the centre. */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-5 top-0 h-1 rounded-[50%/100%_100%_0_0] border-t border-[rgb(var(--dock-accent)/0.4)] [-webkit-mask-image:linear-gradient(90deg,transparent,#000_22%,#000_78%,transparent)] [mask-image:linear-gradient(90deg,transparent,#000_22%,#000_78%,transparent)]"
+        />
+        <div
+          ref={edgeRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-5 top-0 h-1 rounded-[50%/100%_100%_0_0] border-t border-[rgb(var(--dock-accent)/0.95)] opacity-0 transition-opacity duration-observatory motion-reduce:hidden [-webkit-mask-image:radial-gradient(80px_100%_at_var(--glow-x,-200px)_0,#000,transparent)] [mask-image:radial-gradient(80px_100%_at_var(--glow-x,-200px)_0,#000,transparent)] group-hover:opacity-100"
+        />
+        <nav
+          aria-label="Applications"
+          className="flex min-w-0 gap-0.5 overflow-x-auto overscroll-x-contain rounded-2xl p-1 sm:gap-1"
+          onPointerOver={(event) => {
+            if (event.pointerType === "mouse")
+              showTip(event.target, mode ? TIP_DELAY[mode] : 200);
+          }}
+          onPointerLeave={hideTip}
+          onClick={hideTip}
+          onFocus={(event) => {
+            if (event.target.matches(":focus-visible"))
+              showTip(event.target, 0);
+          }}
+          onBlur={hideTip}
+        >
+          {ORDER.map((entryId) =>
+            entryId === "trash" ? (
+              <React.Fragment key={entryId}>
+                {separator}
+                {entry(entryId)}
+              </React.Fragment>
+            ) : (
+              entry(entryId)
+            ),
+          )}
+          {pinned
+            .filter((item) => !ORDER.includes(item.windowId))
+            .map((item) => entry(item.windowId))}
+          {!hasLaunchers && otherWindows.length === 0 ? (
+            <span className="px-3 py-1 font-mono text-[11px] text-observatory-muted">
+              no open windows
+            </span>
+          ) : (
+            otherWindows.map((item) =>
+              windowButton(item.id, item.title, "window", () => {
+                if (item.isMinimized) restoreWindow(item.id);
+                else focusWindow(item.id);
+              }),
+            )
+          )}
+          {onOpenPalette ? (
+            <>
+              {separator}
+              <button
+                type="button"
+                data-tip="Command palette · Ctrl/⌘ K"
+                aria-haspopup="dialog"
+                className={look(false)}
+                onClick={onOpenPalette}
+              >
+                <Face icon="grid" ring={ringFor(false)} />
+                Commands
+              </button>
+            </>
+          ) : null}
+        </nav>
+      </div>
     </>
   );
 }

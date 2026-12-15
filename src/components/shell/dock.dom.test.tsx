@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
 import React from "react";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ObservatoryShell } from "@/components/shell/observatory-shell";
@@ -98,6 +105,45 @@ describe("dock launchers", () => {
     await user.click(dockButton("Lab"));
     expect(dockButton("Lab").getAttribute("data-state")).toBe("active");
     expect(useObservatoryStore.getState().windows).toHaveLength(1);
+  });
+});
+
+// The tooltip is the one match that is not inside a dock button.
+const tooltips = (text: string) =>
+  screen.queryAllByText(text).filter((el) => !el.closest("button"));
+
+describe("dock hover names", () => {
+  it.each([
+    ["recruiter", "About Me"],
+    ["explorer", "Identity Archive"],
+    ["engineer", "Profile"],
+  ] as const)("names Profile for %s mode", async (mode, name) => {
+    const user = renderShell(mode);
+
+    await user.hover(dockButton("Profile"));
+
+    await waitFor(() => expect(tooltips(name)).toHaveLength(1), {
+      timeout: 1000,
+    });
+    // The visible label stays the accessible name.
+    expect(dockButton("Profile").textContent).toBe("Profile");
+
+    await user.unhover(dockButton("Profile"));
+    expect(tooltips(name)).toHaveLength(0);
+  });
+
+  it("says why a locked item is locked", async () => {
+    const user = renderShell("recruiter");
+
+    await user.hover(dockButton("Engine Room"));
+
+    expect(
+      await screen.findByText(
+        /Available in Engineer mode/,
+        {},
+        { timeout: 1000 },
+      ),
+    ).toBeTruthy();
   });
 });
 
