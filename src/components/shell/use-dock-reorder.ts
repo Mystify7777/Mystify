@@ -1,4 +1,5 @@
 import { useEffect, useRef, type RefObject } from "react";
+import { arcRise, createFrameGuard } from "@/components/shell/dock-arc";
 
 const HOLD_MS = 300;
 const MOUSE_SLOP = 8;
@@ -24,6 +25,18 @@ interface Drag {
   /** How far the dragged item lifts, in px. */
   lift: number;
   pointerType: string;
+  /** Dock geometry, read once when the drag starts. */
+  navLeft: number;
+  span: number;
+  flat: boolean;
+  guard: ReturnType<typeof createFrameGuard>;
+  /** The latest pointer x, applied on the next animation frame. */
+  pointerX: number;
+  dirty: boolean;
+  /** Neighbour arc heights are out of date (a frozen frame skipped them). */
+  staleArc: boolean;
+  lastTo: number;
+  raf?: number;
   timer?: ReturnType<typeof setTimeout>;
 }
 
@@ -44,6 +57,7 @@ export function useDockReorder({
   enabled,
   onMove,
   onGrab,
+  onSettle,
 }: {
   navRef: RefObject<HTMLElement | null>;
   enabled: boolean;
@@ -51,12 +65,14 @@ export function useDockReorder({
   onMove: (id: string, toIndex: number) => void;
   /** Called when a drag starts, so the dock can hide its tooltip. */
   onGrab: () => void;
+  /** Called when a drag ends without a new order, to restore the arc. */
+  onSettle: () => void;
 }) {
   const drag = useRef<Drag | null>(null);
   const settling = useRef(false);
   const suppressClick = useRef(false);
-  const latest = useRef({ onMove, onGrab });
-  latest.current = { onMove, onGrab };
+  const latest = useRef({ onMove, onGrab, onSettle });
+  latest.current = { onMove, onGrab, onSettle };
 
   const slotsOf = (): Slot[] =>
     Array.from(
@@ -73,6 +89,7 @@ export function useDockReorder({
 
   const clear = (state: Drag) => {
     clearTimeout(state.timer);
+    if (state.raf !== undefined) cancelAnimationFrame(state.raf);
     for (const slot of state.slots) {
       slot.el.style.transform = "";
       slot.el.style.transition = "";
@@ -105,11 +122,42 @@ export function useDockReorder({
     el.dataset.dragging = "true";
     el.style.zIndex = "2";
     el.style.transition = "none";
+    // One layout read for the whole drag. Everything after this is arithmetic
+    // on these numbers, so a pointer move never forces layout.
+    if (nav) {
+      state.navLeft = nav.getBoundingClientRect().left;
+      state.span = nav.scrollWidth;
+      state.flat = nav.scrollWidth > nav.clientWidth + 1;
+    }
+    state.guard.reset();
+    state.pointerX = state.startX;
+    state.dirty = true;
+    state.raf = requestAnimationFrame((now) => frame(state, now));
+  };
+
+  // One animation-frame loop for the drag. It feeds the frame guard every
+  // frame and applies the newest pointer position at most once per frame.
+  const frame = (state: Drag, now: number) => {
+    if (drag.current !== state || !state.active) return;
+    const mode = reducedMotion() ? "frozen" : state.guard.sample(now);
+    if (state.dirty) {
+      state.dirty = false;
+      track(state, state.pointerX, mode === "live");
+    } else if (mode === "live" && state.staleArc) {
+      // Frames are fast again: bring the neighbours back onto the arc.
+      track(state, state.pointerX, true);
+    }
+    state.raf = requestAnimationFrame((next) => frame(state, next));
+  };
+
+  const setArc = (slot: Slot, centre: number, state: Drag) => {
+    const rise = state.flat ? 0 : arcRise(centre - state.navLeft, state.span);
+    slot.el.style.setProperty("--arc-y", `${rise}px`);
   };
 
   // Where the dragged item should land for a given pointer position, and the
   // transforms that make room for it.
-  const track = (state: Drag, clientX: number) => {
+  const track = (state: Drag, clientX: number, live: boolean) => {
     const dx = clientX - state.startX;
     const dragged = state.slots[state.from];
     if (!dragged) return;
@@ -118,6 +166,10 @@ export function useDockReorder({
     state.slots.forEach((slot, index) => {
       if (index !== state.from && slot.left + slot.width / 2 < centre) to += 1;
     });
+    if (to !== state.lastTo) {
+      state.lastTo = to;
+      state.staleArc = true;
+    }
     state.to = to;
 
     const shift = dragged.width + state.gap;
@@ -129,7 +181,7 @@ export function useDockReorder({
         state.from > state.to && index >= to && index < state.from;
       slot.el.style.transition = reducedMotion()
         ? "none"
-        : `transform ${SETTLE_MS}ms ease-out`;
+        : `transform ${SETTLE_MS}ms ease-out, translate ${SETTLE_MS}ms ease-out`;
       slot.el.style.transform = movesLeft
         ? `translateX(${-shift}px)`
         : movesRight
@@ -137,6 +189,22 @@ export function useDockReorder({
           : "";
     });
     dragged.el.style.transform = `translate(${dx}px, ${reducedMotion() ? 0 : -state.lift}px) scale(1.06)`;
+    if (live) {
+      // The dragged icon rides the arc under the pointer.
+      setArc(dragged, dragged.left + dragged.width / 2 + dx, state);
+      if (state.staleArc) {
+        state.staleArc = false;
+        state.slots.forEach((slot, index) => {
+          if (index === state.from) return;
+          const movesLeft =
+            state.from < state.to && index > state.from && index <= to;
+          const movesRight =
+            state.from > state.to && index >= to && index < state.from;
+          const offset = movesLeft ? -shift : movesRight ? shift : 0;
+          setArc(slot, slot.left + slot.width / 2 + offset, state);
+        });
+      }
+    }
     dragged.el.style.filter = "drop-shadow(0 6px 10px rgba(0,0,0,0.6))";
   };
 
@@ -166,11 +234,14 @@ export function useDockReorder({
       : `transform ${SETTLE_MS}ms cubic-bezier(0.34, 1.56, 0.64, 1)`;
     dragged.el.style.transform = `translateX(${target}px)`;
     dragged.el.style.filter = "";
+    if (state.raf !== undefined) cancelAnimationFrame(state.raf);
+    state.raf = undefined;
     const finish = () => {
       const { id, from, to } = state;
       clear(state);
       settling.current = false;
       if (commit && from !== to) latest.current.onMove(id, to);
+      else latest.current.onSettle();
     };
     if (reducedMotion()) finish();
     else state.timer = setTimeout(finish, SETTLE_MS);
@@ -203,6 +274,14 @@ export function useDockReorder({
       active: false,
       lift: 8,
       pointerType: event.pointerType,
+      navLeft: 0,
+      span: 0,
+      flat: true,
+      guard: createFrameGuard(),
+      pointerX: event.clientX,
+      dirty: false,
+      staleArc: false,
+      lastTo: from,
     };
     drag.current = state;
     if (event.pointerType !== "mouse") {
@@ -224,7 +303,10 @@ export function useDockReorder({
       }
       if (!state.active) return;
     }
-    track(state, event.clientX);
+    // Applied on the next animation frame, so moves faster than the screen
+    // refreshes are folded into one update.
+    state.pointerX = event.clientX;
+    state.dirty = true;
   };
 
   const onPointerUp = (event: React.PointerEvent) => {
