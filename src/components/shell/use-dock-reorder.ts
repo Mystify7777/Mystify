@@ -313,8 +313,14 @@ export function useDockReorder({
     const state = drag.current;
     if (!state || event.pointerId !== state.pointerId || settling.current)
       return;
-    if (state.active) drop(state, true);
-    else clear(state);
+    if (state.active) {
+      // The release can arrive before the next animation frame has applied
+      // the last move. Settle the position from the release itself, so the
+      // item lands where the pointer was let go.
+      state.pointerX = event.clientX;
+      track(state, event.clientX, false);
+      drop(state, true);
+    } else clear(state);
   };
 
   const onPointerCancel = () => {
