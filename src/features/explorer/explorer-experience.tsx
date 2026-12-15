@@ -27,6 +27,10 @@ import {
 import { FilterPanel } from "@/features/explorer/filter-panel";
 import { ProjectCard } from "@/features/explorer/project-card";
 import { ProjectInspector } from "@/features/explorer/project-inspector";
+import {
+  STACK_BELOW,
+  useElementWidth,
+} from "@/features/explorer/use-element-width";
 import { pluralize } from "@/features/projects/format";
 import {
   registrySources,
@@ -160,20 +164,17 @@ export function ExplorerExperience({
 
   const filtered = hasActiveFilters(filters);
 
+  // The window can be any width, so the layout follows it, not the viewport.
+  // An unmeasurable window counts as wide, so nothing is hidden by mistake.
+  const width = useElementWidth(rootRef);
+  const stacked = width !== null && width < STACK_BELOW;
+
+  // No padding of its own: the window body around it already pads.
   return (
-    <div
-      ref={rootRef}
-      data-explorer
-      className="space-y-5 p-4 text-observatory-ink sm:p-6"
-    >
+    <div ref={rootRef} data-explorer className="space-y-4 text-observatory-ink">
       <header>
-        <p
-          className={`font-mono text-[11px] uppercase tracking-wider ${ACCENT.text}`}
-        >
-          Explorer
-        </p>
-        <h1 className="mt-1 text-xl font-semibold">Projects</h1>
-        <p className="mt-1 text-sm text-observatory-muted">
+        <h1 className="text-base font-semibold">Projects</h1>
+        <p className="mt-0.5 text-xs text-observatory-muted">
           Each project with what it does, its status and the technologies it
           uses. Filter by type, status or technology.
         </p>
@@ -188,17 +189,24 @@ export function ExplorerExperience({
           There are no projects in the registry yet.
         </p>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
+        <div
+          className={
+            stacked ? "space-y-4" : "grid grid-cols-[17rem_minmax(0,1fr)] gap-6"
+          }
+        >
           <div className="space-y-3">
-            <button
-              type="button"
-              aria-expanded={showFilters}
-              onClick={() => setShowFilters(!showFilters)}
-              className={`${CHIP_BASE} ${showFilters ? CHIP_ON : CHIP_OFF} lg:hidden`}
-            >
-              Search and filters{filtered ? " (active)" : ""}
-            </button>
-            <div className={showFilters ? undefined : "hidden lg:block"}>
+            {stacked ? (
+              <button
+                type="button"
+                aria-expanded={showFilters}
+                onClick={() => setShowFilters(!showFilters)}
+                className={`${CHIP_BASE} ${showFilters ? CHIP_ON : CHIP_OFF}`}
+              >
+                Search and filters{filtered ? " (active)" : ""}
+              </button>
+            ) : null}
+            {/* Stays mounted when tucked away, so typed filters are kept. */}
+            <div hidden={stacked && !showFilters}>
               <FilterPanel
                 filters={filters}
                 facets={facets}
@@ -290,7 +298,7 @@ export function ExplorerExperience({
             ) : (
               groups.map((group) => {
                 const cards = (
-                  <ul className="grid gap-3 sm:grid-cols-2">
+                  <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-3">
                     {group.projects.map((project) => (
                       <ProjectCard
                         key={project.id}
