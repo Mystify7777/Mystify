@@ -1,9 +1,10 @@
 import type { ObservatoryMode } from "@/lib/observatory-mode";
+import { AmbientGeometry } from "./ambient-geometry";
 
 /**
  * Decorative backdrop for the gateway and each mode. Images, shading and the
  * gradient fallback are all CSS (see globals.css), so a missing file needs no
- * error handling.
+ * error handling. Explorer also carries a faint ambient layer.
  */
 export function EnvironmentBackground({
   mode,
@@ -15,6 +16,8 @@ export function EnvironmentBackground({
       aria-hidden="true"
       className="observatory-env"
       data-environment={mode ?? "gateway"}
-    />
+    >
+      <AmbientGeometry mode={mode} />
+    </div>
   );
 }

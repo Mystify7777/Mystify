@@ -1,0 +1,49 @@
+# Motion in the Observatory
+
+The rule: **the visitor should not consciously notice it.** Motion is atmosphere or feedback, never a request for attention, and it never implies that something is happening that is not. This is the working reference for #131; it follows the current brief's Motion and theme direction. Dated 13 December 2026.
+
+## Three kinds of motion
+
+| Kind            | Purpose                           | Speed                            | Examples                             |
+| --------------- | --------------------------------- | -------------------------------- | ------------------------------------ |
+| **Interaction** | Confirm what the visitor just did | `--motion-calm` 180 ms, ease-out | hover, focus, press, window controls |
+| **Arrival**     | Something appears or leaves       | `--motion-settle` 360 ms         | windows, mode entrances, the intro   |
+| **Ambient**     | The place goes on existing        | seconds, not milliseconds        | breathing lines, idle drift          |
+
+Everything else stays still. Ambient motion must pass four checks: it animates only opacity or transform, it can be stopped (reduced motion, a hidden tab), it carries no text or data, and it can be ignored without missing anything.
+
+## Tokens (`globals.css`)
+
+`--motion-calm` 180 ms (matches Tailwind's `duration-observatory`), `--motion-settle` 360 ms, `--motion-breath` 5 s, `--motion-drift` 60 s, `--motion-return` 1.6 s. The easing is the one existing curve, `cubic-bezier(0, 0, 0.2, 1)`.
+
+## Per mode
+
+| Mode      | Ambient                                                       | Why                                                                                                     |
+| --------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Recruiter | none                                                          | The clearest, least animated perspective                                                                |
+| Explorer  | three faint line clusters that breathe, and a long-idle drift | More atmospheric and observant                                                                          |
+| Engineer  | none                                                          | Precision is not helped by movement; unexplained "data flow" would also imply activity that is not real |
+
+## What #131 added
+
+- **Breathing:** three SVG layers behind Explorer, each on its own 4.5–6.5 s cycle and phase, so they never pulse together. Lines sit at about 20% stroke opacity at their brightest, behind all content. They depict no project or relationship.
+- **Idle drift:** after 5 minutes with no pointer, key, wheel, touch or scroll, the field moves 2.5 px by 2 px over 60 s, once. At the next interaction it eases back over 1.6 s. Nothing else changes: no content, focus or state.
+- **Pause:** breathing pauses while the tab is hidden.
+- **Reduced motion:** the lines stay, perfectly still. Both the system setting and the app's own (`html[data-motion="reduced"]`) are honoured.
+- **Phones:** two layers instead of three, and no drift.
+- **Cost:** CSS only, opacity and transform, three small layers; no JavaScript runs per frame. The only script is one passive event listener set, which records a timestamp.
+
+`src/app/ambient-css.test.ts` guards the stylesheet side of those rules.
+
+## Audit of what already existed
+
+- Interaction transitions are consistent already (35 `transition` uses, nearly all the shared 180 ms token).
+- Arrivals: the shell's content fade (180 ms), window open/close, the Observatory intro, and the three mode entrances.
+- **Status pulse dots** (`status-bar-controls.tsx`, `status-strip.tsx`) and the readout pulse in `context-readout.tsx` use Tailwind's `animate-pulse` (2 s), all in step. The recovered design asks for out-of-sync breathing. That belongs to **#98**, which owns those files; the shared pattern is `animation: ambient-breathe` with a per-element `--breath` and `--breath-delay`, as used here.
+- `@keyframes observatory-circle-rest` in `globals.css` is not referenced anywhere in `src`.
+
+## Hand-offs
+
+- **#125 (Index):** not built, so nothing here yet. Historical references to prefer over literal copying: nodes outward from the Core about 40 ms per layer, lines after their nodes by about 80 ms with a draw of about 200 ms, node feedback 150–200 ms. Explorer connection lines can reuse `ambient-breathe`. Engineer data-flow particles should appear only if they are drawn from real relationships; a particle on a decorative line would imply activity that does not exist.
+- **#130 (entities):** untouched. Reactions and traces are its own lifecycle.
+- **#94 (responsive):** mobile treatment above is the starting point; review on real devices is still open.
