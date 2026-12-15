@@ -131,15 +131,16 @@ describe("certifications view: verification honesty", () => {
 });
 
 describe("certifications view: stored data", () => {
-  it("reports the one sourced credential as unverified today", () => {
+  it("reports the certificate-backed SIH credential as verified", () => {
     const view = buildCertificationsView({ mode: "explorer" });
     expect(view.total).toBe(1);
-    expect(view.verifiedCount).toBe(0);
+    expect(view.verifiedCount).toBe(1);
     expect(view.groups.map((g) => g.kind)).toEqual(["competition"]);
     expect(view.groups[0].items[0]).toMatchObject({
       id: "sih-2024",
-      outcome: "Finalist",
+      outcome: "Software Grand Finale Participant",
       when: "2024",
+      verification: { state: "verified" },
     });
   });
 

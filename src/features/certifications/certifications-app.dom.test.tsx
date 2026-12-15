@@ -13,11 +13,11 @@ const renderApp = (mode: ObservatoryMode) =>
   render(<CertificationsApp mode={mode} intent={null} navigate={() => {}} />);
 
 describe("Credentials App", () => {
-  it.each(MODES)("lists the SIH 2024 finalist record in %s", (mode) => {
+  it.each(MODES)("lists SIH 2024 Grand Finale participation in %s", (mode) => {
     renderApp(mode);
     const sih = document.querySelector("[data-credential='sih-2024']")!;
     expect(sih.textContent).toContain("Smart India Hackathon 2024");
-    expect(sih.textContent).toContain("Finalist");
+    expect(sih.textContent).toContain("Software Grand Finale Participant");
     expect(document.querySelectorAll("[data-credential]")).toHaveLength(1);
   });
 
@@ -26,13 +26,20 @@ describe("Credentials App", () => {
     expect(document.body.textContent).not.toMatch(/hacktoberfest/i);
   });
 
-  it.each(MODES)("states missing verification honestly in %s", (mode) => {
+  it.each(MODES)("shows the certificate reference in %s", (mode) => {
     renderApp(mode);
-    const rows = document.querySelectorAll("[data-verification='unverified']");
-    expect(rows).toHaveLength(1);
-    expect(rows[0].textContent).toContain(UNVERIFIED_NOTE);
-    expect(document.querySelector("[data-verification='verified']")).toBeNull();
-    expect(document.querySelector("a")).toBeNull();
+    const verified = document.querySelector(
+      "[data-verification='verified']",
+    )!;
+    expect(verified.textContent).toContain(
+      "SIH 2024 Software Grand Finale participation certificate",
+    );
+    expect(
+      verified.querySelector(
+        'a[href*="139ZzkT9hDtwP8b4AkRgVIGYmCNS74aP1"]',
+      ),
+    ).toBeTruthy();
+    expect(document.querySelector("[data-verification='unverified']")).toBeNull();
   });
 
   it("shows no invented counts, ranks or links", () => {
@@ -59,6 +66,6 @@ describe("Credentials App", () => {
     expect(
       document.querySelectorAll("[data-provenance='AUTHORED']").length,
     ).toBe(1);
-    expect(document.body.textContent).toContain("reference none");
+    expect(document.body.textContent).toContain("reference");
   });
 });

@@ -46,16 +46,26 @@ describe("credential data", () => {
     expect(JSON.stringify(credentials)).not.toMatch(/https?:\/\//);
   });
 
-  it("holds the sourced SIH 2024 finalist record, unverified and without extra claims", () => {
+  it("records SIH 2024 Grand Finale participation from the supplied certificate", () => {
     const sih = credentials.find((c) => c.id === "sih-2024")!;
     expect([sih.kind, sih.outcome, sih.year]).toEqual([
       "competition",
-      "Finalist",
+      "Software Grand Finale Participant",
       2024,
     ]);
     expect(sih.standing).toBeUndefined();
     expect(sih.projectIds).toEqual([]);
-    expect(sih.verification).toEqual({ state: "unverified" });
+    expect(sih.verification).toEqual({
+      state: "verified",
+      referenceId: "sih-2024-certificate",
+    });
+
+    const reference = references.find(
+      (r) => r.id === "sih-2024-certificate",
+    )!;
+    expect(reference.url).toContain("139ZzkT9hDtwP8b4AkRgVIGYmCNS74aP1");
+    expect(reference.credentialId).toContain("31721");
+    expect(reference.credentialId).toContain("Alter Dime");
   });
 
   it("does not duplicate Profile's contributions", () => {
