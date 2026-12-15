@@ -90,9 +90,10 @@ This is presentation order, not a claim that all four are deployed or equally ma
 
 ### Deployment status and project claims
 
-- Prepare a repository/deployment inventory and ask the user to confirm public status and destination for each project.
-- Distinguish: live/deployed, in development, completed but undeployed, archived, and planned.
-- Registry fields and README statements are evidence to review, not automatic proof of current deployment availability.
+- Verify each project individually and distinguish: live/deployed, in development, completed but undeployed, archived, and planned.
+- Vercel account inspection on 15 December 2026 confirmed six linked projects with verified production domains and latest production deployments in `READY`: CyberShield, HaloTask Pro, StockSphere, AquaVeda v0, AquaVeda v2, and ShopStock. The Vercel team is on the Hobby plan.
+- AquaVeda v0 remains archived while its production deployment is still available; AquaVeda v1 is dormant and not deployed. DevLens is an active library (`NOT_APPLICABLE` deployment). Mystify Observatory, Sweety, and Word Wizards are active but not deployed. Good Finds is planned and not deployed.
+- A Vercel `READY` deployment and verified domain establish platform deployment state, not full application health. Run a browser smoke test before describing any project as production-ready.
 - Never invent deployment links, metrics, user impact, ownership, contributions, or implementation maturity.
 
 ### Wireframes and interaction scope
@@ -204,8 +205,8 @@ Do not replace this structure wholesale. Reuse the working shell and feature bou
 - Project view models apply mode-specific depth while preserving shared project facts.
 - AquaVeda v0 → v1 → v2 evolution data exists.
 - PR #140 added desktop icons and windows for projects with verified live destinations. Do not infer deployment status from the presence of an icon; the registry's verified status remains authoritative.
-- PR #142 is open and improves Explorer project-opening behavior and responsive layout inside resizable windows.
-- Remaining navigation, viewport, hydration, and accessibility follow-through is tracked by #56/#58 and the pending PR review.
+- PR #142 improved Explorer project-opening behavior and responsive layout inside resizable windows.
+- Remaining navigation, viewport, hydration, and accessibility follow-through is tracked by #56/#58 and integrated acceptance.
 
 **Explorer**
 
