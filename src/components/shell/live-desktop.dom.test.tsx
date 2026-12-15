@@ -184,6 +184,20 @@ describe("Explorer and Engineer desktops", () => {
     expect(liveWindows()).toEqual([]);
   });
 
+  it("lets the menu take clicks, though the desktop around it does not", () => {
+    start("explorer");
+    fireEvent.contextMenu(icon("stocksphere"), { clientX: 40, clientY: 40 });
+
+    const menu = screen.getByRole("menu", { name: "StockSphere options" });
+    // The icon column is pointer-events-none so the empty desktop stays
+    // clickable. jsdom ignores CSS, so check the class that undoes it for the
+    // menu: without it a click falls through to whatever sits beneath.
+    expect(menu.closest("[data-desktop-icons]")?.className).toContain(
+      "pointer-events-none",
+    );
+    expect(menu.className).toContain("pointer-events-auto");
+  });
+
   it("offers a right-click menu with both choices and closes on Escape", async () => {
     const user = start("explorer");
     fireEvent.contextMenu(icon("stocksphere"), { clientX: 40, clientY: 40 });
