@@ -126,7 +126,7 @@ This is presentation order, not a claim that all four are deployed or equally ma
 
 ### Repository snapshot and housekeeping
 
-The implementation snapshot is `master` at **`a5beb29c72c4224de7c266c1e282859515a36604`**, the merge commit for PR **#141** on 13 December 2026. Subsequent commits through 14 December updated this brief and backlog only; they did not change application code. PRs #142 and #143 remain open and are not included in the implementation snapshot.
+The implementation snapshot is `master` at **`c447f9479ba3e14003331ab9c27d6593737836ee`**, the merge commit for PR **#168** on 15 December 2026. PRs #142 and #143 are included in this snapshot, as are the later dock keyboard/reordering changes from #164 and #170.
 
 - PR #59's repository cleanup remains in effect: historical documents are under `docs/archive/`; the conversation archive remains under `Observatory_Archive/`. Historical source material was preserved.
 - PR #70 added Credentials and the Engine Room foundation.
@@ -141,8 +141,10 @@ The implementation snapshot is `master` at **`a5beb29c72c4224de7c266c1e282859515
 - PR #139 added the shared Entity Runtime foundation. Its existence does **not** authorize activating the deferred Knight/Fairy experience in the first release.
 - PR #140 added live-project desktop icons and project windows.
 - PR #141 replaced the separate Recruiter loader with the shared entrance and shortened the global intro to approximately 4.8 seconds.
-- PR #142 (open) adjusts Explorer project-opening behavior and makes its catalogue layout follow the resizable window width.
-- PR #143 (open) refines Recruiter dashboard panel styling and layout.
+- PR #142 merged Explorer project-opening behavior and made its catalogue layout follow the resizable window width.
+- PR #143 merged Recruiter dashboard panel styling and layout.
+- PR #168 added shared ambient breathing across modes and Explorer-only idle drift.
+- PR #164 added dock keyboard navigation/focus behavior; PR #170 added dock reordering with fixed Recruiter order, session-only Explorer order, and persisted Engineer order.
 - The four production backgrounds are present at `public/images/backgrounds/{gateway,recruiter,explorer,engineer}.webp`. Their presence and repository sizes are verified; visual contrast/crop review against the live shell remains outstanding under #93/#94.
 - PR #99's Dock work landed in PR #100; status-bar work continued through PR #102, #132, and #135. Reconcile parent/child issue states rather than reopening completed implementation.
 
@@ -245,7 +247,7 @@ Project IDs: `cybershield`, `halotask`, `stocksphere`, `aquaveda-v0`, `aquaveda-
 
 These are repository counts, not a claim that the portfolio should display raw registry totals. Do not recreate unsupported August 2026 population counts from older context documents.
 
-### Current backlog and release follow-ups — 14 December 2026
+### Current backlog and release follow-ups — 15 December 2026
 
 The following is the current issue map, not a claim that every acceptance criterion has been re-tested on the deployed site. See the Roadmap issue #144 for the ordered execution path.
 
