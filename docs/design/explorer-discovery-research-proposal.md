@@ -64,9 +64,9 @@ The wireframe communicates atmosphere, orientation, and discoverability. It does
 
 The research supports a restrained approach:
 
-- Liu, Santhanam, and Webster's *Towards Meaningful Engagement* argues that gameful information systems should balance instrumental and experiential outcomes, rather than adding game elements for their own sake. [Research paper](https://idsdl.csom.umn.edu/c/share/TowardsMeaningfulEngagementNov11.pdf)
-- Nicholson's *A RECIPE for Meaningful Gamification* emphasizes reflection, exposition, choice, information, and meaningful connection to the real-world subject. It is a better fit here than points and badges. [Book chapter / research source](https://meson.press/wp-content/uploads/2015/03/9783957960016-rethinking-gamification.pdf#page=300)
-- The 2019 *Guide for Game-Design-Based Gamification* treats discovery, feedback, open decision space, learning through trial and error, and progress assessment as separate design dimensions. This supports optional paths and clear feedback, but does not require a reward economy. [Informatics paper](https://www.mdpi.com/2227-9709/6/4/49)
+- Liu, Santhanam, and Webster's _Towards Meaningful Engagement_ argues that gameful information systems should balance instrumental and experiential outcomes, rather than adding game elements for their own sake. [Research paper](https://idsdl.csom.umn.edu/c/share/TowardsMeaningfulEngagementNov11.pdf)
+- Nicholson's _A RECIPE for Meaningful Gamification_ emphasizes reflection, exposition, choice, information, and meaningful connection to the real-world subject. It is a better fit here than points and badges. [Book chapter / research source](https://meson.press/wp-content/uploads/2015/03/9783957960016-rethinking-gamification.pdf#page=300)
+- The 2019 _Guide for Game-Design-Based Gamification_ treats discovery, feedback, open decision space, learning through trial and error, and progress assessment as separate design dimensions. This supports optional paths and clear feedback, but does not require a reward economy. [Informatics paper](https://www.mdpi.com/2227-9709/6/4/49)
 - The Decision Lab's discussion of ethical behavioral design recommends transparency about the purpose of behavioral mechanics and preserving user autonomy. [Ethical design overview](https://thedecisionlab.com/insights/technology/design-is-becoming-behavioral-heres-how-to-ethically-implement-gamification)
 
 These sources inform design recommendations; they do not establish Observatory canon.
@@ -75,22 +75,22 @@ These sources inform design recommendations; they do not establish Observatory c
 
 ### 3.1 Established by current authored material
 
-| Concept | What is established | Source / implication |
-|---|---|---|
-| Observatory | One shared environment containing applications and systems. | Constitution Part I, Articles 1–4. |
-| Three interpretations | Recruiter establishes trust; Explorer cultivates presence and discovery; Engineer reveals structural truth. They share one reality. | Constitution Part I and Part IX, Articles 77–88. |
-| Explorer purpose | Discovery, habitation, and awareness. Mystery serves understanding; progression is subordinate to presence. | Constitution Part IX, Article 80. |
-| Discovery | Discoveries are evidence that reveal truths that already exist. They increase understanding rather than progression. | Constitution Part VIII, Article 64. |
-| Entities | Entities are manifestations of environmental truth and act as evidence. They are explicitly not rewards, mascots, characters, or lore. | Constitution Part VIII, Article 65. |
-| Environmental reactions | Reactions should be subtle and cultivate presence rather than instruct or perform spectacle. | Constitution Part VIII, Articles 66–76. |
-| Awareness | Environmental awareness must not imply that the Observatory is conscious, a person, or an autonomous agent. | Constitution Part VIII, Article 72. |
-| Continuity | Patterns, discoveries, and traces may persist to strengthen presence and understanding. | Constitution Part VIII, Article 73. |
-| Observatory Index | Represents topology, navigation, discovery, environmental awareness, and entity interaction; it is not merely a menu. | Constitution Part IX, Article 85. |
-| Topology | Connectivity grants reachability, not meaning, truth, or authority. | Constitution Part VII, Articles 45–61. |
-| Project truth | Project Registry owns project facts; Explorer reads and presents those facts but cannot redefine them. | Registry architecture Doc 2. |
-| Current project corpus | 12 project records; AquaVeda v0 → v1 → v2 is an explicit version chain. | `src/data/registry/data.ts`. |
-| Current discovery records | The discoveries array is empty. No discovery record is currently authored in the runtime registry. | `src/data/registry/data.ts`. |
-| Current entity/sector records | No runtime entity or sector registry is currently exposed in the inspected implementation. | Current source tree and registry types. |
+| Concept                       | What is established                                                                                                                    | Source / implication                             |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Observatory                   | One shared environment containing applications and systems.                                                                            | Constitution Part I, Articles 1–4.               |
+| Three interpretations         | Recruiter establishes trust; Explorer cultivates presence and discovery; Engineer reveals structural truth. They share one reality.    | Constitution Part I and Part IX, Articles 77–88. |
+| Explorer purpose              | Discovery, habitation, and awareness. Mystery serves understanding; progression is subordinate to presence.                            | Constitution Part IX, Article 80.                |
+| Discovery                     | Discoveries are evidence that reveal truths that already exist. They increase understanding rather than progression.                   | Constitution Part VIII, Article 64.              |
+| Entities                      | Entities are manifestations of environmental truth and act as evidence. They are explicitly not rewards, mascots, characters, or lore. | Constitution Part VIII, Article 65.              |
+| Environmental reactions       | Reactions should be subtle and cultivate presence rather than instruct or perform spectacle.                                           | Constitution Part VIII, Articles 66–76.          |
+| Awareness                     | Environmental awareness must not imply that the Observatory is conscious, a person, or an autonomous agent.                            | Constitution Part VIII, Article 72.              |
+| Continuity                    | Patterns, discoveries, and traces may persist to strengthen presence and understanding.                                                | Constitution Part VIII, Article 73.              |
+| Observatory Index             | Represents topology, navigation, discovery, environmental awareness, and entity interaction; it is not merely a menu.                  | Constitution Part IX, Article 85.                |
+| Topology                      | Connectivity grants reachability, not meaning, truth, or authority.                                                                    | Constitution Part VII, Articles 45–61.           |
+| Project truth                 | Project Registry owns project facts; Explorer reads and presents those facts but cannot redefine them.                                 | Registry architecture Doc 2.                     |
+| Current project corpus        | 12 project records; AquaVeda v0 → v1 → v2 is an explicit version chain.                                                                | `src/data/registry/data.ts`.                     |
+| Current discovery records     | The discoveries array is empty. No discovery record is currently authored in the runtime registry.                                     | `src/data/registry/data.ts`.                     |
+| Current entity/sector records | No runtime entity or sector registry is currently exposed in the inspected implementation.                                             | Current source tree and registry types.          |
 
 ### 3.2 Existing but not yet canonically established
 
@@ -109,7 +109,7 @@ The phrase "lore and rewards" in Issue #115 must not override Constitution Part 
 - Presence does not depend on rewards or progression.
 - Discovery reveals existing truth; it does not create truth.
 
-**Resolution:** interpret "lore" as the Observatory's authored explanatory language, environmental context, and verified history. Interpret "rewards" as optional *informational value* revealed through exploration, not points, collectibles, status, or gated access. If the owner wants to revise these constitutional rules, that is a separate explicit product decision.
+**Resolution:** interpret "lore" as the Observatory's authored explanatory language, environmental context, and verified history. Interpret "rewards" as optional _informational value_ revealed through exploration, not points, collectibles, status, or gated access. If the owner wants to revise these constitutional rules, that is a separate explicit product decision.
 
 ## 4. Proposed Explorer experience (not canon until approved)
 
@@ -136,13 +136,13 @@ Avoid copy that implies the environment has feelings or is personally watching t
 
 **Proposal:** treat the Explorer environment as one continuous observatory space, with navigational areas representing useful ways of examining the portfolio rather than fictional places that need invented histories.
 
-| Proposed area | Purpose | Grounded content |
-|---|---|---|
-| Observatory Index | Overview of what exists and how records connect. | Project records, explicit predecessor/successor links, and supported references. |
-| Project Constellations | Browse projects by kind, status, technology, or evolution. | Existing project registry fields. |
-| Evidence Archive | Inspect engineering stories and supporting material. | Authored project stories, repository files, tests, commits, and explicitly attributed sources. |
-| Signals / Recent Traces | Show optional discoveries the visitor has already inspected. | Visitor-local interaction history only; do not imply live telemetry. |
-| Explorer Terminal | Search and navigate records using a compact command/query surface. | Existing local project index and explicit supported relations. |
+| Proposed area           | Purpose                                                            | Grounded content                                                                               |
+| ----------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| Observatory Index       | Overview of what exists and how records connect.                   | Project records, explicit predecessor/successor links, and supported references.               |
+| Project Constellations  | Browse projects by kind, status, technology, or evolution.         | Existing project registry fields.                                                              |
+| Evidence Archive        | Inspect engineering stories and supporting material.               | Authored project stories, repository files, tests, commits, and explicitly attributed sources. |
+| Signals / Recent Traces | Show optional discoveries the visitor has already inspected.       | Visitor-local interaction history only; do not imply live telemetry.                           |
+| Explorer Terminal       | Search and navigate records using a compact command/query surface. | Existing local project index and explicit supported relations.                                 |
 
 These are proposed interface labels, not new Sector records. Do not create Sector nodes merely to match the table.
 
@@ -171,13 +171,13 @@ Do not create "secret facts" that are not present in the source. The hidden elem
 
 Potential outcomes, ranked by value:
 
-| Outcome | Example | Why it is useful |
-|---|---|---|
-| Connection explanation | Follow AquaVeda v0 → v1 → v2 and see what changed between versions. | Helps visitors understand project evolution. |
-| Engineering insight | Open a HaloTask offline-sync investigation and inspect the mutation lifecycle. | Reveals technical depth that a summary cannot convey. |
-| Evidence provenance | Open a source reference for a documented decision or test. | Improves trust and inspectability. |
-| Related-work path | Find projects that share explicitly recorded technologies. | Helps compare approaches without implying deeper architectural similarity. |
-| Personal revisit trace | A local list of records the visitor chose to inspect. | Supports continuity without points or pressure. |
+| Outcome                | Example                                                                        | Why it is useful                                                           |
+| ---------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| Connection explanation | Follow AquaVeda v0 → v1 → v2 and see what changed between versions.            | Helps visitors understand project evolution.                               |
+| Engineering insight    | Open a HaloTask offline-sync investigation and inspect the mutation lifecycle. | Reveals technical depth that a summary cannot convey.                      |
+| Evidence provenance    | Open a source reference for a documented decision or test.                     | Improves trust and inspectability.                                         |
+| Related-work path      | Find projects that share explicitly recorded technologies.                     | Helps compare approaches without implying deeper architectural similarity. |
+| Personal revisit trace | A local list of records the visitor chose to inspect.                          | Supports continuity without points or pressure.                            |
 
 No outcome should grant exclusive access to resume, contact, project details, or essential navigation. Optional discovery may reveal deeper context, never basic portfolio access.
 
@@ -222,6 +222,7 @@ A visitor must be able to browse everything without enabling persistence.
 ### 6.1 Reuse what already exists
 
 Current Explorer already:
+
 - Reads canonical project records using `getProjects()`.
 - Builds a presentation model with `buildExplorerProjects()`.
 - Filters by project type, status, technologies, and evolution.
@@ -236,6 +237,7 @@ This is a strong foundation. Do not replace it with a second content model.
 Use two conceptual layers:
 
 **Authored discovery content** (static, typed, reviewed):
+
 - `id`
 - `title`
 - `summary`
@@ -246,6 +248,7 @@ Use two conceptual layers:
 - `status` (draft, approved; editorial workflow only)
 
 **Visitor exploration state** (local preference/progress):
+
 - `seenDiscoveryIds: string[]`
 - optional `lastVisitedDiscoveryId`
 - schema version for safe local migration
@@ -275,6 +278,7 @@ Do not let a discovery presentation component write to the project registry, alt
 ### Stage 0 — Owner review (required before implementation)
 
 Approve or revise:
+
 - Narrative tone and terminology.
 - Whether the proposed area labels are useful.
 - The three discovery classes.
@@ -316,14 +320,14 @@ No feature implementation before this approval, per Issue #115.
 
 These are candidates based on current registry facts and inspected source repositories, not yet approved Discovery records:
 
-| Candidate | Trigger | What it reveals | Current basis | Caveat |
-|---|---|---|---|---|
-| AquaVeda evolution | Open any AquaVeda version or select "Version history". | v0 → v1 → v2 progression and each recorded version's summary. | Explicit predecessor/successor IDs in project data. | Do not imply every version is deployed or equally mature. |
-| HaloTask evolution | Open HaloTask Pro's history / evolution view. | The project grew from a vanilla HTML/CSS/JavaScript task manager with localStorage persistence into the current React + TypeScript + Vite / Node.js + Express + MongoDB application, including IndexedDB-backed offline mutations and synchronization. | `Mystify7777/Codeveda` (`Level2/ToDo/V1`, `Level2/ToDo/V2`, and repository README); `Mystify7777/Halotask-Pro/Halotask` legacy snapshot; current `Halotask-Pro/README.md` and existing HaloTask Pro engineering book. CodeVeda README states the repository work was built during an internship at Codveda Technology. | Treat the CodeVeda ToDo versions as the documented early project lineage, not as proof of the precise date or that every intermediate step is captured. Verify commit chronology and any missing transition stages before publishing the full narrative. |
-| Offline continuity | Open HaloTask Pro's engineering investigation. | How local mutation persistence and server reconciliation fit together. | Project source material / Stories repository needed. | Verify exact implementation and cite the relevant story/code revision before publishing. |
-| Explainable trust | Open CyberShield's project detail. | The project's stated trust-analysis thesis and evidence-aggregation identity. | Current project record. | Deeper scoring details require project source review. |
-| Observable architecture | Open DevLens. | Why capture, storage, and presentation are distinct concerns. | Project record and DevLens source material. | Verify package boundaries against current source before publishing details. |
-| Shared technology | Open a project with at least two technologies shared with another project. | The exact overlapping technology names. | Existing `buildRelated()` model. | Label as shared technology, not shared architecture or collaboration. |
+| Candidate               | Trigger                                                                    | What it reveals                                                                                                                                                                                                                                        | Current basis                                                                                                                                                                                                                                                                                                          | Caveat                                                                                                                                                                                                                                                   |
+| ----------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AquaVeda evolution      | Open any AquaVeda version or select "Version history".                     | v0 → v1 → v2 progression and each recorded version's summary.                                                                                                                                                                                          | Explicit predecessor/successor IDs in project data.                                                                                                                                                                                                                                                                    | Do not imply every version is deployed or equally mature.                                                                                                                                                                                                |
+| HaloTask evolution      | Open HaloTask Pro's history / evolution view.                              | The project grew from a vanilla HTML/CSS/JavaScript task manager with localStorage persistence into the current React + TypeScript + Vite / Node.js + Express + MongoDB application, including IndexedDB-backed offline mutations and synchronization. | `Mystify7777/Codeveda` (`Level2/ToDo/V1`, `Level2/ToDo/V2`, and repository README); `Mystify7777/Halotask-Pro/Halotask` legacy snapshot; current `Halotask-Pro/README.md` and existing HaloTask Pro engineering book. CodeVeda README states the repository work was built during an internship at Codveda Technology. | Treat the CodeVeda ToDo versions as the documented early project lineage, not as proof of the precise date or that every intermediate step is captured. Verify commit chronology and any missing transition stages before publishing the full narrative. |
+| Offline continuity      | Open HaloTask Pro's engineering investigation.                             | How local mutation persistence and server reconciliation fit together.                                                                                                                                                                                 | Project source material / Stories repository needed.                                                                                                                                                                                                                                                                   | Verify exact implementation and cite the relevant story/code revision before publishing.                                                                                                                                                                 |
+| Explainable trust       | Open CyberShield's project detail.                                         | The project's stated trust-analysis thesis and evidence-aggregation identity.                                                                                                                                                                          | Current project record.                                                                                                                                                                                                                                                                                                | Deeper scoring details require project source review.                                                                                                                                                                                                    |
+| Observable architecture | Open DevLens.                                                              | Why capture, storage, and presentation are distinct concerns.                                                                                                                                                                                          | Project record and DevLens source material.                                                                                                                                                                                                                                                                            | Verify package boundaries against current source before publishing details.                                                                                                                                                                              |
+| Shared technology       | Open a project with at least two technologies shared with another project. | The exact overlapping technology names.                                                                                                                                                                                                                | Existing `buildRelated()` model.                                                                                                                                                                                                                                                                                       | Label as shared technology, not shared architecture or collaboration.                                                                                                                                                                                    |
 
 These candidates must not be added to `DiscoveryRecord[]` until their evidence basis and intended semantics are reviewed.
 
@@ -354,6 +358,7 @@ These candidates must not be added to `DiscoveryRecord[]` until their evidence b
 ## 11. References
 
 ### Observatory source material
+
 - `Documentation/CONSTITUTION_PART_I_IDENTITY.md`
 - `Documentation/CONSTITUTION_PART_VI_EPISTEMOLOGY.md`
 - `Documentation/CONSTITUTION_PART_VII_TRAVERSAL.md`
@@ -366,10 +371,11 @@ These candidates must not be added to `DiscoveryRecord[]` until their evidence b
 - Locked Wireframe, pages 5–6.
 
 ### External research
-- Liu, D., Santhanam, R., & Webster, J. (2016). *Towards Meaningful Engagement: A Framework for Design and Research of Gamified Information Systems*. [PDF](https://idsdl.csom.umn.edu/c/share/TowardsMeaningfulEngagementNov11.pdf)
-- Nicholson, S. (2015). *A RECIPE for Meaningful Gamification*, in *Rethinking Gamification*. [PDF](https://meson.press/wp-content/uploads/2015/03/9783957960016-rethinking-gamification.pdf#page=300)
-- Mora, A. et al. (2019). *A Guide for Game-Design-Based Gamification*. Informatics, 6(4), 49. [Article](https://www.mdpi.com/2227-9709/6/4/49)
-- The Decision Lab. *Ethical Gamification: Ground Rules for Behavioral Design in Products*. [Article](https://thedecisionlab.com/insights/technology/design-is-becoming-behavioral-heres-how-to-ethically-implement-gamification)
+
+- Liu, D., Santhanam, R., & Webster, J. (2016). _Towards Meaningful Engagement: A Framework for Design and Research of Gamified Information Systems_. [PDF](https://idsdl.csom.umn.edu/c/share/TowardsMeaningfulEngagementNov11.pdf)
+- Nicholson, S. (2015). _A RECIPE for Meaningful Gamification_, in _Rethinking Gamification_. [PDF](https://meson.press/wp-content/uploads/2015/03/9783957960016-rethinking-gamification.pdf#page=300)
+- Mora, A. et al. (2019). _A Guide for Game-Design-Based Gamification_. Informatics, 6(4), 49. [Article](https://www.mdpi.com/2227-9709/6/4/49)
+- The Decision Lab. _Ethical Gamification: Ground Rules for Behavioral Design in Products_. [Article](https://thedecisionlab.com/insights/technology/design-is-becoming-behavioral-heres-how-to-ethically-implement-gamification)
 
 ---
 

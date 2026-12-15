@@ -143,8 +143,6 @@ The implementation snapshot is `master` at **`a5beb29c72c4224de7c266c1e282859515
 - The four production backgrounds are present at `public/images/backgrounds/{gateway,recruiter,explorer,engineer}.webp`. Their presence and repository sizes are verified; visual contrast/crop review against the live shell remains outstanding under #93/#94.
 - PR #99's Dock work landed in PR #100; status-bar work continued through PR #102, #132, and #135. Reconcile parent/child issue states rather than reopening completed implementation.
 
-
-
 ### Stack and quality workflow
 
 - Next.js 15, React 19, TypeScript, Tailwind CSS 3, Zustand 5, Framer Motion 12, Vitest 3.
@@ -173,12 +171,14 @@ Do not replace this structure wholesale. Reuse the working shell and feature bou
 ### What is implemented at the current repository snapshot
 
 **Application and shell**
+
 - Home route renders `ObservatoryShell`.
 - Shared global intro, mode gateway, status bar, status strip, dock, notifications, command palette, window manager, diagnostics surface, app registry, and shared app lifecycle exist.
 - Dark visual foundation and responsive Tailwind layout exist. CSS variables and mode accents remain the presentation foundation.
 - Four mode/gateway WebP backgrounds are committed under `public/images/backgrounds/`; the environment component selects them by mode and retains gradient fallbacks. Final visual QA is still required.
 
 **Gateway and mode entry**
+
 - Recruiter is preselected and recommended. A six-second inactivity countdown enters Recruiter unless interaction cancels it.
 - The shared global intro is approximately 4.8 seconds after PR #141; Skip is available immediately and reduced-motion behavior remains abbreviated.
 - Explorer and Engineer have distinct short, skippable mode entrance sequences, then land on their own desktop surfaces.
@@ -187,12 +187,14 @@ Do not replace this structure wholesale. Reuse the working shell and feature bou
 - Optional fullscreen behavior remains supported where the browser allows it.
 
 **Recruiter**
+
 - The Recruiter dashboard presents Profile, Projects, and Resume/Contact quick-access modules.
 - The modules use shared app/window actions rather than owning duplicate project/profile views.
 - The three flagship projects remain a distinct concept from the four-item Featured catalogue. Keep the exact flagship sequence and Featured order separate.
 - PR #143 is an open styling refinement and is not part of master yet.
 
 **Projects and live project windows**
+
 - The shared registry-backed Projects index and project detail renderer exist.
 - Project view models apply mode-specific depth while preserving shared project facts.
 - AquaVeda v0 → v1 → v2 evolution data exists.
@@ -201,6 +203,7 @@ Do not replace this structure wholesale. Reuse the working shell and feature bou
 - Remaining navigation, viewport, hydration, and accessibility follow-through is tracked by #56/#58 and the pending PR review.
 
 **Explorer**
+
 - Explorer has a desktop-first entry and a practical catalogue with search/filtering and project inspection.
 - The catalogue remains the direct, reliable route to all portfolio projects.
 - The spatial Observatory Index world model is implemented in `src/features/observatory-index/` by PR #138. Its static world references existing project/app records and derives supported connections (version, shared technology, investigation) rather than copying project content.
@@ -209,18 +212,18 @@ Do not replace this structure wholesale. Reuse the working shell and feature bou
 - Explorer discovery history is approved for browser-local `localStorage`, with a clear-history action. It must remain optional and never gate access to portfolio content.
 
 **Engineer**
+
 - Engineer has a desktop-first entry, Terminal/status log, diagnostics/chaos controls, and an Engine Room window.
 - PR #136 mounts the five-step Engine Room ladder in the Engineer window, shares the investigation form, and labels evidence.
 - The first evidence-backed inspection and truthful separation of implementation facts, authored explanations, and modeled diagrams remain tracked by #72.
 
 **Profile, Credentials, Lab, and other apps**
+
 - Profile is registered and reachable through the shell; its content/provenance/contribution audit remains #88.
 - Credentials is registered and reachable. SIH 2024 finalist verification remains #75; retain an explicitly unverified state if no authoritative source is found.
 - Lab exists as a feature area but should not expand ahead of the primary visitor journeys without a concrete portfolio benefit.
 - Contact API has an intentional not-configured path. Production delivery remains unverified under #73.
 - Resume PDF is present at `public/resume.pdf`.
-
-
 
 ### Current registry snapshot
 
@@ -244,6 +247,7 @@ These are repository counts, not a claim that the portfolio should display raw r
 The following is the current issue map, not a claim that every acceptance criterion has been re-tested on the deployed site. See the Roadmap issue #144 for the ordered execution path.
 
 **Release/content blockers**
+
 - **#74** — reconcile project facts, deployment status, technology completeness, engineering evidence, and Recruiter claims. PR #106 added an audit, but owner-approved factual cleanup remains necessary.
 - **#73** — configure and verify production contact delivery. The last documented state was `not_configured`; do not call contact production-ready until a controlled delivery succeeds.
 - **#75** — verify the SIH 2024 finalist record or retain the unverified status.
@@ -252,6 +256,7 @@ The following is the current issue map, not a claim that every acceptance criter
 - **#19** — final production deployment/readiness after blockers are resolved.
 
 **Core visitor journeys**
+
 - **#90** — Recruiter dashboard design/acceptance; PR #143 is open and should be reviewed before declaring the dashboard visual pass complete.
 - **#56** — project index discoverability, viewport behavior, narrow-screen visualization labels, hydration issue, and accessible descriptions; PR #142 is open against part of this scope.
 - **#58** — shared Projects navigation and mode integration; verify against current desktop/live-project flows and #142 before closing.
@@ -264,6 +269,7 @@ The following is the current issue map, not a claim that every acceptance criter
 - **#18** — final visual/interaction polish after core journeys and responsive integration.
 
 **Explorer spatial extension**
+
 - **#123** — parent for the spatial Index.
 - **#125** — render sectors, nodes, and factual connections from the PR #138 world model.
 - **#126** — node inspection, discovery events, local history, and clear-history.
@@ -272,11 +278,13 @@ The following is the current issue map, not a claim that every acceptance criter
 - Entity implementation #128–#130 is deferred from first release by owner decision. PR #139's shared runtime is present but dormant.
 
 **Quality/performance cleanup**
+
 - **#77** — resolve Node 26 Web Storage test-runner compatibility or explicitly define the tested Node boundary. CI's Node 20 path is the current supported gate.
 - **#78** — remove the isolated ESLint anonymous-export warning.
 - **#113** — remeasure development startup and first-route compilation before optimizing; historical numbers are not production performance evidence.
 
 **Completed/superseded work to reconcile**
+
 - #72 Engine Room integration and first evidence-backed inspection completed by PR #136.
 - #114 mode boot sequences are implemented by the shared mode-boot components and Explorer/Engineer desktop entry.
 - #115 research is complete; owner decisions are incorporated in Section 5.
@@ -288,8 +296,6 @@ The following is the current issue map, not a claim that every acceptance criter
 - Older issues have now been reconciled: #6 was superseded by the dashboard direction; #7/#8/#11 are completed. #91 remains the shell integration umbrella until #98 and the combined dock/status composition are verified.
 
 The current branch also has two open PRs: **#142** (Explorer opening/responsive behavior) and **#143** (Recruiter dashboard visual refinement). PR #142 currently has failing Quality checks: 17 failures in one DOM test file share a stale test helper that looks for Discover on the desktop rather than in the Applications dock; a PR comment records the correction. PR #143's Quality checks are green. Neither PR is merged.
-
-
 
 ### Historical local smoke-test snapshot — 10 December 2026
 
@@ -411,6 +417,7 @@ The world model is implemented by PR #138 in `src/features/observatory-index/`.
 The archived design contains detailed Knight/Fairy behavior, including environmental reactions and cursor intervention. The shared runtime foundation landed in PR #139, but the owner approved deferring the entity system from the first release.
 
 Therefore:
+
 - Do not activate Knight/Fairy appearances, entity-driven content, cursor suppression, wrong-coordinate clicks, or character/mascot behavior in the initial release.
 - Do not let entity work block the spatial Index, discovery paths, responsive behavior, or release.
 - Keep the merged runtime dormant and avoid building UI around it in the first release.
@@ -440,8 +447,6 @@ A quiet sense of life is still a valid visual direction: subtle, optional ambien
 - **#127** — shared entity runtime foundation implemented by PR #139; dormant for first release.
 - **#128–#130** — entity appearances, interventions, reactions, and traces deferred.
 - **#131** — restrained ambient motion; only after a useful Index surface exists.
-
-
 
 ## 6. Engineering storytelling direction
 

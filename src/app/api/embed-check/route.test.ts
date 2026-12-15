@@ -58,7 +58,6 @@ describe("GET /api/embed-check", () => {
     });
   });
 
-
   it("does not follow redirects to another destination", async () => {
     const redirect = new Response(null, {
       status: 302,
