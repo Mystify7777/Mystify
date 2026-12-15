@@ -227,7 +227,9 @@ export function DesktopIcons({
           ref={menuRef}
           role="menu"
           aria-label={`${menu.icon.title} options`}
-          className="fixed z-50 min-w-44 overflow-hidden rounded-lg border border-white/15 bg-observatory-panel py-1 shadow-2xl"
+          // The section is pointer-events-none so the empty desktop stays clickable;
+          // the menu must opt back in, or clicks fall through to what is under it.
+          className="pointer-events-auto fixed z-50 min-w-44 overflow-hidden rounded-lg border border-white/15 bg-observatory-panel py-1 shadow-2xl"
           style={{
             left: Math.min(menu.x, window.innerWidth - 190),
             top: Math.min(menu.y, window.innerHeight - 100),
