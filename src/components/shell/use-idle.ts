@@ -20,10 +20,11 @@ const ACTIVITY = [
  * false again at the next one. Activity only records a timestamp: the timer is
  * re-armed once per period rather than once per mouse move.
  */
-export function useIdle(ms: number = IDLE_MS): boolean {
+export function useIdle(ms: number = IDLE_MS, enabled = true): boolean {
   const [idle, setIdle] = useState(false);
 
   useEffect(() => {
+    if (!enabled) return;
     let last = Date.now();
     let isIdle = false;
     let timer = 0;
@@ -57,7 +58,7 @@ export function useIdle(ms: number = IDLE_MS): boolean {
       for (const name of ACTIVITY)
         window.removeEventListener(name, onActivity, { capture: true });
     };
-  }, [ms]);
+  }, [ms, enabled]);
 
-  return idle;
+  return enabled && idle;
 }

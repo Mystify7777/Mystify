@@ -70,6 +70,18 @@ describe("useIdle", () => {
     inner.remove();
   });
 
+  it("does nothing at all when switched off", () => {
+    const add = vi.spyOn(window, "addEventListener");
+    const { result } = renderHook(() => useIdle(1000, false));
+
+    advance(5000);
+
+    expect(result.current).toBe(false);
+    expect(add).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+    add.mockRestore();
+  });
+
   it("stops listening and counting when it goes away", () => {
     const remove = vi.spyOn(window, "removeEventListener");
     const { unmount } = renderHook(() => useIdle(1000));

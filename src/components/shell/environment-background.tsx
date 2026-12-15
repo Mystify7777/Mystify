@@ -4,7 +4,7 @@ import { AmbientGeometry } from "./ambient-geometry";
 /**
  * Decorative backdrop for the gateway and each mode. Images, shading and the
  * gradient fallback are all CSS (see globals.css), so a missing file needs no
- * error handling. Explorer also carries a faint ambient layer.
+ * error handling. Every mode also carries a faint ambient layer.
  */
 export function EnvironmentBackground({
   mode,

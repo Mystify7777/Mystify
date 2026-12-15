@@ -16,24 +16,34 @@ const field = (container: HTMLElement) =>
   container.querySelector(".ambient-geometry");
 
 describe("ambient geometry", () => {
-  it("draws only behind Explorer", () => {
-    for (const mode of ["recruiter", "engineer", null] as const) {
-      const { container, unmount } = render(<AmbientGeometry mode={mode} />);
-      expect(field(container), String(mode)).toBeNull();
-      unmount();
-    }
-    const { container } = render(<AmbientGeometry mode="explorer" />);
-    expect(field(container)).not.toBeNull();
+  it.each(["recruiter", "explorer", "engineer"] as const)(
+    "draws behind %s, and carries its mode",
+    (mode) => {
+      const { container } = render(<AmbientGeometry mode={mode} />);
+
+      expect(field(container)?.getAttribute("data-mode")).toBe(mode);
+      expect(container.querySelectorAll("svg.ambient-breathe")).toHaveLength(3);
+    },
+  );
+
+  it("draws nothing before a mode is chosen", () => {
+    const { container } = render(<AmbientGeometry mode={null} />);
+
+    expect(field(container)).toBeNull();
   });
 
-  it("is decoration: hidden from assistive technology, no text, three layers", () => {
-    const { container } = render(<AmbientGeometry mode="explorer" />);
+  it.each(["recruiter", "explorer", "engineer"] as const)(
+    "is decoration in %s: hidden from assistive technology, no text, nothing to focus",
+    (mode) => {
+      const { container } = render(<AmbientGeometry mode={mode} />);
 
-    expect(field(container)?.getAttribute("aria-hidden")).toBe("true");
-    expect(container.textContent).toBe("");
-    expect(container.querySelectorAll("svg.ambient-breathe")).toHaveLength(3);
-    expect(container.querySelector("a, button, input, [tabindex]")).toBeNull();
-  });
+      expect(field(container)?.getAttribute("aria-hidden")).toBe("true");
+      expect(container.textContent).toBe("");
+      expect(
+        container.querySelector("a, button, input, [tabindex]"),
+      ).toBeNull();
+    },
+  );
 
   it("gives each layer its own cycle and phase, so they never breathe together", () => {
     const { container } = render(<AmbientGeometry mode="explorer" />);
@@ -48,7 +58,20 @@ describe("ambient geometry", () => {
     expect(new Set(styles.map(([, delay]) => delay)).size).toBe(3);
   });
 
-  it("starts drifting only after the idle period, and settles back on interaction", () => {
+  it("marks Explorer as the only mode that drifts", () => {
+    const drift = (mode: "recruiter" | "explorer" | "engineer") => {
+      const { container, unmount } = render(<AmbientGeometry mode={mode} />);
+      const value = field(container)?.getAttribute("data-drift");
+      unmount();
+      return value;
+    };
+
+    expect(drift("explorer")).toBe("true");
+    expect(drift("recruiter")).toBe("false");
+    expect(drift("engineer")).toBe("false");
+  });
+
+  it("starts drifting in Explorer only after the idle period, and settles back on interaction", () => {
     const { container } = render(<AmbientGeometry mode="explorer" />);
     expect(field(container)?.getAttribute("data-idle")).toBe("false");
 
@@ -58,6 +81,21 @@ describe("ambient geometry", () => {
     act(() => void window.dispatchEvent(new Event("pointermove")));
     expect(field(container)?.getAttribute("data-idle")).toBe("false");
   });
+
+  it.each(["recruiter", "engineer"] as const)(
+    "never goes idle in %s, and does not even listen for activity",
+    (mode) => {
+      const add = vi.spyOn(window, "addEventListener");
+      const { container } = render(<AmbientGeometry mode={mode} />);
+
+      act(() => void vi.advanceTimersByTime(IDLE_MS * 3));
+
+      expect(field(container)?.getAttribute("data-idle")).toBe("false");
+      expect(add.mock.calls.map(([name]) => name)).not.toContain("pointermove");
+      expect(vi.getTimerCount()).toBe(0);
+      add.mockRestore();
+    },
+  );
 
   it("pauses while the tab is hidden and resumes when it is back", () => {
     const hidden = vi.spyOn(document, "hidden", "get");
@@ -85,14 +123,18 @@ describe("ambient geometry", () => {
     expect(document.activeElement).toBe(document.body);
   });
 
-  it("sits inside the environment backdrop for Explorer only", () => {
-    const explorer = render(<EnvironmentBackground mode="explorer" />);
-    expect(
-      explorer.container.querySelector(".observatory-env .ambient-geometry"),
-    ).not.toBeNull();
-    explorer.unmount();
-
-    const engineer = render(<EnvironmentBackground mode="engineer" />);
-    expect(engineer.container.querySelector(".ambient-geometry")).toBeNull();
+  it("sits inside the environment backdrop in every mode, and not at the gateway", () => {
+    for (const mode of ["recruiter", "explorer", "engineer"] as const) {
+      const { container, unmount } = render(
+        <EnvironmentBackground mode={mode} />,
+      );
+      expect(
+        container.querySelector(".observatory-env .ambient-geometry"),
+        mode,
+      ).not.toBeNull();
+      unmount();
+    }
+    const gateway = render(<EnvironmentBackground mode={null} />);
+    expect(gateway.container.querySelector(".ambient-geometry")).toBeNull();
   });
 });

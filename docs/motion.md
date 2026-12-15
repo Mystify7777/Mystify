@@ -1,6 +1,6 @@
 # Motion in the Observatory
 
-The rule: **the visitor should not consciously notice it.** Motion is atmosphere or feedback, never a request for attention, and it never implies that something is happening that is not. This is the working reference for #131; it follows the current brief's Motion and theme direction. Dated 13 December 2026.
+The rule: **the visitor should not consciously notice it.** Motion is atmosphere or feedback, never a request for attention, and it never implies that something is happening that is not. This is the working reference for #131; it follows the current brief's Motion and theme direction. Revised 15 December 2026 to cover all three modes.
 
 ## Three kinds of motion
 
@@ -18,20 +18,24 @@ Everything else stays still. Ambient motion must pass four checks: it animates o
 
 ## Per mode
 
-| Mode      | Ambient                                                       | Why                                                                                                     |
-| --------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Recruiter | none                                                          | The clearest, least animated perspective                                                                |
-| Explorer  | three faint line clusters that breathe, and a long-idle drift | More atmospheric and observant                                                                          |
-| Engineer  | none                                                          | Precision is not helped by movement; unexplained "data flow" would also imply activity that is not real |
+One component draws all three (`AmbientGeometry`, over one shared stylesheet). The mode only changes how strongly the lines are felt. Intensity runs quietest first: Recruiter, Engineer, Explorer.
+
+| Mode      | Accent | Lines at their brightest | Breathing                                            | Idle drift | Why                                                                                               |
+| --------- | ------ | ------------------------ | ---------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------- |
+| Recruiter | amber  | 9%                       | smallest swing (down to 80%), slowest (×1.4)         | no         | The clearest perspective; the lines are barely there                                              |
+| Engineer  | cyan   | 14%                      | restrained swing (down to 60%), slightly slow (×1.2) | no         | Precise and operational; no particles or "data flow", which would imply activity that is not real |
+| Explorer  | violet | 20%                      | widest swing (down to 35%), base pace                | yes        | More atmospheric and observant                                                                    |
+
+The values live in `.ambient-geometry[data-mode="…"]` in `globals.css`, and `src/app/ambient-css.test.ts` keeps the ordering and Explorer's shipped intensity from drifting.
 
 ## What #131 added
 
-- **Breathing:** three SVG layers behind Explorer, each on its own 4.5–6.5 s cycle and phase, so they never pulse together. Lines sit at about 20% stroke opacity at their brightest, behind all content. They depict no project or relationship.
-- **Idle drift:** after 5 minutes with no pointer, key, wheel, touch or scroll, the field moves 2.5 px by 2 px over 60 s, once. At the next interaction it eases back over 1.6 s. Nothing else changes: no content, focus or state.
+- **Breathing, in every mode:** three SVG layers behind the content, each on its own 4.5–6.5 s cycle and phase (stretched by the mode's pace), so they never pulse together. They depict no project or relationship, carry no text, and take no pointer input.
+- **Idle drift, Explorer only:** after 5 minutes with no pointer, key, wheel, touch or scroll, the field moves 2.5 px by 2 px over 60 s, once. At the next interaction it eases back over 1.6 s. Nothing else changes: no content, focus or state. The other modes do not drift, and their component does not listen for activity at all.
 - **Pause:** breathing pauses while the tab is hidden.
 - **Reduced motion:** the lines stay, perfectly still. Both the system setting and the app's own (`html[data-motion="reduced"]`) are honoured.
 - **Phones:** two layers instead of three, and no drift.
-- **Cost:** CSS only, opacity and transform, three small layers; no JavaScript runs per frame. The only script is one passive event listener set, which records a timestamp.
+- **Cost:** CSS only, opacity and transform, three small layers; no JavaScript runs per frame. In Explorer a passive listener set records a timestamp; the other modes run no script at all.
 
 `src/app/ambient-css.test.ts` guards the stylesheet side of those rules.
 
@@ -44,6 +48,6 @@ Everything else stays still. Ambient motion must pass four checks: it animates o
 
 ## Hand-offs
 
-- **#125 (Index):** not built, so nothing here yet. Historical references to prefer over literal copying: nodes outward from the Core about 40 ms per layer, lines after their nodes by about 80 ms with a draw of about 200 ms, node feedback 150–200 ms. Explorer connection lines can reuse `ambient-breathe`. Engineer data-flow particles should appear only if they are drawn from real relationships; a particle on a decorative line would imply activity that does not exist.
+- **#125 (Index):** not built, so nothing here yet. Historical references to prefer over literal copying: nodes outward from the Core about 40 ms per layer, lines after their nodes by about 80 ms with a draw of about 200 ms, node feedback 150–200 ms. Connection lines can reuse `ambient-breathe` and the per-mode intensity variables. Engineer data-flow particles should appear only if they are drawn from real relationships; a particle on a decorative line would imply activity that does not exist.
 - **#130 (entities):** untouched. Reactions and traces are its own lifecycle.
 - **#94 (responsive):** mobile treatment above is the starting point; review on real devices is still open.

@@ -5,16 +5,16 @@ import type { ObservatoryMode } from "@/lib/observatory-mode";
 import { IDLE_MS, useIdle } from "./use-idle";
 
 /**
- * Faint connection lines behind Explorer. They are atmosphere, not data: they
- * depict no project, relationship or activity, carry no text, and are hidden
- * from assistive technology. Each layer breathes slowly and out of step with
- * the others; after a long idle the whole field drifts a few pixels and eases
- * back at the next interaction. All motion is CSS (opacity and transform
- * only), and it stops with reduced motion, in a hidden tab, and on its own
- * simplified terms on phones; see globals.css and docs/motion.md.
- *
- * Recruiter stays still on purpose, and Engineer's precision is not helped by
- * movement, so neither draws anything.
+ * Faint connection lines behind every mode. They are atmosphere, not data:
+ * they depict no project, relationship or activity, carry no text, and are
+ * hidden from assistive technology. One component serves all three modes; the
+ * mode only sets how strongly it is felt (colour, line strength, how far the
+ * breathing swings and how fast), in CSS, quietest first: Recruiter, then
+ * Engineer, then Explorer. Only Explorer drifts: after a long idle its field
+ * moves a few pixels and eases back at the next interaction. All motion is
+ * CSS (opacity and transform only), and it stops with reduced motion and in a
+ * hidden tab, and is simplified on phones; see globals.css and
+ * docs/motion.md.
  */
 
 // Lines run mostly toward the edges, where there is no content to read over.
@@ -72,8 +72,16 @@ const LAYERS: readonly {
   },
 ];
 
-function ExplorerGeometry({ idleMs }: { idleMs: number }) {
-  const idle = useIdle(idleMs);
+/** Only Explorer drifts. The others breathe and otherwise stay put. */
+const DRIFTS: Record<ObservatoryMode, boolean> = {
+  recruiter: false,
+  explorer: true,
+  engineer: false,
+};
+
+function Geometry({ mode, idleMs }: { mode: ObservatoryMode; idleMs: number }) {
+  const drifts = DRIFTS[mode];
+  const idle = useIdle(idleMs, drifts);
   const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
@@ -87,6 +95,8 @@ function ExplorerGeometry({ idleMs }: { idleMs: number }) {
     <div
       aria-hidden="true"
       className="ambient-geometry"
+      data-mode={mode}
+      data-drift={drifts}
       data-idle={idle}
       data-paused={hidden}
     >
@@ -106,7 +116,11 @@ function ExplorerGeometry({ idleMs }: { idleMs: number }) {
             preserveAspectRatio="xMidYMid slice"
             focusable="false"
           >
-            <g stroke="currentColor" strokeOpacity={0.2} strokeWidth={1}>
+            <g
+              stroke="currentColor"
+              strokeWidth={1}
+              style={{ strokeOpacity: "var(--ambient-line)" }}
+            >
               {layer.lines.map(([x1, y1, x2, y2]) => (
                 <line
                   key={`${x1}-${y1}-${x2}-${y2}`}
@@ -118,7 +132,10 @@ function ExplorerGeometry({ idleMs }: { idleMs: number }) {
                 />
               ))}
             </g>
-            <g fill="currentColor" fillOpacity={0.28}>
+            <g
+              fill="currentColor"
+              style={{ fillOpacity: "var(--ambient-node)" }}
+            >
               {layer.nodes.map(([x, y]) => (
                 <circle key={`${x}-${y}`} cx={x} cy={y} r={2.5} />
               ))}
@@ -137,5 +154,5 @@ export function AmbientGeometry({
   mode: ObservatoryMode | null;
   idleMs?: number;
 }) {
-  return mode === "explorer" ? <ExplorerGeometry idleMs={idleMs} /> : null;
+  return mode ? <Geometry mode={mode} idleMs={idleMs} /> : null;
 }

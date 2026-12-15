@@ -178,10 +178,40 @@ a {
   overflow: hidden;
   contain: strict;
   pointer-events: none;
-  color: var(--observatory-violet);
+  color: var(--ambient-color, var(--observatory-violet));
 }
 
-/* After a long idle the field moves a couple of pixels, once, very slowly. */
+/*
+ * How strongly each mode feels it, quietest first. Line and node strength are
+ * how visible the lines are at their brightest; trough is how dim they get at
+ * the bottom of a breath (closer to 1 means a smaller swing); pace stretches
+ * the cycle (higher is slower).
+ */
+.ambient-geometry[data-mode="recruiter"] {
+  --ambient-color: var(--observatory-amber);
+  --ambient-line: 0.09;
+  --ambient-node: 0.14;
+  --ambient-trough: 0.8;
+  --ambient-pace: 1.4;
+}
+
+.ambient-geometry[data-mode="engineer"] {
+  --ambient-color: var(--observatory-cyan);
+  --ambient-line: 0.14;
+  --ambient-node: 0.2;
+  --ambient-trough: 0.6;
+  --ambient-pace: 1.2;
+}
+
+.ambient-geometry[data-mode="explorer"] {
+  --ambient-color: var(--observatory-violet);
+  --ambient-line: 0.2;
+  --ambient-node: 0.28;
+  --ambient-trough: 0.35;
+  --ambient-pace: 1;
+}
+
+/* Only a field marked as drifting (Explorer) moves, once, very slowly, after a long idle. */
 .ambient-drift {
   position: absolute;
   inset: 0;
@@ -189,7 +219,7 @@ a {
   transition: transform var(--motion-return) ease-out;
 }
 
-.ambient-geometry[data-idle="true"] .ambient-drift {
+.ambient-geometry[data-drift="true"][data-idle="true"] .ambient-drift {
   transform: translate3d(2.5px, -2px, 0);
   transition: transform var(--motion-drift) linear;
 }
@@ -201,14 +231,15 @@ a {
   height: 100%;
   opacity: 0.7;
   will-change: opacity;
-  animation: ambient-breathe var(--breath, var(--motion-breath)) ease-in-out
-    infinite alternate;
+  animation: ambient-breathe
+    calc(var(--breath, var(--motion-breath)) * var(--ambient-pace, 1))
+    ease-in-out infinite alternate;
   animation-delay: var(--breath-delay, 0s);
 }
 
 @keyframes ambient-breathe {
   from {
-    opacity: 0.35;
+    opacity: var(--ambient-trough, 0.35);
   }
 
   to {
@@ -227,7 +258,7 @@ a {
     display: none;
   }
 
-  .ambient-geometry[data-idle="true"] .ambient-drift {
+  .ambient-geometry[data-drift="true"][data-idle="true"] .ambient-drift {
     transform: none;
   }
 }
@@ -240,7 +271,7 @@ a {
   }
 
   .ambient-drift,
-  .ambient-geometry[data-idle="true"] .ambient-drift {
+  .ambient-geometry[data-drift="true"][data-idle="true"] .ambient-drift {
     transform: none;
     transition: none;
   }
@@ -252,7 +283,9 @@ html[data-motion="reduced"] .ambient-breathe {
 }
 
 html[data-motion="reduced"] .ambient-drift,
-html[data-motion="reduced"] .ambient-geometry[data-idle="true"] .ambient-drift {
+html[data-motion="reduced"]
+  .ambient-geometry[data-drift="true"][data-idle="true"]
+  .ambient-drift {
   transform: none;
   transition: none;
 }
