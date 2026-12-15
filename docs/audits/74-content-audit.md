@@ -6,10 +6,10 @@ Repositories read: CyberShield `a599a1a`, Halotask-Pro `07a135b`, StockSphere `1
 
 ## Summary
 
-- Every record has an explicit `deploymentStatus`: four `VERIFIED_LIVE` (owner-checked), two `URL_RECORDED`, five `NOT_DEPLOYED`, one `NOT_APPLICABLE` (DevLens).
-- The registry now holds 1 constraint and 12 tradeoffs across three projects (CyberShield, DevLens, AquaVeda v2), approved for inclusion and linked to sources. Two CyberShield exchange classifications are intentionally omitted pending owner confirmation. Observations are still empty.
-- AquaVeda v1 now points at the `AquaVeda2` repository and is recorded as `DORMANT` and not deployed, per the owner (hiatus; deployment deferred; mostly complete except UI polish).
-- Unresolved: CyberShield contribution wording.
+- Every record has an explicit `deploymentStatus`: six `VERIFIED_LIVE` (owner-checked), zero `URL_RECORDED`, five `NOT_DEPLOYED`, one `NOT_APPLICABLE` (DevLens).
+- The registry holds 1 constraint and 12 tradeoffs across CyberShield, DevLens, and AquaVeda v2. The two previously unclassified CyberShield exchanges now have explicitly labelled architectural inferences; they are not presented as confirmed recollections of the original motivations. Observations remain empty.
+- AquaVeda v1 points at the `AquaVeda2` repository and remains `DORMANT` and not deployed, per the owner.
+- CyberShield contribution wording is now owner-confirmed: the user was project lead and primary developer, built the application from scratch, and used AI agents as development tools; Aditya made genuine contributions to selected frontend work.
 
 ## Changes in this PR
 
@@ -17,7 +17,7 @@ Repositories read: CyberShield `a599a1a`, Halotask-Pro `07a135b`, StockSphere `1
 | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
 | `deploymentStatus` on all 12 records                                                                                                                   | Owner confirmation, repo docs and config                                                       |
 | HaloTask Pro repository `Halotask-Pro`; URL `https://halotask-pro.vercel.app`                                                                          | Owner confirmed canonical URL; the old repository name does not exist on GitHub                |
-| ShopStock deployment `https://shopstock-beta.vercel.app`, status `URL_RECORDED`                                                                        | Owner confirmed it is deployed; liveness not checked                                           |
+| ShopStock deployment `https://shopstock-beta.vercel.app`, status `VERIFIED_LIVE`                                                                        | Owner confirmed public application is live                                                     |
 | Sweety, Word Wizards, Mystify Observatory set `NOT_DEPLOYED`                                                                                           | Owner confirmation                                                                             |
 | Good Finds: removed `maturity.inDevelopment`; stays `PLANNED` and `NOT_DEPLOYED`                                                                       | Owner confirmed it is only planned                                                             |
 | AquaVeda v1 repository `AquaVeda` → `AquaVeda2`; stack React, Vite, Node.js, Express, MongoDB, Leaflet; status `COMPLETED` → `DORMANT`; `NOT_DEPLOYED` | Owner gave the repository, status and deployment; `client/package.json`, `server/package.json` |
@@ -36,14 +36,14 @@ Side effect 2: with `inDevelopment` removed, Good Finds leaves the "Active devel
 | Project             | Status         | Basis                                                            |
 | ------------------- | -------------- | ---------------------------------------------------------------- |
 | CyberShield         | VERIFIED_LIVE  | Owner checked                                                    |
-| HaloTask Pro        | URL_RECORDED   | Owner chose the canonical URL only; not confirmed live           |
+| HaloTask Pro        | VERIFIED_LIVE  | Owner confirmed public application is live                        |
 | StockSphere         | VERIFIED_LIVE  | Owner checked                                                    |
 | AquaVeda v0         | VERIFIED_LIVE  | Owner checked                                                    |
 | AquaVeda v1         | NOT_DEPLOYED   | Owner: deployment deferred; project on hiatus (status `DORMANT`) |
 | AquaVeda v2         | VERIFIED_LIVE  | Owner checked                                                    |
 | DevLens             | NOT_APPLICABLE | Library; see distribution below                                  |
 | Mystify Observatory | NOT_DEPLOYED   | Owner confirmation (release work is tracked in #19)              |
-| ShopStock           | URL_RECORDED   | Owner confirmed it is deployed; liveness not checked             |
+| ShopStock           | VERIFIED_LIVE  | Owner confirmed public application is live                        |
 | Sweety              | NOT_DEPLOYED   | Owner confirmation                                               |
 | Good Finds          | NOT_DEPLOYED   | Owner confirmation; the repo has no application code             |
 | Word Wizards        | NOT_DEPLOYED   | Owner confirmation                                               |
@@ -56,14 +56,14 @@ Added in #39 (28 Aug 2026) and removed in `6b850fb` (11 Dec 2026). No six-projec
 
 ## Contribution wording
 
-The registry has no contribution field, and none was added for this. Owner-confirmed wording, for use when one exists:
+The registry has no contribution field, and none was added for this. The following owner-confirmed wording belongs in portfolio/project presentation content, not as a new registry field:
 
 | Project      | Wording                                                                                                   |
 | ------------ | --------------------------------------------------------------------------------------------------------- |
 | Word Wizards | "I led the team."                                                                                         |
 | AquaVeda v0  | "SIH team project; I contributed as a team member."                                                       |
 | AquaVeda v2  | "I rebuilt the platform using Next.js."                                                                   |
-| CyberShield  | **Not supplied. Individual contribution remains unconfirmed**; it is not inferred from commit authorship. |
+| CyberShield  | "Project lead and primary developer; built the application from scratch and led its implementation across the product. Used AI agents as development tools. Aditya contributed selected frontend work." |
 
 ## Decision records in the registry
 
@@ -87,7 +87,7 @@ All are owner-approved. Each record carries its evidence label and source links.
 | Network requests reported once, on completion; no event for requests that never settle                     | [ADR-0010](https://github.com/Mystify7777/devlens/blob/6b5e2e15b9f1b283b896a670f0c0add57d2c8b5d/docs/adr/0010-network-plugin.md) |
 | Session import lives in the panel, not a separate package                                                  | [ADR-0011](https://github.com/Mystify7777/devlens/blob/6b5e2e15b9f1b283b896a670f0c0add57d2c8b5d/docs/adr/0011-session-import.md) |
 
-Not entered: **ADR-0013 (React integration)**. The ADR records that its package did not exist when it was accepted, and a record could imply the decision was implemented. The DevLens README's test count (879) was not re-run, so no test figure is recorded.
+Not entered: **ADR-0013 (React integration)**. The ADR records that its package did not exist when it was accepted, and a record could imply the decision was implemented. The DevLens README's test count of **879** was independently reproduced by the owner; this is a repository test-count claim, not a fresh run performed during this audit.
 
 ### AquaVeda v2 (`cb21070`, accepted ADRs)
 
@@ -103,11 +103,11 @@ Implementation checks: `server/` exists beside the Next.js app; `Issue.statusHis
 
 ### How exchange and status were chosen
 
-The registry's vocabulary is fixed: performance, simplicity, cost, flexibility, maintainability, reliability. `status` is `ACCEPTED` where an ADR says Accepted, and `REVISITING` for the process-local worker, because its distributed queue is planned. `exchange` is recorded only where the source supports a defensible classification. The process-local worker and job/report split retain their approved tradeoff records, but their `exchange` fields are intentionally omitted: the sources do not establish the actual gain/cost pair. These classifications are left open for the owner to establish later. Network completion events and session import also have **no exchange**, because their ADRs name no cost the vocabulary covers.
+The registry's vocabulary is fixed: performance, simplicity, cost, flexibility, maintainability, reliability. `status` is `ACCEPTED` where an ADR says Accepted, and `REVISITING` for the process-local worker, because its distributed queue is planned. The two CyberShield exchanges are now recorded as **architectural inferences**, not as owner-confirmed recollections of the original motivations: the process-local worker favors simplicity over deployment/scaling flexibility; separate job/report models favor maintainability over a simpler single-model design. Their rationale fields explicitly disclose that inferential status. Network completion events and session import still have **no exchange**, because their ADRs name no cost the vocabulary covers.
 
 ## Reviewed, not entered
 
-HaloTask Pro and ShopStock have not been approved for entry.
+HaloTask Pro and ShopStock remain reviewed but not entered as decision records; the owner has now confirmed both public applications are live.
 
 **HaloTask Pro** ([engineering decisions](https://github.com/Mystify7777/stories/blob/master/stories/halotask-pro/engineering-decisions.md), repo `docs/logs.md`, `docs/context.md`). The stories file calls itself a chronology, not proof that features were complete, tests passed or deployments were healthy. I read it and the log lines named below; I did not open each commit.
 
@@ -129,10 +129,18 @@ HaloTask Pro and ShopStock have not been approved for entry.
 
 No sourced Observation turned up in any reviewed material, so Observations stay empty.
 
+## Resolved by the owner
+
+- **CyberShield contribution:** project lead and primary developer; built the application from scratch and led implementation across the product, using AI agents as development tools. Aditya made genuine contributions to selected frontend work. GitHub commit authorship remains supporting evidence for individual changes, not the sole basis for the overall role.
+- **HaloTask Pro and ShopStock:** owner confirmed both public applications are live; registry status is `VERIFIED_LIVE`.
+- **DevLens README test count:** owner confirmed the README's 879-test count was independently reproduced.
+- **CyberShield exchange classifications:** recorded as architectural inferences, explicitly distinguished from confirmed original motivation.
+
 ## Still unresolved
 
-1. **CyberShield contribution:** wording not supplied; commit history shows other contributors, but no role is inferred.
+1. Whether the inferred original motivations for the two CyberShield exchanges exactly match the owner's recollection. The current records are labelled as inferences and can be revised without treating them as historical fact.
+2. Whether to add further owner-authored context about AI-agent use beyond the concise contribution wording.
 
-## Resolved by the owner
+## Previously resolved by the owner
 
 - **AquaVeda v1:** repository `AquaVeda2`; deployment deferred; status hiatus ("abandoned but mostly complete, UI polish left"). The README warning in `AquaVeda2` that sign-in is broken because of an SMTP/Resend conflict is stale and was not used.

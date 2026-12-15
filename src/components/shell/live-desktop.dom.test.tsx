@@ -114,7 +114,7 @@ describe("Explorer and Engineer desktops", () => {
         "shopstock",
       ]);
       expect(icon("cybershield").textContent).toContain("Verified live");
-      expect(icon("halotask").textContent).toContain("URL recorded");
+      expect(icon("halotask").textContent).toContain("Verified live");
       const desktop = screen.getByRole("region", {
         name: `${mode === "explorer" ? "Explorer" : "Engineer"} desktop`,
       });

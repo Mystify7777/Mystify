@@ -39,7 +39,7 @@ const projects: RegistryData["projects"] = [
     type: "APPLICATION",
     uiSurface: "Web application",
     status: "ACTIVE",
-    deploymentStatus: "URL_RECORDED",
+    deploymentStatus: "VERIFIED_LIVE",
     deployment: {
       platform: "VERCEL",
       environment: "PRODUCTION",
@@ -199,7 +199,7 @@ const projects: RegistryData["projects"] = [
     uiSurface: "Mobile-first PWA",
     apiSurface: "Node.js and Express inventory API",
     status: "ACTIVE",
-    deploymentStatus: "URL_RECORDED",
+    deploymentStatus: "VERIFIED_LIVE",
     deployment: {
       platform: "VERCEL",
       environment: "PRODUCTION",
@@ -324,10 +324,10 @@ const tradeoffs: RegistryData["tradeoffs"] = [
     name: "Process-local TrustScan worker",
     summary:
       "TrustScan jobs run in a background worker inside the API process, with atomic claims, idempotent report persistence, retries and recovery of queued or running jobs on restart. Concurrency and rate limits are enforced per process.",
-    // exchange intentionally omitted: the actual gain/cost needs owner confirmation.
+    exchange: { gained: "SIMPLICITY", sacrificed: "FLEXIBILITY" },
     status: "REVISITING",
     rationale:
-      "Limit: a multi-instance deployment needs an external queue and rate limiter for fleet-wide enforcement. A Redis-backed or otherwise distributed queue is planned and NOT implemented. Evidence: verified implementation (process-local worker) and intended architecture (distributed queue). Sources: https://github.com/Mystify7777/CyberShield/blob/a599a1a6a23c44d79f9d258b90e2ec5f312169c3/docs/engineering/TRUSTSCAN_ARCHITECTURE.md; https://github.com/Mystify7777/CyberShield/blob/a599a1a6a23c44d79f9d258b90e2ec5f312169c3/server/src/services/trustscan/trustScanWorker.js; https://github.com/Mystify7777/stories/blob/master/stories/cybershield/engineering-decisions.md",
+      "Inferred exchange: keeping the worker in-process favors deployment and operational simplicity at the current scale; the corresponding limitation is reduced flexibility for independent worker scaling and fleet-wide coordination. This is an architectural inference from the implementation, not a confirmed recollection of the original motivation. Limit: a multi-instance deployment needs an external queue and rate limiter for fleet-wide enforcement. A Redis-backed or otherwise distributed queue is planned and NOT implemented. Evidence: verified implementation (process-local worker) and intended architecture (distributed queue). Sources: https://github.com/Mystify7777/CyberShield/blob/a599a1a6a23c44d79f9d258b90e2ec5f312169c3/docs/engineering/TRUSTSCAN_ARCHITECTURE.md; https://github.com/Mystify7777/CyberShield/blob/a599a1a6a23c44d79f9d258b90e2ec5f312169c3/server/src/services/trustscan/trustScanWorker.js; https://github.com/Mystify7777/stories/blob/master/stories/cybershield/engineering-decisions.md",
   },
   {
     id: "cybershield:tradeoff-job-report-split",
@@ -336,10 +336,10 @@ const tradeoffs: RegistryData["tradeoffs"] = [
     name: "Scan jobs and reports stored separately",
     summary:
       "TrustScan job state and completed report artifacts use separate persistence models (TrustScanJob, TrustScanReport) and distinct routes: authenticated history, and public read-only sharing.",
-    // exchange intentionally omitted: the source does not record the cost.
+    exchange: { gained: "MAINTAINABILITY", sacrificed: "SIMPLICITY" },
     status: "ACCEPTED",
     rationale:
-      "Cost: not recorded in the source. Evidence: authored decision, with both models present in the source. Sources: https://github.com/Mystify7777/stories/blob/master/stories/cybershield/engineering-decisions.md; https://github.com/Mystify7777/CyberShield/blob/a599a1a6a23c44d79f9d258b90e2ec5f312169c3/server/src/models/TrustScanJob.js; https://github.com/Mystify7777/CyberShield/blob/a599a1a6a23c44d79f9d258b90e2ec5f312169c3/server/src/models/TrustScanReport.js",
+      "Inferred exchange: separate models keep execution lifecycle state independent from completed report artifacts, improving maintainability at the cost of a more complex persistence boundary and coordination between job completion and report creation. This is an architectural inference from the models/routes, not a confirmed recollection of the original motivation. Evidence: authored decision, with both models present in the source. Sources: https://github.com/Mystify7777/stories/blob/master/stories/cybershield/engineering-decisions.md; https://github.com/Mystify7777/CyberShield/blob/a599a1a6a23c44d79f9d258b90e2ec5f312169c3/server/src/models/TrustScanJob.js; https://github.com/Mystify7777/CyberShield/blob/a599a1a6a23c44d79f9d258b90e2ec5f312169c3/server/src/models/TrustScanReport.js",
   },
   {
     id: "devlens:tradeoff-sync-event-bus",
