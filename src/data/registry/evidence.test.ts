@@ -15,9 +15,11 @@ describe("registry evidence", () => {
 
     expect(live).toEqual([
       "cybershield",
+      "halotask",
       "stocksphere",
       "aquaveda-v0",
       "aquaveda-v2",
+      "shopstock",
     ]);
   });
 
@@ -36,11 +38,11 @@ describe("registry evidence", () => {
     }
   });
 
-  it("records ShopStock as deployed but not verified", () => {
+  it("records ShopStock as verified live", () => {
     const shopstock = byId("shopstock");
 
     expect(shopstock.deployment?.url).toBe("https://shopstock-beta.vercel.app");
-    expect(shopstock.deploymentStatus).toBe("URL_RECORDED");
+    expect(shopstock.deploymentStatus).toBe("VERIFIED_LIVE");
   });
 
   it("does not claim Good Finds is in development while it is planned", () => {
