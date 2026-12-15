@@ -60,9 +60,7 @@ describe("credential data", () => {
       referenceId: "sih-2024-certificate",
     });
 
-    const reference = references.find(
-      (r) => r.id === "sih-2024-certificate",
-    )!;
+    const reference = references.find((r) => r.id === "sih-2024-certificate")!;
     expect(reference.url).toContain("139ZzkT9hDtwP8b4AkRgVIGYmCNS74aP1");
     expect(reference.credentialId).toContain("31721");
     expect(reference.credentialId).toContain("Alter Dime");

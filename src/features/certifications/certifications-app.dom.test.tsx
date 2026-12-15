@@ -28,18 +28,16 @@ describe("Credentials App", () => {
 
   it.each(MODES)("shows the certificate reference in %s", (mode) => {
     renderApp(mode);
-    const verified = document.querySelector(
-      "[data-verification='verified']",
-    )!;
+    const verified = document.querySelector("[data-verification='verified']")!;
     expect(verified.textContent).toContain(
       "SIH 2024 Software Grand Finale participation certificate",
     );
     expect(
-      verified.querySelector(
-        'a[href*="139ZzkT9hDtwP8b4AkRgVIGYmCNS74aP1"]',
-      ),
+      verified.querySelector('a[href*="139ZzkT9hDtwP8b4AkRgVIGYmCNS74aP1"]'),
     ).toBeTruthy();
-    expect(document.querySelector("[data-verification='unverified']")).toBeNull();
+    expect(
+      document.querySelector("[data-verification='unverified']"),
+    ).toBeNull();
   });
 
   it("shows no invented counts, ranks or links", () => {

@@ -17,7 +17,7 @@ Repositories read: CyberShield `a599a1a`, Halotask-Pro `07a135b`, StockSphere `1
 | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
 | `deploymentStatus` on all 12 records                                                                                                                   | Owner confirmation, repo docs and config                                                       |
 | HaloTask Pro repository `Halotask-Pro`; URL `https://halotask-pro.vercel.app`                                                                          | Owner confirmed canonical URL; the old repository name does not exist on GitHub                |
-| ShopStock deployment `https://shopstock-beta.vercel.app`, status `VERIFIED_LIVE`                                                                        | Owner confirmed public application is live                                                     |
+| ShopStock deployment `https://shopstock-beta.vercel.app`, status `VERIFIED_LIVE`                                                                       | Owner confirmed public application is live                                                     |
 | Sweety, Word Wizards, Mystify Observatory set `NOT_DEPLOYED`                                                                                           | Owner confirmation                                                                             |
 | Good Finds: removed `maturity.inDevelopment`; stays `PLANNED` and `NOT_DEPLOYED`                                                                       | Owner confirmed it is only planned                                                             |
 | AquaVeda v1 repository `AquaVeda` → `AquaVeda2`; stack React, Vite, Node.js, Express, MongoDB, Leaflet; status `COMPLETED` → `DORMANT`; `NOT_DEPLOYED` | Owner gave the repository, status and deployment; `client/package.json`, `server/package.json` |
@@ -36,14 +36,14 @@ Side effect 2: with `inDevelopment` removed, Good Finds leaves the "Active devel
 | Project             | Status         | Basis                                                            |
 | ------------------- | -------------- | ---------------------------------------------------------------- |
 | CyberShield         | VERIFIED_LIVE  | Owner checked                                                    |
-| HaloTask Pro        | VERIFIED_LIVE  | Owner confirmed public application is live                        |
+| HaloTask Pro        | VERIFIED_LIVE  | Owner confirmed public application is live                       |
 | StockSphere         | VERIFIED_LIVE  | Owner checked                                                    |
 | AquaVeda v0         | VERIFIED_LIVE  | Owner checked                                                    |
 | AquaVeda v1         | NOT_DEPLOYED   | Owner: deployment deferred; project on hiatus (status `DORMANT`) |
 | AquaVeda v2         | VERIFIED_LIVE  | Owner checked                                                    |
 | DevLens             | NOT_APPLICABLE | Library; see distribution below                                  |
 | Mystify Observatory | NOT_DEPLOYED   | Owner confirmation (release work is tracked in #19)              |
-| ShopStock           | VERIFIED_LIVE  | Owner confirmed public application is live                        |
+| ShopStock           | VERIFIED_LIVE  | Owner confirmed public application is live                       |
 | Sweety              | NOT_DEPLOYED   | Owner confirmation                                               |
 | Good Finds          | NOT_DEPLOYED   | Owner confirmation; the repo has no application code             |
 | Word Wizards        | NOT_DEPLOYED   | Owner confirmation                                               |
@@ -58,11 +58,11 @@ Added in #39 (28 Aug 2026) and removed in `6b850fb` (11 Dec 2026). No six-projec
 
 The registry has no contribution field, and none was added for this. The following owner-confirmed wording belongs in portfolio/project presentation content, not as a new registry field:
 
-| Project      | Wording                                                                                                   |
-| ------------ | --------------------------------------------------------------------------------------------------------- |
-| Word Wizards | "I led the team."                                                                                         |
-| AquaVeda v0  | "SIH team project; I contributed as a team member."                                                       |
-| AquaVeda v2  | "I rebuilt the platform using Next.js."                                                                   |
+| Project      | Wording                                                                                                                                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Word Wizards | "I led the team."                                                                                                                                                                                       |
+| AquaVeda v0  | "SIH team project; I contributed as a team member."                                                                                                                                                     |
+| AquaVeda v2  | "I rebuilt the platform using Next.js."                                                                                                                                                                 |
 | CyberShield  | "Project lead and primary developer; built the application from scratch and led its implementation across the product. Used AI agents as development tools. Aditya contributed selected frontend work." |
 
 ## Decision records in the registry
