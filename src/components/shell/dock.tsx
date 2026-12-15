@@ -24,7 +24,7 @@ interface DockProps {
 }
 
 const BUTTON =
-  "group/dock relative flex min-h-12 min-w-14 shrink-0 flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-xl px-2 pb-1.5 pt-1 font-mono text-[10px] transition duration-observatory motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2";
+  "group/dock relative flex min-h-12 min-w-14 shrink-0 flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-xl px-2 pb-1.5 pt-1 font-mono text-[10px] transition duration-observatory motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[rgb(var(--dock-accent))] focus-visible:shadow-[inset_0_0_12px_rgb(var(--dock-accent)/0.4)]";
 const IDLE = "text-observatory-ink/70";
 // Dimmed but still legible, at every width.
 const BLOCKED = "text-observatory-muted/70";
@@ -53,8 +53,7 @@ const ACCENT: Record<
 > = {
   recruiter: {
     text: "text-observatory-amber",
-    hover:
-      "hover:text-observatory-amber focus-visible:text-observatory-amber focus-visible:outline-observatory-amber",
+    hover: "hover:text-observatory-amber focus-visible:text-observatory-amber",
     solid: "bg-observatory-amber",
     ring: "border-white/10 group-hover/dock:border-observatory-amber/50 group-focus-visible/dock:border-observatory-amber/50",
     ringActive:
@@ -64,7 +63,7 @@ const ACCENT: Record<
   explorer: {
     text: "text-observatory-violet",
     hover:
-      "hover:text-observatory-violet focus-visible:text-observatory-violet focus-visible:outline-observatory-violet",
+      "hover:text-observatory-violet focus-visible:text-observatory-violet",
     solid: "bg-observatory-violet",
     ring: "border-white/10 group-hover/dock:border-observatory-violet/50 group-focus-visible/dock:border-observatory-violet/50",
     ringActive:
@@ -73,8 +72,7 @@ const ACCENT: Record<
   },
   engineer: {
     text: "text-observatory-cyan",
-    hover:
-      "hover:text-observatory-cyan focus-visible:text-observatory-cyan focus-visible:outline-observatory-cyan",
+    hover: "hover:text-observatory-cyan focus-visible:text-observatory-cyan",
     solid: "bg-observatory-cyan",
     ring: "border-white/10 group-hover/dock:border-observatory-cyan/50 group-focus-visible/dock:border-observatory-cyan/50",
     ringActive:
@@ -206,6 +204,24 @@ export function Dock({
   } | null>(null);
   const tipTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const edgeRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const stopRef = useRef<HTMLButtonElement | null>(null);
+  // Screen-reader text for the mode-specific name, spoken on keyboard focus.
+  const [announce, setAnnounce] = useState("");
+
+  const dockButtons = () =>
+    Array.from(navRef.current?.querySelectorAll("button") ?? []);
+  // The dock is one Tab stop; the arrow keys move within it. The stop is the
+  // last focused button, or the first one.
+  const applyStops = () => {
+    const all = dockButtons();
+    const stop =
+      stopRef.current && all.includes(stopRef.current)
+        ? stopRef.current
+        : all[0];
+    for (const button of all) button.tabIndex = button === stop ? 0 : -1;
+  };
+  useEffect(applyStops);
   const id = useId();
 
   const hideTip = () => {
@@ -390,11 +406,7 @@ export function Dock({
           aria-disabled={available ? undefined : true}
           aria-haspopup={available ? undefined : "dialog"}
           aria-describedby={available ? undefined : describe.restricted}
-          className={
-            available
-              ? look(active)
-              : `${BUTTON} ${BLOCKED} focus-visible:outline-current`
-          }
+          className={available ? look(active) : `${BUTTON} ${BLOCKED}`}
           onClick={(event) => {
             if (!available) return explain("engine-room", event.currentTarget);
             setNotice(null);
@@ -428,7 +440,7 @@ export function Dock({
           aria-disabled="true"
           aria-haspopup="dialog"
           aria-describedby={describe.terminalRestricted}
-          className={`${BUTTON} ${BLOCKED} focus-visible:outline-current`}
+          className={`${BUTTON} ${BLOCKED}`}
           onClick={(event) => explain("Terminal", event.currentTarget)}
         >
           <Face icon="terminal" ring={`border-white/10 ${DIM_RING}`} />
@@ -450,7 +462,7 @@ export function Dock({
         aria-disabled="true"
         aria-haspopup="dialog"
         aria-describedby={describe.unbuilt}
-        className={`${BUTTON} ${BLOCKED} focus-visible:outline-current`}
+        className={`${BUTTON} ${BLOCKED}`}
         onClick={(event) => explain(missing.title, event.currentTarget)}
       >
         <Face
@@ -579,7 +591,11 @@ export function Dock({
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-5 top-0 h-1 rounded-[50%/100%_100%_0_0] border-t border-[rgb(var(--dock-accent)/0.95)] opacity-0 transition-opacity duration-observatory motion-reduce:hidden [-webkit-mask-image:radial-gradient(80px_100%_at_var(--glow-x,-200px)_0,#000,transparent)] [mask-image:radial-gradient(80px_100%_at_var(--glow-x,-200px)_0,#000,transparent)] group-hover:opacity-100"
         />
+        <div role="status" className="sr-only">
+          {announce}
+        </div>
         <nav
+          ref={navRef}
           aria-label="Applications"
           className="flex min-w-0 gap-0.5 overflow-x-auto overscroll-x-contain rounded-2xl p-1 sm:gap-1"
           onPointerOver={(event) => {
@@ -589,10 +605,52 @@ export function Dock({
           onPointerLeave={hideTip}
           onClick={hideTip}
           onFocus={(event) => {
-            if (event.target.matches(":focus-visible"))
-              showTip(event.target, 0);
+            const button = (event.target as Element).closest("button");
+            if (!button) return;
+            stopRef.current = button;
+            applyStops();
+            if (!button.matches(":focus-visible")) return;
+            showTip(button, 0);
+            // Buttons that already describe themselves (locked, unbuilt) say
+            // why in that description; only add a name they don't have.
+            const text = button.dataset.tip ?? "";
+            setAnnounce(
+              button.hasAttribute("aria-describedby") ||
+                text === button.textContent
+                ? ""
+                : text,
+            );
           }}
-          onBlur={hideTip}
+          onBlur={() => {
+            hideTip();
+            setAnnounce("");
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              hideTip();
+              setAnnounce("");
+              return;
+            }
+            const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
+            if (!keys.includes(event.key)) return;
+            const all = dockButtons();
+            const from = all.indexOf(
+              (event.target as Element).closest("button") as HTMLButtonElement,
+            );
+            if (from < 0) return;
+            const last = all.length - 1;
+            const to =
+              event.key === "Home"
+                ? 0
+                : event.key === "End"
+                  ? last
+                  : (from +
+                      (event.key === "ArrowRight" ? 1 : -1) +
+                      all.length) %
+                    all.length;
+            event.preventDefault();
+            all[to]?.focus();
+          }}
         >
           {ORDER.map((entryId) =>
             entryId === "trash" ? (
