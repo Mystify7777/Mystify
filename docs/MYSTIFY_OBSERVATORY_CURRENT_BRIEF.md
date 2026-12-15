@@ -1,9 +1,9 @@
 # Mystify Observatory — Current Product & Implementation Brief
 
-**Version:** 1.5  
-**Updated:** 14 December 2026  
+**Version:** 1.6  
+**Updated:** 15 December 2026  
 **Repository:** https://github.com/Mystify7777/Mystify  
-**Repository snapshot:** `a5beb29c72c4224de7c266c1e282859515a36604`  
+**Repository snapshot:** `07375ca355b1b4b2631ff7be540f8f85b13000f3`  
 **Status:** Current working brief for implementation agents
 
 > This is the current working brief for product direction and implementation. It is not a constitution, a complete architecture specification, or proof that every described feature exists. Repository reality records what was present at the snapshot commit; product direction records the user's current decisions. Where they differ, preserve the product decision and record the implementation gap.
@@ -68,37 +68,39 @@ The user's current order is:
 3. CyberShield
 4. StockSphere
 
-This is presentation order, not a claim that all four are deployed or equally mature. Preserve AquaVeda's version history rather than flattening v0, v1, and v2 into one ambiguous implementation. The exact version shown as the primary AquaVeda experience and each project's public status/link still need confirmation.
+This is presentation order, not a claim that all four are deployed or equally mature. **AquaVeda v2 is the primary current experience.** Keep v0 and v1 as distinct historical versions in the existing Explorer and Engineer archive surfaces; do not remove them or make them compete with v2 in the main featured sequence. Preserve the explicit v0 → v1 → v2 lineage.
 
 **Known repository mismatch:** current registry maturity flags and old project ordering do not yet encode this latest user decision. Reconcile the data before using it as the final featured sequence. Do not infer that old registry flags override this brief.
 
 ### Project detail and app launch
 
 - Each project has a dedicated, full detail presentation.
-- Where a suitable live deployment exists and permits framing, an embedded app/iframe may be offered in addition to the detail page.
-- In Explorer and Engineer, project icons may use desktop-like interactions: primary click/tap launches the project experience; a secondary action opens project details.
-- Launching inside Observatory versus opening a separate page remains an implementation choice.
-- Never promise an embed before verifying the deployment exists and permits framing. Project detail must remain useful when embedding is unavailable.
+- Prefer opening suitable project experiences inside Observatory windows. Use the existing embed-check and LiveProjectFrame implementation: inspect the registered site's framing headers, embed when permitted, show a clear blocked state when the site refuses framing, and retain the new-tab fallback. An indeterminate header check may attempt the frame, but must keep the fallback visible.
+- Keep deployment verification separate from embeddability: `VERIFIED_LIVE` and `URL_RECORDED` are not interchangeable. A URL recorded but not verified must be labelled honestly even if its frame loads.
+- In Explorer and Engineer, project icons use desktop-like interactions: primary click/tap launches the project experience; a secondary action opens project details. Recruiter keeps its quick-access presentation.
+- Project detail remains useful when a project is unavailable, blocked, or cannot be embedded.
 - On touch devices, replace right-click with an accessible context action, long-press, or explicit details control.
 
 ### Profile and contributions
 
 - Open-source contributions are a distinct Profile section.
 - Include Hacktoberfest and other community contributions here.
-- A broader personal timeline can be decided later; it is not a blocker for the first build.
+- Include a chronological personal timeline covering education, internship, SIH, freeCodeCamp/community contributions, and relevant project/career milestones, using only verified dates and owner-confirmed facts.
+- Explorer presents this as an immersive, scroll-based narrative. Recruiter keeps a concise, quickly scannable profile by default and may expose an Immersive option; the exact behavior of that option remains open (stay within Profile or switch to Explorer).
 
 ### Deployment status and project claims
 
-- Prepare a repository/deployment inventory and ask the user to confirm public status and destination for each project.
-- Distinguish: live/deployed, in development, completed but undeployed, archived, and planned.
-- Registry fields and README statements are evidence to review, not automatic proof of current deployment availability.
+- Verify each project individually and distinguish: live/deployed, in development, completed but undeployed, archived, and planned.
+- Vercel account inspection on 15 December 2026 confirmed six linked projects with verified production domains and latest production deployments in `READY`: CyberShield, HaloTask Pro, StockSphere, AquaVeda v0, AquaVeda v2, and ShopStock. The Vercel team is on the Hobby plan.
+- AquaVeda v0 remains archived while its production deployment is still available; AquaVeda v1 is dormant and not deployed. DevLens is an active library (`NOT_APPLICABLE` deployment). Mystify Observatory, Sweety, and Word Wizards are active but not deployed. Good Finds is planned and not deployed.
+- A Vercel `READY` deployment and verified domain establish platform deployment state, not full application health. Run a browser smoke test before describing any project as production-ready.
 - Never invent deployment links, metrics, user impact, ownership, contributions, or implementation maturity.
 
 ### Wireframes and interaction scope
 
 - The locked wireframes are strong visual and interaction references, not pixel-perfect implementation contracts.
 - Preserve interactions that materially improve the experience.
-- If an interaction is too complex or blocks a useful release, simplify or defer it rather than stalling the product.
+- Release simplified, useful interfaces first. Revisit the full locked-wireframe interaction depth after the first release; simplify or defer complexity that blocks the visitor journeys.
 - Keep the Observatory identity and desktop-inspired language, but adapt the experience to the device.
 
 ### Motion and theme
@@ -114,16 +116,18 @@ This is presentation order, not a claim that all four are deployed or equally ma
 - Keep the current stack unless repository inspection shows a concrete reason to change it.
 - Do not introduce a backend merely because the product is called an Observatory.
 - Static, typed content is sufficient for initial portfolio content.
-- Persist last-selected mode in the browser; introduce server persistence only if a real requirement appears.
-- Start Explorer with category/technology browsing, project cards, evolution, and related projects. Add a relationship map progressively if it improves discovery.
-- Engineer Mode must not become a generic blog list. Build it as interactive, evidence-backed investigations using diagrams, timelines, cause/effect, architecture exploration, and case studies.
+- Persist last-selected mode and optional discovery history in the browser. Do not add a portfolio backend for the first release; revisit after release when the specific backend-dependent features are prioritized and their requirements are clear.
+- Initial hosting target is Vercel Free. No Observatory deployment exists yet; configure and verify the deployment only after the content/contact/release blockers are addressed.
+- Start Explorer with category/technology browsing, project cards, evolution, and related projects. A relationship map is approved when it uses explicit project/version relationships and verified engineering connections only; never infer or invent edges.
+- Older project versions remain available through the existing Explorer and Engineer archive surfaces.
+- Engineer Mode must not become a generic blog list. Build it as interactive, evidence-backed investigations using diagrams, timelines, cause/effect, architecture exploration, and case studies. The initial investigation sequence should cover HaloTask offline mutation lifecycle, CyberShield TrustScan, DevLens architecture, AquaVeda technical incidents, and other substantiated stories as they are researched.
 - Keep intended architecture separate from verified implementation/runtime behavior.
 
 ## 3. Repository reality check
 
 ### Repository snapshot and housekeeping
 
-The implementation snapshot is `master` at **`a5beb29c72c4224de7c266c1e282859515a36604`**, the merge commit for PR **#141** on 13 December 2026. Subsequent commits through 14 December updated this brief and backlog only; they did not change application code. PRs #142 and #143 remain open and are not included in the implementation snapshot.
+The implementation snapshot is `master` at **`c447f9479ba3e14003331ab9c27d6593737836ee`**, the merge commit for PR **#168** on 15 December 2026. PRs #142 and #143 are included in this snapshot, as are the later dock keyboard/reordering/arc changes from #164, #170, and #171.
 
 - PR #59's repository cleanup remains in effect: historical documents are under `docs/archive/`; the conversation archive remains under `Observatory_Archive/`. Historical source material was preserved.
 - PR #70 added Credentials and the Engine Room foundation.
@@ -138,8 +142,10 @@ The implementation snapshot is `master` at **`a5beb29c72c4224de7c266c1e282859515
 - PR #139 added the shared Entity Runtime foundation. Its existence does **not** authorize activating the deferred Knight/Fairy experience in the first release.
 - PR #140 added live-project desktop icons and project windows.
 - PR #141 replaced the separate Recruiter loader with the shared entrance and shortened the global intro to approximately 4.8 seconds.
-- PR #142 (open) adjusts Explorer project-opening behavior and makes its catalogue layout follow the resizable window width.
-- PR #143 (open) refines Recruiter dashboard panel styling and layout.
+- PR #142 merged Explorer project-opening behavior and made its catalogue layout follow the resizable window width.
+- PR #143 merged Recruiter dashboard panel styling and layout.
+- PR #168 added shared ambient breathing across modes and Explorer-only idle drift.
+- PR #164 added dock keyboard navigation/focus behavior; PR #170 added dock reordering with fixed Recruiter order, session-only Explorer order, and persisted Engineer order; PR #171 added dock arc geometry and drag-time arc recalculation.
 - The four production backgrounds are present at `public/images/backgrounds/{gateway,recruiter,explorer,engineer}.webp`. Their presence and repository sizes are verified; visual contrast/crop review against the live shell remains outstanding under #93/#94.
 - PR #99's Dock work landed in PR #100; status-bar work continued through PR #102, #132, and #135. Reconcile parent/child issue states rather than reopening completed implementation.
 
@@ -199,8 +205,8 @@ Do not replace this structure wholesale. Reuse the working shell and feature bou
 - Project view models apply mode-specific depth while preserving shared project facts.
 - AquaVeda v0 → v1 → v2 evolution data exists.
 - PR #140 added desktop icons and windows for projects with verified live destinations. Do not infer deployment status from the presence of an icon; the registry's verified status remains authoritative.
-- PR #142 is open and improves Explorer project-opening behavior and responsive layout inside resizable windows.
-- Remaining navigation, viewport, hydration, and accessibility follow-through is tracked by #56/#58 and the pending PR review.
+- PR #142 improved Explorer project-opening behavior and responsive layout inside resizable windows.
+- Remaining navigation, viewport, hydration, and accessibility follow-through is tracked by #56/#58 and integrated acceptance.
 
 **Explorer**
 
@@ -242,7 +248,7 @@ Project IDs: `cybershield`, `halotask`, `stocksphere`, `aquaveda-v0`, `aquaveda-
 
 These are repository counts, not a claim that the portfolio should display raw registry totals. Do not recreate unsupported August 2026 population counts from older context documents.
 
-### Current backlog and release follow-ups — 14 December 2026
+### Current backlog and release follow-ups — 15 December 2026
 
 The following is the current issue map, not a claim that every acceptance criterion has been re-tested on the deployed site. See the Roadmap issue #144 for the ordered execution path.
 
@@ -257,8 +263,8 @@ The following is the current issue map, not a claim that every acceptance criter
 
 **Core visitor journeys**
 
-- **#90** — Recruiter dashboard design/acceptance; PR #143 is open and should be reviewed before declaring the dashboard visual pass complete.
-- **#56** — project index discoverability, viewport behavior, narrow-screen visualization labels, hydration issue, and accessible descriptions; PR #142 is open against part of this scope.
+- **#90** — Recruiter dashboard refinement landed in PR #143; integrated acceptance remains.
+- **#56** — project index discoverability, viewport behavior, narrow-screen visualization labels, hydration issue, and accessible descriptions; PR #142 landed part of the Explorer opening/responsive work.
 - **#58** — shared Projects navigation and mode integration; verify against current desktop/live-project flows and #142 before closing.
 - **#71** — practical Explorer discovery/filtering; preserve real-data-only categories and the five approved Explorer areas.
 - **#88** — verify Profile provenance, URLs, contribution wording, and all-mode access.
@@ -273,8 +279,8 @@ The following is the current issue map, not a claim that every acceptance criter
 - **#123** — parent for the spatial Index.
 - **#125** — render sectors, nodes, and factual connections from the PR #138 world model.
 - **#126** — node inspection, discovery events, local history, and clear-history.
-- **#131** — restrained ambient motion after #125; lower priority.
-- **#145** — verify HaloTask's earlier-to-current evolution before adding a second discovery path.
+- **#131** — shared ambient motion implemented by PR #168; integrated review remains under #94.
+- **#145** — source research complete; evidence-backed chapter proposed in Stories PR #16. Discovery record remains a separate #126 task.
 - Entity implementation #128–#130 is deferred from first release by owner decision. PR #139's shared runtime is present but dormant.
 
 **Quality/performance cleanup**
@@ -295,7 +301,7 @@ The following is the current issue map, not a claim that every acceptance criter
 - #76 first-visit intro behavior was superseded by PR #141's shorter shared intro.
 - Older issues have now been reconciled: #6 was superseded by the dashboard direction; #7/#8/#11 are completed. #91 remains the shell integration umbrella until #98 and the combined dock/status composition are verified.
 
-The current branch also has two open PRs: **#142** (Explorer opening/responsive behavior) and **#143** (Recruiter dashboard visual refinement). PR #142 currently has failing Quality checks: 17 failures in one DOM test file share a stale test helper that looks for Discover on the desktop rather than in the Applications dock; a PR comment records the correction. PR #143's Quality checks are green. Neither PR is merged.
+PR #142 (Explorer project opening/responsive layout) and PR #143 (Recruiter dashboard refinement) are merged. PR #168 added the shared ambient motion system. PR #164 added dock keyboard navigation/focus behavior, and PR #170 added mode-specific dock reordering: fixed in Recruiter, page-session-only in Explorer, and localStorage-persisted in Engineer. These merged features still need integrated visual and interaction acceptance.
 
 ### Historical local smoke-test snapshot — 10 December 2026
 
@@ -397,7 +403,7 @@ These are approved navigation areas, not a mandate to invent fictional locations
 ### First discovery paths
 
 - **AquaVeda v0 → v1 → v2** is the first approved discovery path.
-- **HaloTask evolution** is a second candidate. Archived repository evidence suggests a vanilla HTML/CSS/JavaScript task manager from the Codveda-era work was retained as a legacy implementation before the current MERN/TypeScript HaloTask Pro. Do not publish the full chronology until commit history and the Stories repository corroborate the transitions.
+- **HaloTask evolution** is a second candidate path. Commit history now corroborates the Codeveda-era vanilla HTML/CSS/JavaScript predecessor, the exact V2 files retained in the current repository, and the client/server rebuild. The source-grounded chapter is proposed in [Stories PR #16](https://github.com/Mystify7777/stories/pull/16). Add the discovery only after the chapter is reviewed/merged and the path is grounded in the verified chronology.
 - Any discovery must distinguish verified chronology from interpretation and unresolved gaps.
 
 ### Observatory Index model
@@ -426,7 +432,7 @@ Therefore:
 
 ### Ambient motion
 
-A quiet sense of life is still a valid visual direction: subtle, optional ambient geometry movement and restrained state transitions. It must not fabricate system activity, change content while idle, or compete with reading. Implement only after the spatial Index has a real rendered surface; see #131. Respect reduced motion and mobile performance.
+PR #168 implemented the shared ambient motion language across all three modes. Breathing geometry is present in each mode at different intensities; idle drift is Explorer-only. It animates only opacity/transform, pauses in hidden tabs, respects system and app reduced-motion settings, and simplifies on phones. It must not fabricate system activity, change content while idle, or compete with reading. Validate the experience during #94 integrated visual/responsive review. Index-specific node/connection motion remains a separate future concern.
 
 ### Implementation boundaries
 
@@ -446,7 +452,7 @@ A quiet sense of life is still a valid visual direction: subtle, optional ambien
 - **#126** — node inspection and local discovery state remain.
 - **#127** — shared entity runtime foundation implemented by PR #139; dormant for first release.
 - **#128–#130** — entity appearances, interventions, reactions, and traces deferred.
-- **#131** — restrained ambient motion; only after a useful Index surface exists.
+- **#131** — shared ambient motion implemented by PR #168; integrated visual/reduced-motion review remains under #94.
 
 ## 6. Engineering storytelling direction
 
@@ -526,31 +532,26 @@ Every implementation task should state:
 
 Agents should inspect the current branch before editing, avoid speculative rewrites, and report what they actually changed and verified. Do not ask agents to solve every unresolved product decision before starting reversible work.
 
-## 8. Decisions intentionally left open
+## 8. Decisions still open
 
 Do not block implementation on these unless the specific feature requires an answer:
 
-- Whether project launches stay inside Observatory or open a separate page.
-- Which AquaVeda version is the primary featured entry and how the version chain is exposed.
-- Final public status and deployment URL for each project.
-- Exact Profile timeline content.
-- Whether any backend is needed beyond browser-local preference persistence.
-- Which wireframe interactions belong in first release versus later iterations.
-- Exact Engineer Mode interaction patterns and investigation selection.
-- Whether a relationship map is useful after Explorer's basic browsing exists.
-- Whether mobile should later adopt a richer Android-like environment.
-- Final deployment/hosting decision.
+- **Profile Immersive option:** Should Recruiter’s Immersive control enable scroll narration inside the Profile window, or switch the visitor into Explorer mode and its immersive Profile presentation? Recommended default: keep it local to Profile so a Recruiter can opt into depth without losing their current perspective.
+- **Dock order persistence:** PR #170 currently fixes the Recruiter dock, keeps Explorer order for the current page session, and persists Engineer order in localStorage. Is that intentional, or should Explorer also persist its order across visits? Recommended default: keep the current mode-specific behavior unless visitors demonstrate a need for more settings.
+- **Ambient motion acceptance:** PR #168 now applies restrained breathing across all modes and idle drift only in Explorer. Confirm the visual intensity during integrated review; no new architecture decision is needed.
+- **Application health:** Vercel `READY` confirms a production deployment and verified domain, not working visitor flows. Complete browser smoke tests under #94/#19 before calling projects production-ready.
+- **Deployment setup:** Vercel Free is the initial target, but deployment, environment variables, contact delivery, and production verification remain to be done.
 
 For reversible implementation choices, use the simplest reasonable option and record the assumption. Ask the user before publishing factual claims, selecting public deployment status, or making a major change to the visitor experience.
 
 ## 9. Immediate next work
 
-1. **Review pending PRs #142 and #143.** They touch active #56 and #90 scope; merge only after checking behavior against current master and their CI.
+1. **Accept the newly merged shell and mode changes.** Review PRs #142/#143/#168/#164/#170 together in the integrated application, especially window opening, responsive layout, ambient motion, keyboard navigation, and dock reordering.
 2. **Close the truth gaps.** Work #74, #75, and #88 before polishing unsupported claims or publishing the portfolio.
 3. **Finish core visitor journeys.** Complete #56/#58, #71/#72, and the final acceptance passes for #90/#92/#98.
 4. **Review the four backgrounds in context.** #93/#94 own visual contrast, responsive crop, and shell integration checks. No additional full-screen background is currently required.
 5. **Finish Explorer's useful first release.** Implement #125 then #126 against the existing #138 world model and the approved #115 discovery proposal. Keep the catalogue as the reliable direct path.
-6. **Defer optional atmosphere.** #131 may follow the spatial Index. Do not activate Knight/Fairy or cursor-intervention behavior (#128–#130) in the first release.
+6. **Validate the shipped ambient motion.** #168 is implemented; check it with the Index work and responsive review. Do not activate Knight/Fairy or cursor-intervention behavior (#128–#130) in the first release.
 7. **Release readiness.** Verify contact delivery (#73), then run the production checks and deployment walkthrough in #19.
 
 **Working principle**
