@@ -20,7 +20,7 @@ export const PROFILE_LINKS: readonly ProfileLink[] = Object.freeze([
     id: "linkedin",
     label: "LinkedIn",
     href: "https://www.linkedin.com/in/aryan-kumar-mystify7777",
-    source: "Master Context v2 · Appendix",
+    source: "Master Context v2 · Appendix; owner-confirmed 2026-12-14",
   },
   {
     id: "github",

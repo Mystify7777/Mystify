@@ -29,8 +29,8 @@ export interface ProfileAchievement extends Sourced {
 
 /**
  * Open-source and community work, kept apart from general recognition. Only
- * record what a source document states: no PR counts, merge counts, impact
- * claims or dates the source does not give. Add a link or repository only once
+ * record what an owner-confirmed statement or cited source supports. Keep
+ * counts and dates tied to their source. Add a link or repository only once
  * it has been verified.
  */
 export interface ProfileContribution extends Sourced {

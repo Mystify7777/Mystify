@@ -169,5 +169,42 @@ export const profileData: ProfileData = Object.freeze<ProfileData>({
       since: 2023,
       source: `${MC} · Appendix`,
     },
+    {
+      id: "freecodecamp-cohort",
+      label: "freeCodeCamp × NHCarrigan Summer 2026 cohort",
+      kind: "community-program",
+      since: 2026,
+      source: "Owner confirmation · 2026-12-14",
+    },
+    {
+      id: "word-wizards",
+      label: "Led Word Wizards, an ongoing cohort project",
+      kind: "open-source",
+      source: "Owner confirmation · 2026-12-14",
+    },
+    {
+      id: "catalog-service",
+      label: "Code contributor · Catalog Service",
+      kind: "open-source",
+      source: "Owner confirmation · 2026-12-14",
+    },
+    {
+      id: "pulseboard",
+      label: "Code contributor · Pulseboard",
+      kind: "open-source",
+      source: "Owner confirmation · 2026-12-14",
+    },
+    {
+      id: "cohort-pr-reviews",
+      label: "Reviewed 50+ pull requests across cohort repositories",
+      kind: "open-source",
+      source: "Owner confirmation · 2026-12-14",
+    },
+    {
+      id: "cohort-merged-prs",
+      label: "22 merged pull requests across three cohort repositories",
+      kind: "open-source",
+      source: "Naomi's LinkedIn recommendation · cohort contribution summary",
+    },
   ],
 });

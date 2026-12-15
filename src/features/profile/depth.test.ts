@@ -60,11 +60,27 @@ describe("Profile depth matrix", () => {
       );
       expect(find(mode, "contributions").items.map((i) => i.id)).toEqual([
         "hacktoberfest",
+        "freecodecamp-cohort",
+        "word-wizards",
+        "catalog-service",
+        "pulseboard",
+        "cohort-pr-reviews",
+        "cohort-merged-prs",
       ]);
       expect(find(mode, "recognition").items.map((i) => i.id)).not.toContain(
         "hacktoberfest",
       );
     }
+  });
+
+  it("uses the owner-confirmed LinkedIn URL and repository-backed GitHub URL", () => {
+    const links = find("recruiter", "links").links;
+    expect(links.find((link) => link.id === "linkedin")?.href).toBe(
+      "https://www.linkedin.com/in/aryan-kumar-mystify7777",
+    );
+    expect(links.find((link) => link.id === "github")?.href).toBe(
+      "https://github.com/Mystify7777",
+    );
   });
 
   it("gives every mode the same identity, distinction, direction and links", () => {
