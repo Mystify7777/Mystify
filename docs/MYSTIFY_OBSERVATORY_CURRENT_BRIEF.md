@@ -3,7 +3,7 @@
 **Version:** 1.6  
 **Updated:** 15 December 2026  
 **Repository:** https://github.com/Mystify7777/Mystify  
-**Repository snapshot:** `c447f9479ba3e14003331ab9c27d6593737836ee`  
+**Repository snapshot:** `07375ca355b1b4b2631ff7be540f8f85b13000f3`  
 **Status:** Current working brief for implementation agents
 
 > This is the current working brief for product direction and implementation. It is not a constitution, a complete architecture specification, or proof that every described feature exists. Repository reality records what was present at the snapshot commit; product direction records the user's current decisions. Where they differ, preserve the product decision and record the implementation gap.
@@ -127,7 +127,7 @@ This is presentation order, not a claim that all four are deployed or equally ma
 
 ### Repository snapshot and housekeeping
 
-The implementation snapshot is `master` at **`c447f9479ba3e14003331ab9c27d6593737836ee`**, the merge commit for PR **#168** on 15 December 2026. PRs #142 and #143 are included in this snapshot, as are the later dock keyboard/reordering changes from #164 and #170.
+The implementation snapshot is `master` at **`c447f9479ba3e14003331ab9c27d6593737836ee`**, the merge commit for PR **#168** on 15 December 2026. PRs #142 and #143 are included in this snapshot, as are the later dock keyboard/reordering/arc changes from #164, #170, and #171.
 
 - PR #59's repository cleanup remains in effect: historical documents are under `docs/archive/`; the conversation archive remains under `Observatory_Archive/`. Historical source material was preserved.
 - PR #70 added Credentials and the Engine Room foundation.
@@ -145,7 +145,7 @@ The implementation snapshot is `master` at **`c447f9479ba3e14003331ab9c27d659373
 - PR #142 merged Explorer project-opening behavior and made its catalogue layout follow the resizable window width.
 - PR #143 merged Recruiter dashboard panel styling and layout.
 - PR #168 added shared ambient breathing across modes and Explorer-only idle drift.
-- PR #164 added dock keyboard navigation/focus behavior; PR #170 added dock reordering with fixed Recruiter order, session-only Explorer order, and persisted Engineer order.
+- PR #164 added dock keyboard navigation/focus behavior; PR #170 added dock reordering with fixed Recruiter order, session-only Explorer order, and persisted Engineer order; PR #171 added dock arc geometry and drag-time arc recalculation.
 - The four production backgrounds are present at `public/images/backgrounds/{gateway,recruiter,explorer,engineer}.webp`. Their presence and repository sizes are verified; visual contrast/crop review against the live shell remains outstanding under #93/#94.
 - PR #99's Dock work landed in PR #100; status-bar work continued through PR #102, #132, and #135. Reconcile parent/child issue states rather than reopening completed implementation.
 
