@@ -305,6 +305,100 @@ describe("dock reordering", () => {
   });
 });
 
+describe("dock arc", () => {
+  // jsdom has no layout, so give the dock one: 64px per item, 640px wide.
+  const layout = (scrollWidth: number, clientWidth: number) => {
+    const proto = HTMLElement.prototype;
+    const original = {
+      left: Object.getOwnPropertyDescriptor(proto, "offsetLeft"),
+      width: Object.getOwnPropertyDescriptor(proto, "offsetWidth"),
+      scroll: Object.getOwnPropertyDescriptor(Element.prototype, "scrollWidth"),
+      client: Object.getOwnPropertyDescriptor(Element.prototype, "clientWidth"),
+    };
+    Object.defineProperty(proto, "offsetLeft", {
+      configurable: true,
+      get(this: HTMLElement) {
+        return (
+          8 + Array.from(this.parentElement?.children ?? []).indexOf(this) * 64
+        );
+      },
+    });
+    Object.defineProperty(proto, "offsetWidth", {
+      configurable: true,
+      get: () => 60,
+    });
+    Object.defineProperty(Element.prototype, "scrollWidth", {
+      configurable: true,
+      get(this: Element) {
+        return this.tagName === "NAV" ? scrollWidth : 0;
+      },
+    });
+    Object.defineProperty(Element.prototype, "clientWidth", {
+      configurable: true,
+      get(this: Element) {
+        return this.tagName === "NAV" ? clientWidth : 0;
+      },
+    });
+    return () => {
+      for (const [target, key, desc] of [
+        [proto, "offsetLeft", original.left],
+        [proto, "offsetWidth", original.width],
+        [Element.prototype, "scrollWidth", original.scroll],
+        [Element.prototype, "clientWidth", original.client],
+      ] as const) {
+        if (desc) Object.defineProperty(target, key, desc);
+        else delete (target as unknown as Record<string, unknown>)[key];
+      }
+    };
+  };
+  const rises = () =>
+    dock()
+      .getAllByRole("button")
+      .map((button) => parseFloat(button.style.getPropertyValue("--arc-y")));
+
+  it("lifts icons by their position, highest in the middle, never above 4px", () => {
+    const restore = layout(640, 640);
+    try {
+      renderShell("engineer");
+      const values = rises();
+      const middle = Math.floor(values.length / 2);
+
+      expect(Math.max(...values)).toBeLessThanOrEqual(4);
+      expect(values[middle]).toBeGreaterThan(values[0] ?? 0);
+      expect(values[middle]).toBeGreaterThan(values[values.length - 1] ?? 0);
+    } finally {
+      restore();
+    }
+  });
+
+  it("is flat when the dock scrolls", () => {
+    const restore = layout(900, 360);
+    try {
+      renderShell("engineer");
+
+      expect(new Set(rises())).toEqual(new Set([0]));
+    } finally {
+      restore();
+    }
+  });
+
+  it("keeps every icon on the arc after a reorder", async () => {
+    const restore = layout(640, 640);
+    try {
+      const user = renderShell("engineer");
+      act(() => dockButton("Projects").focus());
+      await user.keyboard("{Alt>}{ArrowRight}{/Alt}");
+
+      // Positions are by slot, so the values are the same curve as before.
+      const values = rises();
+      expect(values.every((value) => value >= 0 && value <= 4)).toBe(true);
+      expect(Math.max(...values)).toBeGreaterThan(3);
+    } finally {
+      restore();
+    }
+  });
+});
+
 describe("restricted Engine Room notice", () => {
   it.each(["Maybe Later", "Dismiss"])(
     "closes with %s and returns focus",

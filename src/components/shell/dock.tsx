@@ -15,6 +15,7 @@ import {
   resolveDockOrder,
   saveDockOrder,
 } from "@/components/shell/dock-order";
+import { arcRise } from "@/components/shell/dock-arc";
 import { useDockReorder } from "@/components/shell/use-dock-reorder";
 import { MODE_GATEWAY_CONTENT } from "@/components/modes/mode-gateway";
 import { Icon, type IconName } from "@/components/shell/icons";
@@ -33,7 +34,13 @@ interface DockProps {
 }
 
 const BUTTON =
-  "group/dock relative flex min-h-12 min-w-14 shrink-0 flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-xl px-2 pb-1.5 pt-1 font-mono text-[10px] transition duration-observatory motion-reduce:transition-none select-none [-webkit-touch-callout:none] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[rgb(var(--dock-accent))] focus-visible:shadow-[inset_0_0_12px_rgb(var(--dock-accent)/0.4)]";
+  "group/dock relative flex [translate:0_calc(var(--arc-y,0px)*-1)] min-h-12 min-w-14 shrink-0 flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-xl px-2 pb-1.5 pt-1 font-mono text-[10px] [transition-property:color,background-color,border-color,opacity,box-shadow,transform,translate,filter] duration-observatory motion-reduce:transition-none select-none [-webkit-touch-callout:none] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[rgb(var(--dock-accent))] focus-visible:shadow-[inset_0_0_12px_rgb(var(--dock-accent)/0.4)]";
+// A quadratic curve is a parabola in x. Its peak is 4 units above its ends,
+// which matches ARC_RISE in dock-arc.ts.
+const EDGE_PATH = {
+  arc: "M0 5 Q50 -3 100 5",
+  flat: "M0 1 L100 1",
+};
 const IDLE = "text-observatory-ink/70";
 // Dimmed but still legible, at every width.
 const BLOCKED = "text-observatory-muted/70";
@@ -212,7 +219,7 @@ export function Dock({
     bottom: number;
   } | null>(null);
   const tipTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const edgeRef = useRef<HTMLDivElement>(null);
+  const edgeRef = useRef<SVGSVGElement>(null);
   const navRef = useRef<HTMLElement>(null);
   const stopRef = useRef<HTMLButtonElement | null>(null);
   // Screen-reader text for the mode-specific name, spoken on keyboard focus.
@@ -221,6 +228,8 @@ export function Dock({
   const [orderVersion, setOrderVersion] = useState(0);
   const [moved, setMoved] = useState("");
   const refocusId = useRef<string | null>(null);
+  // A dock that scrolls (narrow screens) has no stable centre, so it is flat.
+  const [arcFlat, setArcFlat] = useState(false);
 
   const dockButtons = () =>
     Array.from(navRef.current?.querySelectorAll("button") ?? []);
@@ -516,12 +525,55 @@ export function Dock({
     saveDockOrder(mode, moveDockItem(orderedIds, entryId, toIndex));
     setOrderVersion((version) => version + 1);
   };
+  // Lift every button onto the arc by its centre. All reads happen before any
+  // write, so this costs one layout.
+  const applyArc = () => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const buttons = dockButtons();
+    const span = nav.scrollWidth;
+    const flat = span > nav.clientWidth + 1;
+    const centres = buttons.map((b) => b.offsetLeft + b.offsetWidth / 2);
+    buttons.forEach((button, index) => {
+      const rise = flat ? 0 : arcRise(centres[index] ?? 0, span);
+      button.style.setProperty("--arc-y", `${rise}px`);
+    });
+    setArcFlat(flat);
+  };
   const reorder = useDockReorder({
     navRef,
     enabled: reorderable,
     onMove: moveTo,
     onGrab: hideTip,
+    onSettle: applyArc,
   });
+  const layoutKey = [
+    mode,
+    orderedKey,
+    otherWindows.map((item) => item.id).join(),
+    onOpenPalette ? "palette" : "",
+  ].join("|");
+  useLayoutEffect(applyArc, [layoutKey]);
+  // The dock can change width without its items changing (window resize,
+  // fonts loading). Re-lay the arc, at most once per frame.
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav || typeof ResizeObserver === "undefined") return;
+    let frame: number | undefined;
+    const observer = new ResizeObserver(() => {
+      if (frame !== undefined || reorder.isDragging()) return;
+      frame = requestAnimationFrame(() => {
+        frame = undefined;
+        applyArc();
+      });
+    });
+    observer.observe(nav);
+    return () => {
+      observer.disconnect();
+      if (frame !== undefined) cancelAnimationFrame(frame);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // After a keyboard move React reinserts the button, which drops focus.
   // Put it back and say where the item went.
@@ -651,16 +703,37 @@ export function Dock({
         }}
         onPointerLeave={() => edgeRef.current?.style.removeProperty("--glow-x")}
       >
-        {/* The lit top edge: a shallow arc, brightest at the centre. */}
-        <span
+        {/* The lit top edge. It uses the same parabola as the icons, so they
+            stay on it. Flat when the dock scrolls. */}
+        <svg
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-5 top-0 h-1 rounded-[50%/100%_100%_0_0] border-t border-[rgb(var(--dock-accent)/0.4)] [-webkit-mask-image:linear-gradient(90deg,transparent,#000_22%,#000_78%,transparent)] [mask-image:linear-gradient(90deg,transparent,#000_22%,#000_78%,transparent)]"
-        />
-        <div
+          viewBox="0 0 100 6"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-x-0 top-0 h-1.5 w-full overflow-visible [-webkit-mask-image:linear-gradient(90deg,transparent,#000_22%,#000_78%,transparent)] [mask-image:linear-gradient(90deg,transparent,#000_22%,#000_78%,transparent)]"
+        >
+          <path
+            d={EDGE_PATH[arcFlat ? "flat" : "arc"]}
+            fill="none"
+            strokeWidth="1"
+            vectorEffect="non-scaling-stroke"
+            style={{ stroke: "rgb(var(--dock-accent) / 0.4)" }}
+          />
+        </svg>
+        <svg
           ref={edgeRef}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-5 top-0 h-1 rounded-[50%/100%_100%_0_0] border-t border-[rgb(var(--dock-accent)/0.95)] opacity-0 transition-opacity duration-observatory motion-reduce:hidden [-webkit-mask-image:radial-gradient(80px_100%_at_var(--glow-x,-200px)_0,#000,transparent)] [mask-image:radial-gradient(80px_100%_at_var(--glow-x,-200px)_0,#000,transparent)] group-hover:opacity-100"
-        />
+          viewBox="0 0 100 6"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-x-0 top-0 h-1.5 w-full overflow-visible opacity-0 transition-opacity duration-observatory motion-reduce:hidden [-webkit-mask-image:radial-gradient(80px_100%_at_var(--glow-x,-200px)_0,#000,transparent)] [mask-image:radial-gradient(80px_100%_at_var(--glow-x,-200px)_0,#000,transparent)] group-hover:opacity-100"
+        >
+          <path
+            d={EDGE_PATH[arcFlat ? "flat" : "arc"]}
+            fill="none"
+            strokeWidth="1"
+            vectorEffect="non-scaling-stroke"
+            style={{ stroke: "rgb(var(--dock-accent) / 0.95)" }}
+          />
+        </svg>
         <div role="status" className="sr-only">
           {moved || announce}
         </div>
