@@ -18,8 +18,9 @@ const json = (body: unknown, status = 200) =>
 /**
  * Whether a project's recorded site allows itself to be shown in a frame on
  * this site. The caller names a project, never a URL: the only address this
- * route ever contacts is one the registry already holds for that project, so
- * it cannot be used to make requests to anywhere else.
+ * route ever contacts is one the registry already holds for that project.
+ * Redirects are not followed, so a registered URL cannot redirect this
+ * server-side request to another destination.
  */
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -35,10 +36,15 @@ export async function GET(request: Request) {
   try {
     response = await fetch(live.url, {
       method: "GET",
-      redirect: "follow",
+      redirect: "manual",
       cache: "no-store",
       signal: AbortSignal.timeout(EMBED_CHECK_TIMEOUT_MS),
     });
+    // A redirect could point anywhere. Treat it as indeterminate instead.
+    if (response.status >= 300 && response.status < 400) {
+      void response.body?.cancel();
+      return json({ embeddable: null });
+    }
     // Only the headers matter.
     void response.body?.cancel();
   } catch {
@@ -51,7 +57,6 @@ export async function GET(request: Request) {
       contentSecurityPolicy: response.headers.get("content-security-policy"),
     },
     url.origin,
-    // After redirects: the page that is actually framed.
     response.url || live.url,
   );
   return json(verdict);
