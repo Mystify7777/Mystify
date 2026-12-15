@@ -58,6 +58,25 @@ describe("GET /api/embed-check", () => {
     });
   });
 
+
+  it("does not follow redirects to another destination", async () => {
+    const redirect = new Response(null, {
+      status: 302,
+      headers: { location: "http://127.0.0.1:8080/private" },
+    });
+    const fetchSpy = vi.fn().mockResolvedValue(redirect);
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const response = await get("?project=aquaveda-v2");
+
+    expect(await response.json()).toEqual({ embeddable: null });
+    expect(fetchSpy).toHaveBeenCalledOnce();
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "https://aquaveda-v2-one.vercel.app",
+      expect.objectContaining({ redirect: "manual" }),
+    );
+  });
+
   it("says it cannot tell when the site does not answer", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("timeout")));
 
