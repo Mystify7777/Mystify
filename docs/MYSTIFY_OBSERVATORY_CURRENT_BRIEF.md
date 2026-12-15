@@ -539,7 +539,7 @@ Do not block implementation on these unless the specific feature requires an ans
 - **Profile Immersive option:** Should Recruiter’s Immersive control enable scroll narration inside the Profile window, or switch the visitor into Explorer mode and its immersive Profile presentation? Recommended default: keep it local to Profile so a Recruiter can opt into depth without losing their current perspective.
 - **Dock order persistence:** PR #170 currently fixes the Recruiter dock, keeps Explorer order for the current page session, and persists Engineer order in localStorage. Is that intentional, or should Explorer also persist its order across visits? Recommended default: keep the current mode-specific behavior unless visitors demonstrate a need for more settings.
 - **Ambient motion acceptance:** PR #168 now applies restrained breathing across all modes and idle drift only in Explorer. Confirm the visual intensity during integrated review; no new architecture decision is needed.
-- **Project status inventory:** confirm each project's public status and destination after the repository/deployment audit. Never infer a live deployment from a README URL alone.
+- **Application health:** Vercel `READY` confirms a production deployment and verified domain, not working visitor flows. Complete browser smoke tests under #94/#19 before calling projects production-ready.
 - **Deployment setup:** Vercel Free is the initial target, but deployment, environment variables, contact delivery, and production verification remain to be done.
 
 For reversible implementation choices, use the simplest reasonable option and record the assumption. Ask the user before publishing factual claims, selecting public deployment status, or making a major change to the visitor experience.
