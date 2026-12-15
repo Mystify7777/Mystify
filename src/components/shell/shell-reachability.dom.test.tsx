@@ -66,7 +66,10 @@ describe.each(MODE_ORDER)("shell entry points in %s mode", (mode) => {
   it("opens Profile from the status bar in every mode", async () => {
     const user = renderShell();
 
-    await user.click(screen.getByRole("button", { name: "Open profile" }));
+    const statusBar = screen.getByRole("banner");
+    await user.click(
+      within(statusBar).getByRole("button", { name: "Open profile" }),
+    );
 
     expect(
       document.querySelector('[data-window="profile"] [data-app="profile"]'),
