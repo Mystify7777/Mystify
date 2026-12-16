@@ -536,7 +536,7 @@ Agents should inspect the current branch before editing, avoid speculative rewri
 
 Do not block implementation on these unless the specific feature requires an answer:
 
-- **Profile Immersive option:** Should Recruiter’s Immersive control enable scroll narration inside the Profile window, or switch the visitor into Explorer mode and its immersive Profile presentation? Recommended default: keep it local to Profile so a Recruiter can opt into depth without losing their current perspective.
+- **Profile Immersive option — decided 16 December 2026:** Keep the visitor in Recruiter mode and switch the existing Profile window into its scroll-based immersive narration. Do not switch modes or open a separate Explorer experience. Preserve a clear way to return to the concise Profile presentation.
 - **Dock order persistence:** PR #170 currently fixes the Recruiter dock, keeps Explorer order for the current page session, and persists Engineer order in localStorage. Is that intentional, or should Explorer also persist its order across visits? Recommended default: keep the current mode-specific behavior unless visitors demonstrate a need for more settings.
 - **Ambient motion acceptance:** PR #168 now applies restrained breathing across all modes and idle drift only in Explorer. Confirm the visual intensity during integrated review; no new architecture decision is needed.
 - **Application health:** Vercel `READY` confirms a production deployment and verified domain, not working visitor flows. Complete browser smoke tests under #94/#19 before calling projects production-ready.
