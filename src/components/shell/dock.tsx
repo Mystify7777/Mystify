@@ -219,7 +219,7 @@ export function Dock({
     bottom: number;
   } | null>(null);
   const tipTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const rippleRef = useRef<HTMLSpanElement>(null);
+  const rippleRef = useRef<SVGSVGElement>(null);
   const rippleAnimation = useRef<Animation[]>([]);
   const rippleOrigin = useRef<HTMLElement | null>(null);
   const navRef = useRef<HTMLElement>(null);
@@ -287,25 +287,25 @@ export function Dock({
     rippleOrigin.current = button;
     if (typeof pulse.animate !== "function") return;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    const width = 320;
-    const x =
+    const centre =
       button.offsetLeft +
       button.offsetWidth / 2 -
-      (navRef.current?.scrollLeft ?? 0) -
-      width / 2;
+      (navRef.current?.scrollLeft ?? 0);
+    // The mask is a soft spot centred on the icon. It starts narrow and
+    // grows, so the lit part of the edge spreads both ways.
+    const spot = (width: number) => ({
+      maskSize: `${width}px 100%`,
+      maskPosition: `${centre - width / 2}px 0`,
+    });
     for (const animation of rippleAnimation.current) animation.cancel();
-    const base = `translateX(${x}px)`;
-    // The spread is fast out with a long tail (an exponential falloff). The
-    // fade is separate and slower, so the light is still visible while it
-    // travels.
     rippleAnimation.current = [
-      pulse.animate(
-        [
-          { transform: `${base} scaleX(0.12)` },
-          { transform: `${base} scaleX(1)` },
-        ],
-        { duration: 250, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
-      ),
+      // Fast out with a long tail: an exponential falloff.
+      pulse.animate([spot(38), spot(320)], {
+        duration: 250,
+        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+      }),
+      // A separate, slower fade, so the light is still visible while it
+      // travels.
       pulse.animate(
         [{ opacity: 0.95 }, { opacity: 0.6, offset: 0.4 }, { opacity: 0 }],
         { duration: 250, easing: "linear" },
@@ -754,15 +754,33 @@ export function Dock({
           />
         </svg>
         {/* The ripple: a pulse of light that spreads both ways along the
-            edge from the hovered or focused icon. */}
+            edge from the hovered or focused icon. It is the edge path itself,
+            revealed through a moving mask, so it stays on the curve. */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 h-2 overflow-hidden rounded-t-2xl motion-reduce:hidden"
         >
-          <span
+          <svg
             ref={rippleRef}
-            className="absolute left-0 top-0 h-[3px] w-[var(--ripple-w)] rounded-full opacity-0 [filter:drop-shadow(0_1px_3px_rgb(var(--dock-accent)/0.9))] [background:radial-gradient(closest-side,rgb(var(--dock-accent)/0.95),rgb(var(--dock-accent)/0.35)_45%,transparent)] [--ripple-w:320px]"
-          />
+            viewBox="0 0 100 6"
+            preserveAspectRatio="none"
+            className="absolute inset-x-0 top-0 h-1.5 w-full overflow-visible opacity-0 [-webkit-mask-image:radial-gradient(closest-side,#000,transparent)] [-webkit-mask-repeat:no-repeat] [mask-image:radial-gradient(closest-side,#000,transparent)] [mask-repeat:no-repeat]"
+          >
+            <path
+              d={EDGE_PATH[arcFlat ? "flat" : "arc"]}
+              fill="none"
+              strokeWidth="4"
+              vectorEffect="non-scaling-stroke"
+              style={{ stroke: "rgb(var(--dock-accent) / 0.25)" }}
+            />
+            <path
+              d={EDGE_PATH[arcFlat ? "flat" : "arc"]}
+              fill="none"
+              strokeWidth="1.5"
+              vectorEffect="non-scaling-stroke"
+              style={{ stroke: "rgb(var(--dock-accent) / 1)" }}
+            />
+          </svg>
         </div>
         <div role="status" className="sr-only">
           {moved || announce}

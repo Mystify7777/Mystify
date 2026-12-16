@@ -403,7 +403,7 @@ describe("dock light ripple", () => {
   const animate = vi.fn(() => ({ cancel: vi.fn() }));
   beforeEach(() => {
     animate.mockClear();
-    Object.defineProperty(HTMLElement.prototype, "animate", {
+    Object.defineProperty(Element.prototype, "animate", {
       configurable: true,
       value: animate,
     });
