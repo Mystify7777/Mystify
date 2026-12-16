@@ -219,7 +219,9 @@ export function Dock({
     bottom: number;
   } | null>(null);
   const tipTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const edgeRef = useRef<SVGSVGElement>(null);
+  const rippleRef = useRef<SVGSVGElement>(null);
+  const rippleAnimation = useRef<Animation[]>([]);
+  const rippleOrigin = useRef<HTMLElement | null>(null);
   const navRef = useRef<HTMLElement>(null);
   const stopRef = useRef<HTMLButtonElement | null>(null);
   // Screen-reader text for the mode-specific name, spoken on keyboard focus.
@@ -268,7 +270,48 @@ export function Dock({
       });
     }, delay);
   };
-  useEffect(() => () => clearTimeout(tipTimer.current), []);
+  useEffect(
+    () => () => {
+      clearTimeout(tipTimer.current);
+      for (const animation of rippleAnimation.current) animation.cancel();
+    },
+    [],
+  );
+
+  // One pulse from an icon: it starts narrow and spreads both ways along the
+  // dock edge, fading as it goes. Fired when the pointer or keyboard focus
+  // arrives on a different icon, not on every move.
+  const ripple = (button: HTMLElement | null) => {
+    const pulse = rippleRef.current;
+    if (!button || !pulse || button === rippleOrigin.current) return;
+    rippleOrigin.current = button;
+    if (typeof pulse.animate !== "function") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const centre =
+      button.offsetLeft +
+      button.offsetWidth / 2 -
+      (navRef.current?.scrollLeft ?? 0);
+    // The mask is a soft spot centred on the icon. It starts narrow and
+    // grows, so the lit part of the edge spreads both ways.
+    const spot = (width: number) => ({
+      maskSize: `${width}px 100%`,
+      maskPosition: `${centre - width / 2}px 0`,
+    });
+    for (const animation of rippleAnimation.current) animation.cancel();
+    rippleAnimation.current = [
+      // Fast out with a long tail: an exponential falloff.
+      pulse.animate([spot(38), spot(320)], {
+        duration: 250,
+        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+      }),
+      // A separate, slower fade, so the light is still visible while it
+      // travels.
+      pulse.animate(
+        [{ opacity: 0.95 }, { opacity: 0.6, offset: 0.4 }, { opacity: 0 }],
+        { duration: 250, easing: "linear" },
+      ),
+    ];
+  };
 
   const dismiss = () => {
     setNotice(null);
@@ -693,15 +736,6 @@ export function Dock({
 
       <div
         className={`${accent.rgb} group fixed bottom-[var(--dock-offset,0.5rem)] left-1/2 z-[1000] flex w-max max-w-[calc(100vw-0.5rem)] -translate-x-1/2 rounded-2xl border border-white/[0.07] bg-gradient-to-b from-observatory-panel to-observatory-surface shadow-[0_14px_28px_-10px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.04)] after:pointer-events-none after:absolute after:inset-x-8 after:-bottom-2 after:-z-10 after:h-3 after:rounded-full after:bg-[rgb(var(--dock-accent)/0.14)] after:blur-xl after:content-['']`}
-        onPointerMove={(event) => {
-          // The edge light follows the pointer along the dock.
-          const rect = event.currentTarget.getBoundingClientRect();
-          edgeRef.current?.style.setProperty(
-            "--glow-x",
-            `${event.clientX - rect.left}px`,
-          );
-        }}
-        onPointerLeave={() => edgeRef.current?.style.removeProperty("--glow-x")}
       >
         {/* The lit top edge. It uses the same parabola as the icons, so they
             stay on it. Flat when the dock scrolls. */}
@@ -719,21 +753,35 @@ export function Dock({
             style={{ stroke: "rgb(var(--dock-accent) / 0.4)" }}
           />
         </svg>
-        <svg
-          ref={edgeRef}
+        {/* The ripple: a pulse of light that spreads both ways along the
+            edge from the hovered or focused icon. It is the edge path itself,
+            revealed through a moving mask, so it stays on the curve. */}
+        <div
           aria-hidden="true"
-          viewBox="0 0 100 6"
-          preserveAspectRatio="none"
-          className="pointer-events-none absolute inset-x-0 top-0 h-1.5 w-full overflow-visible opacity-0 transition-opacity duration-observatory motion-reduce:hidden [-webkit-mask-image:radial-gradient(80px_100%_at_var(--glow-x,-200px)_0,#000,transparent)] [mask-image:radial-gradient(80px_100%_at_var(--glow-x,-200px)_0,#000,transparent)] group-hover:opacity-100"
+          className="pointer-events-none absolute inset-x-0 top-0 h-2 overflow-hidden rounded-t-2xl motion-reduce:hidden"
         >
-          <path
-            d={EDGE_PATH[arcFlat ? "flat" : "arc"]}
-            fill="none"
-            strokeWidth="1"
-            vectorEffect="non-scaling-stroke"
-            style={{ stroke: "rgb(var(--dock-accent) / 0.95)" }}
-          />
-        </svg>
+          <svg
+            ref={rippleRef}
+            viewBox="0 0 100 6"
+            preserveAspectRatio="none"
+            className="absolute inset-x-0 top-0 h-1.5 w-full overflow-visible opacity-0 [-webkit-mask-image:radial-gradient(closest-side,#000,transparent)] [-webkit-mask-repeat:no-repeat] [mask-image:radial-gradient(closest-side,#000,transparent)] [mask-repeat:no-repeat]"
+          >
+            <path
+              d={EDGE_PATH[arcFlat ? "flat" : "arc"]}
+              fill="none"
+              strokeWidth="4"
+              vectorEffect="non-scaling-stroke"
+              style={{ stroke: "rgb(var(--dock-accent) / 0.25)" }}
+            />
+            <path
+              d={EDGE_PATH[arcFlat ? "flat" : "arc"]}
+              fill="none"
+              strokeWidth="1.5"
+              vectorEffect="non-scaling-stroke"
+              style={{ stroke: "rgb(var(--dock-accent) / 1)" }}
+            />
+          </svg>
+        </div>
         <div role="status" className="sr-only">
           {moved || announce}
         </div>
@@ -753,10 +801,15 @@ export function Dock({
           }}
           className="flex min-w-0 gap-0.5 overflow-x-auto overscroll-x-contain rounded-2xl p-1 sm:gap-1"
           onPointerOver={(event) => {
-            if (event.pointerType === "mouse" && !reorder.isDragging())
+            if (event.pointerType === "mouse" && !reorder.isDragging()) {
               showTip(event.target, mode ? TIP_DELAY[mode] : 200);
+              ripple((event.target as Element).closest("button"));
+            }
           }}
-          onPointerLeave={hideTip}
+          onPointerLeave={() => {
+            hideTip();
+            rippleOrigin.current = null;
+          }}
           onClick={hideTip}
           onFocus={(event) => {
             const button = (event.target as Element).closest("button");
@@ -765,6 +818,7 @@ export function Dock({
             applyStops();
             if (!button.matches(":focus-visible")) return;
             showTip(button, 0);
+            if (!reorder.isDragging()) ripple(button);
             // Buttons that already describe themselves (locked, unbuilt) say
             // why in that description; only add a name they don't have.
             const text = button.dataset.tip ?? "";
@@ -776,6 +830,7 @@ export function Dock({
             );
           }}
           onBlur={() => {
+            rippleOrigin.current = null;
             hideTip();
             setAnnounce("");
             setMoved("");

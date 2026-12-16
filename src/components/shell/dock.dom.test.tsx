@@ -9,7 +9,7 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ObservatoryShell } from "@/components/shell/observatory-shell";
 import {
   useObservatoryStore,
@@ -396,6 +396,81 @@ describe("dock arc", () => {
     } finally {
       restore();
     }
+  });
+});
+
+describe("dock light ripple", () => {
+  const animate = vi.fn(() => ({ cancel: vi.fn() }));
+  beforeEach(() => {
+    animate.mockClear();
+    Object.defineProperty(Element.prototype, "animate", {
+      configurable: true,
+      value: animate,
+    });
+  });
+  afterEach(() => {
+    delete (HTMLElement.prototype as unknown as Record<string, unknown>)
+      .animate;
+    vi.unstubAllGlobals();
+  });
+
+  // Two animations make one pulse: the spread and the fade.
+  const pulses = () => animate.mock.calls.length / 2;
+
+  it("fires one 250ms pulse when the pointer arrives on an icon", async () => {
+    const user = renderShell("engineer");
+
+    await user.hover(dockButton("Lab"));
+
+    expect(pulses()).toBe(1);
+    const options = (animate.mock.calls as unknown[][]).map((c) => c[1]);
+    expect(
+      options.every((o) => (o as { duration: number }).duration === 250),
+    ).toBe(true);
+  });
+
+  it("does not repeat while the pointer stays on the same icon", async () => {
+    const user = renderShell("engineer");
+
+    await user.hover(dockButton("Lab"));
+    await user.pointer({ target: dockButton("Lab") });
+
+    expect(pulses()).toBe(1);
+  });
+
+  it("fires again for the next icon, and again after leaving and returning", async () => {
+    const user = renderShell("engineer");
+
+    await user.hover(dockButton("Lab"));
+    await user.hover(dockButton("Terminal"));
+    expect(pulses()).toBe(2);
+
+    await user.unhover(dockButton("Terminal"));
+    await user.hover(dockButton("Terminal"));
+    expect(pulses()).toBe(3);
+  });
+
+  it("fires on keyboard focus", () => {
+    renderShell("engineer");
+
+    act(() => dockButton("Lab").focus());
+
+    expect(pulses()).toBe(1);
+  });
+
+  it("is skipped when the visitor prefers reduced motion", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("reduce"),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const user = renderShell("engineer");
+
+    await user.hover(dockButton("Lab"));
+    act(() => dockButton("Terminal").focus());
+
+    expect(pulses()).toBe(0);
   });
 });
 
