@@ -86,6 +86,7 @@ export function useWindowBudget() {
         id: `budget-${extra.map((item) => item.id).join("+")}-${Date.now()}`,
         createdAt: Date.now(),
         severity: "important",
+        appIds: extra.map((item) => item.id),
         message: `${names} minimized to make room: ${mode[0].toUpperCase()}${mode.slice(1)} mode shows ${limit} windows at a time. ${extra.length === 1 ? "It is" : "They are"} still in the dock.`,
       });
     }

@@ -183,3 +183,45 @@ describe("window focus order", () => {
     reset();
   });
 });
+
+describe("app notifications", () => {
+  const note = (id: string, appIds?: string[]) => ({
+    id,
+    message: id,
+    createdAt: 1,
+    appIds,
+  });
+
+  afterEach(() => useObservatoryStore.setState({ notifications: [] }));
+
+  it("marks only the unread notices that name the app as read", () => {
+    useObservatoryStore.setState({
+      notifications: [
+        note("lab", ["lab"]),
+        note("both", ["lab", "projects"]),
+        note("projects", ["projects"]),
+        note("none"),
+      ],
+    });
+
+    useObservatoryStore.getState().markAppNotificationsRead("lab");
+
+    const read = Object.fromEntries(
+      useObservatoryStore.getState().notifications.map((n) => [n.id, n.read]),
+    );
+    expect(read).toEqual({
+      lab: true,
+      both: true,
+      projects: undefined,
+      none: undefined,
+    });
+  });
+
+  it("leaves the state alone when there is nothing to mark", () => {
+    const before = useObservatoryStore.getState().notifications;
+
+    useObservatoryStore.getState().markAppNotificationsRead("lab");
+
+    expect(useObservatoryStore.getState().notifications).toBe(before);
+  });
+});

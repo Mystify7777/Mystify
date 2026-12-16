@@ -249,6 +249,19 @@ a {
   animation-delay: var(--breath-delay, 0s);
 }
 
+/* Dock: the ring on an important notice. Pulses for 1.2s of every 12s. */
+@keyframes dock-notice-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  10%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
 @keyframes ambient-breathe {
   from {
     opacity: var(--ambient-trough, 0.35);

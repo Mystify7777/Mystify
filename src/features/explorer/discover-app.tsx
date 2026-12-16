@@ -30,6 +30,7 @@ export function openProjectInShell(projectId: string) {
     id: `discover-open-${projectId}-${Date.now()}`,
     createdAt: Date.now(),
     severity: "warning",
+    appIds: ["discover"],
     message: `${project ? projectLabel(project) : projectId} could not be opened from here. Try the Projects window.`,
   });
 }
