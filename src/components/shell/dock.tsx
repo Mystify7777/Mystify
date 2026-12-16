@@ -15,7 +15,10 @@ import {
   resolveDockOrder,
   saveDockOrder,
 } from "@/components/shell/dock-order";
-import { dockNotice } from "@/components/shell/notification-model";
+import {
+  describeDockNotice,
+  dockNotice,
+} from "@/components/shell/notification-model";
 import type { NotificationSeverity } from "@/components/shell/types";
 import { arcRise } from "@/components/shell/dock-arc";
 import { useDockReorder } from "@/components/shell/use-dock-reorder";
@@ -280,14 +283,15 @@ export function Dock({
   };
   useEffect(applyStops);
 
-  // Opening an app is how its dock notices are read.
+  // Opening an app is how its dock notices are read: when a window becomes
+  // the one on screen, or when its dock icon is clicked (below). A notice that
+  // arrives for an app that is already open is not read until then.
+  const shownId =
+    windows.find((item) => item.id === activeWindowId && !item.isMinimized)
+      ?.id ?? null;
   useEffect(() => {
-    const showing = windows.find(
-      (item) => item.id === activeWindowId && !item.isMinimized,
-    );
-    if (showing && dockNotice(notifications, showing.id, Date.now()))
-      markAppRead(showing.id);
-  }, [activeWindowId, windows, notifications, markAppRead]);
+    if (shownId) markAppRead(shownId);
+  }, [shownId, markAppRead]);
   const id = useId();
 
   const hideTip = () => {
@@ -445,9 +449,7 @@ export function Dock({
   const tipName = (entryId: string, title: string) => {
     const name = (mode && TIP_NAMES[mode][entryId]) || title;
     const notice = noticeOf(entryId);
-    if (!notice) return name;
-    const what = notice.severity === "important" ? "important " : "";
-    return `${name} · ${notice.count} unread ${what}${notice.count === 1 ? "notice" : "notices"}`;
+    return notice ? `${name} · ${describeDockNotice(notice)}` : name;
   };
   const describe = {
     active: `${id}-active`,
@@ -482,6 +484,7 @@ export function Dock({
         className={look(state === "active")}
         onClick={() => {
           setNotice(null);
+          markAppRead(windowId);
           onOpen();
         }}
       >

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   badgeCount,
+  describeDockNotice,
   dockNotice,
   EXPIRE_AFTER_MS,
   FADE_AFTER_MS,
@@ -76,10 +77,12 @@ describe("dockNotice", () => {
     expect(dockNotice(items, "projects", NOW)).toEqual({
       severity: "important",
       count: 3,
+      important: 1,
     });
     expect(dockNotice(items, "lab", NOW)).toEqual({
       severity: "important",
       count: 1,
+      important: 1,
     });
   });
 
@@ -96,5 +99,31 @@ describe("dockNotice", () => {
     ];
 
     expect(dockNotice(items, "projects", NOW)).toBeNull();
+  });
+});
+
+describe("describeDockNotice", () => {
+  it("only says important when every notice is", () => {
+    expect(describeDockNotice({ count: 1, important: 1 })).toBe(
+      "1 unread important notice",
+    );
+    expect(describeDockNotice({ count: 3, important: 3 })).toBe(
+      "3 unread important notices",
+    );
+  });
+
+  it("counts the important ones separately in a mix", () => {
+    expect(describeDockNotice({ count: 3, important: 1 })).toBe(
+      "3 unread notices, 1 important",
+    );
+  });
+
+  it("says nothing about severity when none is important", () => {
+    expect(describeDockNotice({ count: 1, important: 0 })).toBe(
+      "1 unread notice",
+    );
+    expect(describeDockNotice({ count: 2, important: 0 })).toBe(
+      "2 unread notices",
+    );
   });
 });

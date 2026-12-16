@@ -516,7 +516,7 @@ describe("dock notices", () => {
 
     expect(
       await screen.findByText(
-        /Projects · 2 unread important notices/,
+        /Projects · 2 unread notices, 1 important/,
         {},
         { timeout: 1000 },
       ),
@@ -529,6 +529,35 @@ describe("dock notices", () => {
     const user = renderShell("engineer");
     post("a", ["projects"], "warning");
     expect(marker("Projects")).toBe("warning");
+
+    await user.click(dockButton("Projects"));
+
+    await waitFor(() => expect(marker("Projects")).toBeUndefined());
+  });
+
+  it("keeps a notice that arrives for an app that is already open", async () => {
+    const user = renderShell("engineer");
+    await user.click(dockButton("Projects"));
+    await waitFor(() =>
+      expect(dockButton("Projects").dataset.state).toBe("active"),
+    );
+
+    post("a", ["projects"], "warning");
+
+    // The visitor has not seen it yet: it stays until they open the app.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(marker("Projects")).toBe("warning");
+
+    await user.click(dockButton("Projects"));
+    await waitFor(() => expect(marker("Projects")).toBeUndefined());
+  });
+
+  it("clears when a minimized app is brought back", async () => {
+    const user = renderShell("engineer");
+    await user.click(dockButton("Projects"));
+    act(() => useObservatoryStore.getState().minimizeWindow("projects"));
+    post("a", ["projects"], "important");
+    expect(marker("Projects")).toBe("important");
 
     await user.click(dockButton("Projects"));
 
