@@ -297,6 +297,10 @@ export function ObservatoryShell() {
         label: `Open live: ${project.title}`,
         description: "Open the hosted project in a window.",
         keywords: ["live", "demo", "hosted", "site", project.title],
+        type: "NAV" as const,
+        // Shift+Enter in the palette: the site in its own browser tab.
+        executeInNewWindow: () =>
+          window.open(project.url, "_blank", "noopener,noreferrer"),
         execute: () => {
           // A touch screen opens a tab, as a tap on the icon does.
           if (window.matchMedia?.("(any-pointer: coarse)").matches) {
@@ -717,6 +721,7 @@ export function ObservatoryShell() {
               open={paletteOpen}
               onClose={() => setPaletteOpen(false)}
               onOpen={openPalette}
+              startedAt={startedAt}
             />
           </ChaosGate>
         </>

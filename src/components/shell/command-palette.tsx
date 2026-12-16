@@ -3,9 +3,18 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   buildSections,
-  commandGroup,
-  GROUP_LABEL,
+  commandType,
+  formatAgo,
+  type PaletteSection,
 } from "@/components/shell/command-palette-model";
+import {
+  clearRecents,
+  loadRecents,
+  recordRecent,
+} from "@/components/shell/command-recents";
+import { Icon } from "@/components/shell/icons";
+import { useSessionTime } from "@/components/shell/session";
+import type { CommandAction } from "@/components/shell/types";
 import type { ObservatoryMode } from "@/lib/observatory-mode";
 import { useObservatoryStore } from "@/state/use-observatory-store";
 
@@ -14,11 +23,16 @@ interface CommandPaletteProps {
   onClose: () => void;
   /** Lets Ctrl/⌘+K and "/" open the palette from anywhere. */
   onOpen?: () => void;
+  /** When the session began; Engineer's footer shows the time since. */
+  startedAt?: number | null;
 }
 
-const RECENT_LIMIT = 4;
 // Opening the palette from inside itself would just close it again.
 const HIDDEN_COMMANDS = new Set(["shell.open-palette"]);
+// Matches Tailwind's `sm`: below it the palette is a bottom sheet.
+const NARROW_QUERY = "(max-width: 639px)";
+
+type Intent = "default" | "new-window" | "background";
 
 const ACCENT: Record<
   ObservatoryMode,
@@ -28,62 +42,141 @@ const ACCENT: Record<
     frame: "border-observatory-amber/30",
     active: "bg-observatory-amber/10",
     text: "text-observatory-amber",
-    badge: "border-observatory-amber/40 text-observatory-amber",
+    badge: "text-observatory-amber",
   },
   explorer: {
     frame: "border-observatory-violet/30",
     active: "bg-observatory-violet/10",
     text: "text-observatory-violet",
-    badge: "border-observatory-violet/40 text-observatory-violet",
+    badge: "text-observatory-violet",
   },
   engineer: {
     frame: "border-observatory-cyan/30",
     active: "bg-observatory-cyan/10",
     text: "text-observatory-cyan",
-    badge: "border-observatory-cyan/40 text-observatory-cyan",
+    badge: "text-observatory-cyan",
   },
 };
 
-const EMPTY: Record<ObservatoryMode, string> = {
-  recruiter: "No matching actions. Try a different search.",
-  explorer: "The observatory found nothing. Try looking wider.",
-  engineer: "0 commands matched.",
+const EMPTY: Record<ObservatoryMode, { title: string; hint: string }> = {
+  recruiter: {
+    title: "No matching commands.",
+    hint: "Try a different search.",
+  },
+  explorer: { title: "The observatory finds nothing.", hint: "Look deeper." },
+  engineer: { title: "0 commands matched query.", hint: "Refine or expand." },
 };
-
-const footerCount = (mode: ObservatoryMode, count: number) =>
-  mode === "recruiter"
-    ? `${count} ${count === 1 ? "action" : "actions"} available`
-    : mode === "explorer"
-      ? `${count} ${count === 1 ? "action" : "actions"} catalogued`
-      : `Commands: ${count}`;
 
 const isEditable = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.isContentEditable ||
     /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
 
-export function CommandPalette({ open, onClose, onOpen }: CommandPaletteProps) {
+function useNarrow(active: boolean) {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    if (!active || typeof window.matchMedia !== "function") return;
+    const query = window.matchMedia(NARROW_QUERY);
+    const update = () => setNarrow(query.matches);
+    update();
+    query.addEventListener?.("change", update);
+    return () => query.removeEventListener?.("change", update);
+  }, [active]);
+  return narrow;
+}
+
+function EmptyIcon({ mode }: { mode: ObservatoryMode }) {
+  const common = {
+    "aria-hidden": true,
+    viewBox: "0 0 24 24",
+    className: "h-6 w-6 fill-none stroke-current",
+    strokeWidth: 1.4,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+  };
+  if (mode === "explorer") {
+    return (
+      <svg {...common}>
+        <path d="M5 17l4-6 5 3 5-8M5 17h.01M9 11h.01M14 14h.01M19 6h.01" />
+      </svg>
+    );
+  }
+  if (mode === "engineer") {
+    return (
+      <svg {...common}>
+        <path d="M2 12h5l2-6 4 12 2-6h7" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...common}>
+      <path d="M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4" />
+    </svg>
+  );
+}
+
+function SessionSummary({
+  startedAt,
+  count,
+}: {
+  startedAt: number | null;
+  count: number;
+}) {
+  const time = useSessionTime(startedAt);
+  return (
+    <span>
+      Session: {time} · Commands: {count}
+    </span>
+  );
+}
+
+export function CommandPalette({
+  open,
+  onClose,
+  onOpen,
+  startedAt = null,
+}: CommandPaletteProps) {
   const [query, setQuery] = useState("");
-  const [recentIds, setRecentIds] = useState<string[]>([]);
+  const [recent, setRecent] = useState<ReturnType<typeof loadRecents>>([]);
+  const [now, setNow] = useState(0);
   const [activeId, setActiveId] = useState<string | null>(null);
+  // Narrow screens: sections the visitor opened or closed by hand.
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
   const mode = useObservatoryStore((state) => state.mode) ?? "recruiter";
   const allCommands = useObservatoryStore((state) => state.commands);
   const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
+  const narrow = useNarrow(open);
 
   const commands = useMemo(
     () => allCommands.filter((command) => !HIDDEN_COMMANDS.has(command.id)),
     [allCommands],
   );
+  const searching = query.trim() !== "";
   const sections = useMemo(
-    () => buildSections(commands, query, recentIds),
-    [commands, query, recentIds],
+    () => buildSections(commands, query, recent, mode),
+    [commands, query, recent, mode],
+  );
+  // On a narrow screen only the first section is open until the visitor opens
+  // more; a search opens everything, since the matches are what they want.
+  const collapsed = useMemo(() => {
+    const keys = new Set<string>();
+    if (!narrow || searching) return keys;
+    sections.forEach((section, index) => {
+      if (!(toggled[section.key] ?? index === 0)) keys.add(section.key);
+    });
+    return keys;
+  }, [narrow, searching, sections, toggled]);
+  const visible = useMemo(
+    () => sections.filter((section) => !collapsed.has(section.key)),
+    [sections, collapsed],
   );
   const flat = useMemo(
-    () => sections.flatMap((section) => section.commands),
-    [sections],
+    () => visible.flatMap((section) => section.commands),
+    [visible],
   );
   const active = flat.find((command) => command.id === activeId) ?? flat[0];
+  const executable = commands.filter((command) => !command.unavailable).length;
 
   // Global triggers while closed: Ctrl/⌘+K, or "/" outside a text field.
   useEffect(() => {
@@ -115,12 +208,18 @@ export function CommandPalette({ open, onClose, onOpen }: CommandPaletteProps) {
     return () => opener?.focus({ preventScroll: true });
   }, [open]);
 
+  // Recent is read when the palette opens (and if the mode changes under it),
+  // never during render, so the server and first client render agree.
   useEffect(() => {
     if (!open) {
       setQuery("");
       setActiveId(null);
+      setToggled({});
+      return;
     }
-  }, [open]);
+    setRecent(loadRecents(mode));
+    setNow(Date.now());
+  }, [open, mode]);
 
   useEffect(() => {
     if (!active) return;
@@ -133,14 +232,19 @@ export function CommandPalette({ open, onClose, onOpen }: CommandPaletteProps) {
 
   const accent = ACCENT[mode];
 
-  const run = (command: (typeof flat)[number]) => {
-    setRecentIds((ids) =>
-      [command.id, ...ids.filter((id) => id !== command.id)].slice(
-        0,
-        RECENT_LIMIT,
-      ),
-    );
-    command.execute();
+  const run = (command: CommandAction, intent: Intent = "default") => {
+    if (command.unavailable) return;
+    const action =
+      intent === "new-window"
+        ? command.executeInNewWindow
+        : intent === "background"
+          ? command.executeInBackground
+          : command.execute;
+    // A modifier the command does not support does nothing: it never falls
+    // back to the plain action.
+    if (!action) return;
+    setRecent(recordRecent(mode, command.id, Date.now()));
+    action();
     onClose();
   };
 
@@ -148,6 +252,24 @@ export function CommandPalette({ open, onClose, onOpen }: CommandPaletteProps) {
     if (flat.length === 0) return;
     const index = active ? flat.indexOf(active) : 0;
     setActiveId(flat[(index + step + flat.length) % flat.length].id);
+  };
+
+  // Tab jumps to the first command of the next (Shift+Tab: previous) section.
+  // It walks every section, collapsed or not: on a narrow screen the one it
+  // lands on is opened, so the keyboard reaches what a tap on its header would.
+  const cycleSection = (step: number) => {
+    if (sections.length < 2) return;
+    const current = sections.findIndex((section) =>
+      active ? section.commands.includes(active) : false,
+    );
+    const next =
+      sections[
+        (Math.max(current, 0) + step + sections.length) % sections.length
+      ];
+    if (collapsed.has(next.key)) {
+      setToggled((state) => ({ ...state, [next.key]: true }));
+    }
+    setActiveId(next.commands[0].id);
   };
 
   const onKeyDown = (event: React.KeyboardEvent) => {
@@ -169,18 +291,113 @@ export function CommandPalette({ open, onClose, onOpen }: CommandPaletteProps) {
     } else if (event.key === "End" && flat.length) {
       event.preventDefault();
       setActiveId(flat[flat.length - 1].id);
-    } else if (event.key === "Enter" && active) {
+    } else if (event.key === "Enter") {
       event.preventDefault();
-      run(active);
+      if (!active || event.altKey) return;
+      const modified = event.ctrlKey || event.metaKey;
+      if (event.shiftKey && modified) return;
+      run(
+        active,
+        event.shiftKey ? "new-window" : modified ? "background" : "default",
+      );
     } else if (event.key === "Tab") {
-      // One field and a list driven from it: focus has nowhere else to go.
+      // The search field drives the whole list, so focus has nowhere else to
+      // go: Tab moves between categories instead. Escape leaves the palette.
       event.preventDefault();
+      cycleSection(event.shiftKey ? -1 : 1);
     }
+  };
+
+  const empty = EMPTY[mode];
+  const activeSupportsWindow = Boolean(active?.executeInNewWindow);
+
+  const summary =
+    mode === "engineer" ? (
+      <SessionSummary startedAt={startedAt} count={executable} />
+    ) : (
+      <span>
+        {executable} {executable === 1 ? "command" : "commands"}{" "}
+        {mode === "recruiter" ? "available" : "catalogued"}
+      </span>
+    );
+
+  const renderRow = (command: CommandAction, section: PaletteSection) => {
+    const isActive = command === active;
+    const unavailable = command.unavailable;
+    const recentAt = section.recentAt?.get(command.id);
+    const meta = unavailable
+      ? unavailable === "locked"
+        ? "Locked"
+        : "Disabled"
+      : recentAt !== undefined
+        ? formatAgo(recentAt, now)
+        : null;
+    return (
+      <div
+        key={command.id}
+        id={`${listId}-${command.id}`}
+        role="option"
+        aria-selected={isActive}
+        aria-disabled={unavailable ? true : undefined}
+        aria-keyshortcuts={
+          command.executeInNewWindow ? "Shift+Enter" : undefined
+        }
+        className={`group flex h-12 items-center gap-3 rounded-xl px-3 transition-colors motion-reduce:transition-none ${
+          unavailable ? "cursor-not-allowed opacity-60" : "cursor-pointer"
+        } ${isActive ? accent.active : "hover:bg-white/5"}`}
+        onMouseMove={() => setActiveId(command.id)}
+        onClick={() => run(command)}
+      >
+        <span
+          aria-hidden="true"
+          className={`w-9 shrink-0 font-mono text-[10px] ${accent.badge}`}
+        >
+          [{commandType(command)}]
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm leading-5 text-observatory-ink">
+            {command.label}
+          </span>
+          {command.description ? (
+            <span className="block truncate text-xs leading-4 text-observatory-muted">
+              {command.description}
+            </span>
+          ) : null}
+        </span>
+        {meta ? (
+          <span
+            className={`shrink-0 whitespace-nowrap font-mono text-[10px] text-observatory-muted ${
+              unavailable === "disabled"
+                ? "rounded border border-white/20 px-1.5 py-0.5 uppercase tracking-wider"
+                : ""
+            }`}
+          >
+            {meta}
+          </span>
+        ) : null}
+        {unavailable === "locked" ? (
+          <span aria-hidden="true" className="shrink-0 text-observatory-muted">
+            <Icon name="lock" />
+          </span>
+        ) : null}
+        {command.executeInNewWindow ? (
+          <span
+            aria-hidden="true"
+            title="Shift+Enter opens in a new window"
+            className={`shrink-0 text-observatory-muted transition-opacity motion-reduce:transition-none group-hover:opacity-100 ${
+              isActive ? "opacity-100" : "opacity-0"
+            }`}
+          >
+            <Icon name="window" />
+          </span>
+        ) : null}
+      </div>
+    );
   };
 
   return (
     <div
-      className="fixed inset-0 z-[1200] bg-black/40 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[1200] flex items-end bg-black/40 backdrop-blur-sm sm:block sm:p-4"
       role="presentation"
       onMouseDown={onClose}
     >
@@ -189,11 +406,19 @@ export function CommandPalette({ open, onClose, onOpen }: CommandPaletteProps) {
         aria-modal="true"
         aria-label="Command Palette"
         data-mode={mode}
-        className={`mx-auto mt-[12vh] w-full max-w-[45rem] overflow-hidden rounded-2xl border bg-observatory-panel shadow-2xl ${accent.frame}`}
+        data-layout={narrow ? "sheet" : "dialog"}
+        className={`flex max-h-[85dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-b-0 bg-observatory-panel shadow-2xl sm:mx-auto sm:mt-[12vh] sm:max-h-none sm:w-[min(45rem,80vw)] sm:rounded-2xl sm:border-b ${accent.frame}`}
         onMouseDown={(event) => event.stopPropagation()}
         onKeyDown={onKeyDown}
       >
-        <div className="flex items-center border-b border-white/10">
+        <div
+          aria-hidden="true"
+          className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-white/20 sm:hidden"
+        />
+        <div className="flex shrink-0 items-center border-b border-white/10">
+          <span aria-hidden="true" className={`pl-4 ${accent.text}`}>
+            <Icon name="search" />
+          </span>
           <input
             ref={inputRef}
             role="combobox"
@@ -210,76 +435,128 @@ export function CommandPalette({ open, onClose, onOpen }: CommandPaletteProps) {
             }}
             aria-label="Search actions"
             placeholder="Search the observatory..."
-            className="min-w-0 flex-1 bg-transparent px-4 py-3 font-mono text-sm text-observatory-ink outline-none placeholder:text-observatory-muted"
+            className="min-w-0 flex-1 bg-transparent px-3 py-3 font-mono text-sm text-observatory-ink outline-none placeholder:text-observatory-muted"
           />
-          <kbd className="mr-3 rounded border border-white/10 px-1.5 font-mono text-[10px] text-observatory-muted">
+          <kbd className="mr-3 hidden rounded border border-white/10 px-1.5 font-mono text-[10px] text-observatory-muted sm:inline">
             ESC
           </kbd>
+          <button
+            type="button"
+            aria-label="Close command palette"
+            onClick={onClose}
+            className="mr-2 flex h-9 w-9 items-center justify-center rounded-lg text-observatory-muted hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-current sm:hidden"
+          >
+            <span aria-hidden="true" className="text-lg leading-none">
+              ×
+            </span>
+          </button>
         </div>
 
         <div
           id={listId}
           role="listbox"
           aria-label="Actions"
-          className="max-h-[min(20rem,50dvh)] overflow-y-auto p-2"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 sm:max-h-[min(24rem,50dvh)] sm:flex-none"
         >
-          {flat.length === 0 ? (
-            <p
+          {sections.length === 0 ? (
+            <div
               role="status"
-              className="px-3 py-4 font-mono text-xs text-observatory-muted"
+              className="flex flex-col items-center gap-1 px-3 py-8 text-center font-mono text-xs text-observatory-muted"
             >
-              {EMPTY[mode]}
-            </p>
+              <span aria-hidden="true" className={`mb-2 ${accent.text}`}>
+                <EmptyIcon mode={mode} />
+              </span>
+              <span>{empty.title}</span>
+              <span>{empty.hint}</span>
+            </div>
           ) : (
-            sections.map((section) => (
-              <div
-                key={section.key}
-                role="group"
-                aria-labelledby={`${listId}-${section.key}`}
-              >
-                <p
-                  id={`${listId}-${section.key}`}
-                  className={`px-3 pb-1 pt-2 font-mono text-[10px] uppercase tracking-wider ${accent.text}`}
-                >
-                  {section.title}
-                </p>
-                {section.commands.map((command) => (
-                  <div
-                    key={command.id}
-                    id={`${listId}-${command.id}`}
-                    role="option"
-                    aria-selected={command === active}
-                    className={`flex cursor-pointer items-start gap-3 rounded-xl px-3 py-2.5 ${command === active ? accent.active : "hover:bg-white/5"}`}
-                    onMouseMove={() => setActiveId(command.id)}
-                    onClick={() => run(command)}
+            sections.map((section) => {
+              const isCollapsed = collapsed.has(section.key);
+              const titleId = `${listId}-${section.key}`;
+              const heading = (
+                <>
+                  <span
+                    id={titleId}
+                    className={`uppercase ${section.key === "chaos" ? "text-observatory-chaos" : accent.text}`}
                   >
-                    <span
-                      aria-hidden="true"
-                      className={`mt-0.5 rounded border px-1 font-mono text-[10px] ${accent.badge}`}
-                    >
-                      {GROUP_LABEL[commandGroup(command.id)].badge}
+                    {section.title}
+                  </span>
+                  {section.badge ? (
+                    <span className="text-observatory-muted">
+                      [{section.badge}]
                     </span>
-                    <span className="min-w-0">
-                      <span className="block text-sm text-observatory-ink">
-                        {command.label}
-                      </span>
-                      {command.description ? (
-                        <span className="mt-0.5 block text-xs text-observatory-muted">
-                          {command.description}
+                  ) : null}
+                </>
+              );
+              return (
+                <div
+                  key={section.key}
+                  role="group"
+                  aria-labelledby={titleId}
+                  className={
+                    section.key === "chaos"
+                      ? "mt-2 rounded-xl border border-observatory-chaos/30 p-1"
+                      : undefined
+                  }
+                >
+                  <div className="flex items-center justify-between gap-2 px-3 pb-1 pt-2 font-mono text-[10px] tracking-wider">
+                    {narrow && !searching ? (
+                      <button
+                        type="button"
+                        aria-expanded={!isCollapsed}
+                        onClick={() =>
+                          setToggled((current) => ({
+                            ...current,
+                            [section.key]: isCollapsed,
+                          }))
+                        }
+                        className="flex min-h-8 items-center gap-2 text-left"
+                      >
+                        <span aria-hidden="true">
+                          {isCollapsed ? "▸" : "▾"}
                         </span>
-                      ) : null}
-                    </span>
+                        {heading}
+                        <span className="text-observatory-muted">
+                          ({section.commands.length})
+                        </span>
+                      </button>
+                    ) : (
+                      <span className="flex items-center gap-2">{heading}</span>
+                    )}
+                    {section.key === "recent" ? (
+                      <button
+                        type="button"
+                        tabIndex={-1}
+                        onClick={() => {
+                          setRecent(clearRecents(mode));
+                          inputRef.current?.focus();
+                        }}
+                        className="min-h-6 px-1 text-observatory-muted hover:text-observatory-ink"
+                      >
+                        Clear
+                      </button>
+                    ) : null}
                   </div>
-                ))}
-              </div>
-            ))
+                  {isCollapsed
+                    ? null
+                    : section.commands.map((command) =>
+                        renderRow(command, section),
+                      )}
+                </div>
+              );
+            })
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-3 border-t border-white/10 px-4 py-2 font-mono text-[10px] text-observatory-muted">
-          <span>{footerCount(mode, commands.length)}</span>
-          <span className="hidden sm:inline">
-            ↑↓ navigate · ↵ select · esc close
+        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-white/10 px-4 py-2 font-mono text-[10px] text-observatory-muted">
+          {summary}
+          <span className="hidden items-center gap-3 sm:flex">
+            <span>Navigate: ↑↓</span>
+            <span>Select: Enter</span>
+            <span className={activeSupportsWindow ? undefined : "invisible"}>
+              New window: Shift+Enter
+            </span>
+            <span>Close: Esc</span>
           </span>
         </div>
       </div>
