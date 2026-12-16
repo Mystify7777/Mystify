@@ -10,7 +10,7 @@ import type { ObservatoryMode } from "@/lib/observatory-mode";
 
 export type { ObservatoryMode };
 
-const MODE_STORAGE_KEY = "observatory.mode";
+export const MODE_STORAGE_KEY = "observatory.mode";
 const VALID_MODES: readonly ObservatoryMode[] = [
   "recruiter",
   "explorer",
@@ -63,6 +63,11 @@ interface ObservatoryState {
   setMode: (mode: ObservatoryMode) => void;
   hydrateMode: () => void;
   clearMode: () => void;
+  /**
+   * Back to how a new visitor finds the shell: no mode, no windows, no
+   * notifications. Registered commands are configuration and stay.
+   */
+  resetVisitorState: () => void;
   registerCommand: (command: CommandAction) => void;
   unregisterCommand: (commandId: string) => void;
   openWindow: (
@@ -106,6 +111,16 @@ export const useObservatoryStore = create<ObservatoryState>((set) => ({
   clearMode: () => {
     writeStoredMode(null);
     set({ mode: null });
+  },
+  resetVisitorState: () => {
+    writeStoredMode(null);
+    set({
+      mode: null,
+      windows: [],
+      notifications: [],
+      activeWindowId: null,
+      nextZIndex: 1,
+    });
   },
   registerCommand: (command) =>
     set((state) => ({

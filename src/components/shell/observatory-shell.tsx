@@ -19,6 +19,8 @@ import {
 } from "@/components/shell/desktop-icons";
 import { useWindowBudget } from "@/components/shell/use-window-budget";
 import { ModalOverlay } from "@/components/shell/modal-overlay";
+import { resetObservatory } from "@/components/shell/reset-observatory";
+import { ResetObservatoryDialog } from "@/components/shell/reset-observatory-dialog";
 import { QuickAccessDesktop } from "@/features/recruiter/quick-access";
 import { useShellCommand } from "@/components/shell/use-shell-command";
 import { useShellCommands } from "@/components/shell/use-shell-commands";
@@ -92,6 +94,8 @@ export function ObservatoryShell() {
   const { openWithinLimit, notice, dismissNotice } = useWindowBudget();
   const windows = useObservatoryStore((state) => state.windows);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  // Reset Observatory asks first; nothing is cleared until this is confirmed.
+  const [resetPending, setResetPending] = useState(false);
   // "checking" keeps the intro out of the server markup, so a returning
   // visitor never sees it flash before storage has been read.
   const [intro, setIntro] = useState<
@@ -462,6 +466,29 @@ export function ObservatoryShell() {
   );
   useShellCommands(introCommands);
 
+  const resetCommand = useMemo(
+    () => ({
+      id: "shell.reset-observatory",
+      label: "Reset Observatory",
+      description:
+        "Forget your preferences and progress on this site and start again as a first-time visitor.",
+      keywords: [
+        "reset",
+        "clear",
+        "forget",
+        "start over",
+        "first visit",
+        "preferences",
+        "blank slate",
+      ],
+      // Only opens the confirmation. The reset itself is the visitor's
+      // second, deliberate step.
+      execute: () => setResetPending(true),
+    }),
+    [],
+  );
+  useShellCommand(resetCommand);
+
   const foundationCommand = useMemo(
     () => ({
       id: "foundation.open",
@@ -702,6 +729,15 @@ export function ObservatoryShell() {
                   ? () => launchApp({ appId: "terminal" })
                   : undefined
               }
+            />
+          ) : null}
+          {resetPending ? (
+            <ResetObservatoryDialog
+              onCancel={() => setResetPending(false)}
+              onConfirm={() => {
+                setResetPending(false);
+                resetObservatory();
+              }}
             />
           ) : null}
           {notice ? (

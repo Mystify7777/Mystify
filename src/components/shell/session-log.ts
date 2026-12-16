@@ -17,6 +17,8 @@ export interface SessionLogEntry {
 interface SessionLogState {
   entries: readonly SessionLogEntry[];
   record: (text: string) => void;
+  /** Forgets this session's entries (used by Reset Observatory). */
+  clear: () => void;
 }
 
 /**
@@ -32,6 +34,7 @@ export const useSessionLog = create<SessionLogState>((set) => ({
         { at: new Date().toTimeString().slice(0, 8), text },
       ],
     })),
+  clear: () => set({ entries: [] }),
 }));
 
 type StoreState = ReturnType<typeof useObservatoryStore.getState>;

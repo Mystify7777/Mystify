@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 
-const STORAGE_KEY = "observatory.motion";
+export const MOTION_STORAGE_KEY = "observatory.motion";
+const STORAGE_KEY = MOTION_STORAGE_KEY;
 const QUERY = "(prefers-reduced-motion: reduce)";
 
 /** Stops CSS animations and transitions when the visitor asks for it here. */

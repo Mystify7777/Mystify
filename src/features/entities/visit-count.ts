@@ -1,5 +1,7 @@
-const VISIT_KEY = "mystify-observatory:visits";
-const SESSION_KEY = "mystify-observatory:visit-counted";
+export const VISIT_COUNT_KEY = "mystify-observatory:visits";
+export const VISIT_COUNTED_SESSION_KEY = "mystify-observatory:visit-counted";
+const VISIT_KEY = VISIT_COUNT_KEY;
+const SESSION_KEY = VISIT_COUNTED_SESSION_KEY;
 
 /**
  * The visit number for this browser session, 1-based. Counts once per tab
