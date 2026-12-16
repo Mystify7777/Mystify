@@ -130,12 +130,23 @@ a {
 :root {
   --dock-offset: 0.5rem;
   --shell-bottom: 5rem;
+  /*
+   * Room for the floor reflection under the dock: the gap between the dock
+   * and whatever is below it. With no log strip that is the space above the
+   * screen edge, less the home-indicator inset on phones.
+   */
+  --dock-reflect: max(
+    0px,
+    calc(var(--dock-offset) - env(safe-area-inset-bottom, 0px))
+  );
 }
 
 @media (min-width: 640px) and (min-height: 501px) {
   :root {
     --dock-offset: 2.75rem;
     --shell-bottom: 7.5rem;
+    /* The log strip (h-9) sits in the gap; the reflection stops above it. */
+    --dock-reflect: max(0px, calc(var(--dock-offset) - 2.25rem));
   }
 }
 
@@ -157,6 +168,7 @@ a {
 :root[data-strip="always"] {
   --dock-offset: 2.75rem;
   --shell-bottom: 7.5rem;
+  --dock-reflect: max(0px, calc(var(--dock-offset) - 2.25rem));
 }
 
 /*
