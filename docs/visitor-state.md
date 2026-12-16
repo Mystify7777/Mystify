@@ -1,0 +1,70 @@
+# Visitor state and Reset Observatory
+
+The Observatory remembers a few things about the visitor in their own browser. **Reset Observatory** is the command that forgets all of them, so the next screen is a genuine first visit. It is run only by the visitor, from the command palette, after a confirmation. Nothing else triggers it: not a mode switch, not navigation, not a reload.
+
+There is no backend. Everything below lives in the visitor's browser.
+
+## What is visitor-owned
+
+Audited at `cd334b2`. The single source of truth is `VISITOR_STORAGE_KEYS` in `src/components/shell/visitor-data.ts`; this table explains it.
+
+| Key                                                                    | Storage | Owner                                 | What it remembers                                                               |
+| ---------------------------------------------------------------------- | ------- | ------------------------------------- | ------------------------------------------------------------------------------- |
+| `observatory.mode`                                                     | local   | `use-observatory-store.ts`            | The perspective chosen last time                                                |
+| `observatory.motion`                                                   | local   | `motion-preference.ts`                | The reduced-motion choice                                                       |
+| `observatory.quickAccess`                                              | local   | `features/recruiter/quick-access.tsx` | That the Recruiter Quick Access panel was dismissed                             |
+| `observatory.dockOrder`                                                | local   | `components/shell/dock-order.ts`      | How the visitor arranged the dock's icons (Engineer)                            |
+| `mystify-observatory:intro-seen`                                       | local   | `observatory-boot/boot-state.ts`      | The opening animation has been seen                                             |
+| `mystify-observatory:recruiter-intro-seen`, `explorer-…`, `engineer-…` | local   | `observatory-boot/boot-state.ts`      | Each perspective's entrance has been seen                                       |
+| `mystify-observatory:visits`                                           | local   | `entities/visit-count.ts`             | How many visits the visitor has made (gates what appears)                       |
+| `mystify-observatory:visit-counted`                                    | session | `entities/visit-count.ts`             | This tab's visit was already counted (bookkeeping, not itemised to the visitor) |
+
+In memory, reset by `resetVisitorMemory()`:
+
+| State                                                                                       | Reset to                                                                                                                                          |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Observatory store: mode, windows, notifications, active window, window stacking counter     | A new visitor's state                                                                                                                             |
+| Session log                                                                                 | Empty                                                                                                                                             |
+| Chaos controls (Engineer experiments)                                                       | All switched back on, panel closed                                                                                                                |
+| Dock order held in module memory (Explorer's order, and Engineer's when storage is blocked) | Forgotten via `forgetDockOrder()`. A storage scan cannot see this one, which is why the in-memory reset is explicit and not left to the page load |
+
+The first visit also begins with the "Best in full screen" prompt. It is part of the intro flow and needs no key of its own, so clearing the intro keys brings it back (checked in a browser).
+
+## What is deliberately not reset
+
+- **Registered commands** are application configuration. Mode-specific ones leave by themselves once the mode is cleared; the reset never edits the list.
+- **Portfolio content, project records, authored data, static assets, configuration.** Nothing here touches them.
+- **Any storage key not on the list**, including look-alikes such as `observatory.something`. The reset removes the listed keys one by one. It never sweeps a prefix, so unrelated or future non-visitor data on the origin cannot be caught by accident.
+- **Other sites, and the live project applications and their accounts.** Different origins; not reachable and not touched.
+
+## Not persisted today (so nothing to clear)
+
+- **Index and Explorer discovery progress.** `DiscoveryState` exists as a type in `features/observatory-index` (#126 will persist it) but nothing stores it yet. When it does, its key goes in the list (below). The guard test makes sure that cannot be forgotten.
+- Recent commands in the palette, dismissed notifications, contact form drafts, window positions and sizes (the dock's icon order is the exception, listed above): all held in memory only (component state or the stores above), never in storage. The full page load that ends the reset clears them.
+- IndexedDB, caches, service workers, cookies: the Observatory uses none.
+
+## Related, and not the same thing
+
+- **Reset intro skip** (an older command) clears only the intro flags. It is a subset of this reset and is left as it was.
+- The Terminal's `storage` command lists keys by the prefixes `observatory.` and `mystify-observatory:`. After a reset it shows nothing from the Observatory (other than keys the visitor created again since).
+
+## How it works
+
+`resetObservatory()` (`reset-observatory.ts`) runs three steps, in this order:
+
+1. Reset the in-memory stores.
+2. Clear the listed storage keys. This goes **last**, so nothing reacting to step 1 can write an old value back.
+3. Load the entry page afresh (`returnToEntry()`, a full load that also drops a shared `?project=` link). A full load is deliberate: every component then starts from the cleared storage, so nothing in memory can carry the old visit over.
+
+Clearing is best effort per key. If a storage area is blocked, the keys that could be cleared still are, and the failures are returned.
+
+The confirmation gives **Cancel** initial focus, so a stray Enter cannot confirm. The list it shows ("what will be forgotten") is generated from the same registry that is cleared, so the promise and the action cannot drift apart.
+
+## Adding visitor state
+
+1. Export the key from the module that owns it (no duplicate string literals).
+2. Add it to `VISITOR_STORAGE_KEYS` with a plain-words `remembers` line.
+3. If it is **not** a visitor's choice (application configuration), add it to `KEPT_STORAGE_KEYS` with the reason instead.
+4. If you add in-memory state that belongs to the visitor, reset it in `resetVisitorMemory()`.
+
+A test in `visitor-data.test.ts` scans the source for Observatory-style keys (`observatory.*`, `mystify-observatory:*`) and fails until each one is in step 2 or 3.
