@@ -4,6 +4,7 @@ import type { ObservatoryMode } from "@/lib/observatory-mode";
 export type ProfileSectionId =
   | "node"
   | "progression"
+  | "journey"
   | "principles"
   | "direction"
   | "contributions"
@@ -38,6 +39,7 @@ export const PROFILE_DEPTH: Readonly<Record<ObservatoryMode, ProfileDepth>> = {
     sections: [
       "principles",
       "direction",
+      "journey",
       "contributions",
       "recognition",
       "links",
@@ -54,6 +56,7 @@ export const PROFILE_DEPTH: Readonly<Record<ObservatoryMode, ProfileDepth>> = {
       "contributions",
       "recognition",
       "progression",
+      "journey",
       "direction",
       "links",
     ],

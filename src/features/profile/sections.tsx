@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { JourneyLink } from "@/features/profile/journey-link";
 import { PROFILE_ACCENT } from "@/features/profile/accent";
 import type {
   ProfileFocus,
@@ -168,6 +169,9 @@ export function SectionBody({
           </div>
         </Block>
       );
+
+    case "journey":
+      return <JourneyLink mode={mode} />;
 
     case "direction":
       return (

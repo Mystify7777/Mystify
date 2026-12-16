@@ -289,3 +289,118 @@ html[data-motion="reduced"]
   transform: none;
   transition: none;
 }
+
+/* Scroll stories (src/components/story). Motion is a layer on top: without
+   scroll-driven animation support, or with reduced motion, nothing below hides
+   or moves anything, and every chapter reads as a still page. */
+.story-stage {
+  position: sticky;
+  top: 0;
+  height: var(--story-height);
+  margin-bottom: calc(var(--story-height) * -1);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.story-glow {
+  position: absolute;
+  inset: -20%;
+  opacity: 0;
+  transition: opacity 900ms ease;
+  background: radial-gradient(
+    60% 50% at 50% 35%,
+    hsl(var(--story-hue) 75% 50% / 0.5),
+    transparent 72%
+  );
+}
+
+.story-glow[data-on="true"] {
+  opacity: 1;
+}
+
+.story-stars {
+  position: absolute;
+  inset: -30% 0;
+  opacity: 0.85;
+  background-size: 180px 120px;
+  background-image:
+    radial-gradient(1px 1px at 20px 30px, rgb(255 255 255 / 0.8), transparent),
+    radial-gradient(1px 1px at 90px 80px, rgb(255 255 255 / 0.6), transparent),
+    radial-gradient(1.5px 1.5px at 150px 20px, rgb(255 255 255 / 0.9), transparent),
+    radial-gradient(2px 2px at 60px 100px, rgb(255 255 255 / 0.95), transparent);
+}
+
+.story-stars--far {
+  opacity: 0.5;
+  background-size: 300px 220px;
+}
+
+@keyframes story-drift {
+  to {
+    transform: translateY(-160px);
+  }
+}
+
+@keyframes story-drift-slow {
+  to {
+    transform: translateY(-60px);
+  }
+}
+
+@keyframes story-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(32px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .story-stars {
+    animation: story-drift linear both;
+    animation-timeline: scroll(nearest block);
+  }
+
+  .story-stars--far {
+    animation-name: story-drift-slow;
+  }
+
+  .story-reveal {
+    animation: story-reveal linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 30%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-stars,
+  .story-reveal {
+    animation: none;
+  }
+
+  .story-glow {
+    transition: none;
+  }
+}
+
+html[data-motion="reduced"] .story-stars,
+html[data-motion="reduced"] .story-reveal {
+  animation: none;
+}
+
+/* The glow's fade is motion too: both controls turn it off. */
+html[data-motion="reduced"] .story-glow {
+  transition: none;
+}
+
+/* Each chapter takes its own tint from the hue it sets on itself. */
+.story-accent {
+  color: hsl(var(--story-hue, 262) 80% 76%);
+}
+
+.story-accent-border {
+  border-color: hsl(var(--story-hue, 262) 70% 60% / 0.5);
+}

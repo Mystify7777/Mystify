@@ -1,0 +1,168 @@
+"use client";
+
+import React from "react";
+import type {
+  JourneyChapter,
+  Statement,
+} from "@/features/journey/journey-model";
+import { useObservatoryStore } from "@/state/use-observatory-store";
+
+const EYEBROW = "story-accent font-mono text-[11px] uppercase tracking-[0.2em]";
+const ACTION =
+  "min-h-9 rounded-lg border border-white/15 px-3 py-1.5 font-mono text-xs text-observatory-ink hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-observatory-violet [@media(pointer:coarse)]:min-h-11";
+
+/** What a statement rests on, shown with the statement and nowhere else. */
+function Source({ statement }: { statement: Statement }) {
+  const source = statement.source;
+  if (!source) return null;
+  return (
+    <span
+      data-source=""
+      className="mt-1 block font-mono text-[10px] text-observatory-muted/80"
+    >
+      {source.kind === "REGISTRY" ? `Registry · ${source.ref}` : source.ref}
+    </span>
+  );
+}
+
+/** Opens a registered shell command. A command that is not there is not offered. */
+function useRun() {
+  const commands = useObservatoryStore((state) => state.commands);
+  return (commandId: string) => {
+    const command = commands.find((item) => item.id === commandId);
+    return command ? () => command.execute() : undefined;
+  };
+}
+
+/** One chapter's words. Layout only: the text all comes from the model. */
+export function JourneyChapterView({ chapter }: { chapter: JourneyChapter }) {
+  const run = useRun();
+  const destinations = chapter.destinations.filter((item) =>
+    run(item.commandId),
+  );
+  const projects = chapter.projects.filter((item) =>
+    run(`projects.open.${item.id}`),
+  );
+
+  return (
+    <article data-kind={chapter.kind} className="space-y-4">
+      <p className={EYEBROW}>{chapter.eyebrow}</p>
+      <div>
+        <h3 className="text-3xl font-medium leading-tight tracking-tight text-observatory-ink sm:text-4xl">
+          {chapter.title.text}
+        </h3>
+        <Source statement={chapter.title} />
+      </div>
+
+      {chapter.framing.map((line) => (
+        <p
+          key={line}
+          data-framing=""
+          className="text-base leading-7 text-observatory-muted"
+        >
+          {line}
+        </p>
+      ))}
+
+      {chapter.body ? (
+        <div>
+          <p
+            className={
+              chapter.kind === "scope"
+                ? "story-accent font-mono text-sm"
+                : "text-base leading-7 text-observatory-muted"
+            }
+          >
+            {chapter.body.text}
+          </p>
+          {chapter.kind !== "scope" ? (
+            <Source statement={chapter.body} />
+          ) : null}
+        </div>
+      ) : null}
+
+      {chapter.lessons.map((lesson) => (
+        <div key={lesson.text} className="story-accent-border border-l pl-4">
+          <p className="text-lg leading-7 text-observatory-ink">
+            {lesson.text}
+          </p>
+          <Source statement={lesson} />
+        </div>
+      ))}
+
+      {chapter.versions.length > 0 ? (
+        <ol className="space-y-3 pt-2" aria-label="Versions">
+          {chapter.versions.map((version) => (
+            <li key={version.id} data-project-id={version.id}>
+              <span className="text-sm text-observatory-ink">
+                {version.name}
+              </span>{" "}
+              <span className="font-mono text-[11px] text-observatory-muted">
+                {version.status}
+              </span>
+              <span className="block text-sm leading-6 text-observatory-muted">
+                {version.text}
+              </span>
+              <Source statement={version} />
+            </li>
+          ))}
+        </ol>
+      ) : null}
+
+      {chapter.lists.map((list) => (
+        <div key={list.heading}>
+          <p className={EYEBROW}>{list.heading}</p>
+          <ul className="mt-1 space-y-1">
+            {list.items.map((item) => (
+              <li key={item.text} className="text-base text-observatory-ink">
+                {item.text}
+                <Source statement={item} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+
+      {chapter.caveat ? (
+        <p className="font-mono text-[11px] text-observatory-muted">
+          {chapter.caveat}
+        </p>
+      ) : null}
+
+      {projects.length > 0 ? (
+        <div className="flex flex-wrap gap-2 pt-1" data-actions="projects">
+          {projects.map((project) => (
+            <button
+              key={project.id}
+              type="button"
+              className={ACTION}
+              onClick={run(`projects.open.${project.id}`)}
+            >
+              Explore {project.name}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      {destinations.length > 0 ? (
+        <div
+          role="group"
+          aria-label="Where to go next"
+          className="flex flex-wrap gap-2 pt-2"
+          data-actions="destinations"
+        >
+          {destinations.map((destination) => (
+            <button
+              key={destination.commandId}
+              type="button"
+              className={ACTION}
+              onClick={run(destination.commandId)}
+            >
+              {destination.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </article>
+  );
+}

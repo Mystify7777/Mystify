@@ -30,7 +30,13 @@ const normalize = (text: string) =>
 describe("Profile App: lenses", () => {
   it.each(MODES)("renders the %s lens in its declared order", (mode) => {
     renderProfile(mode);
-    expect(sectionIds()).toEqual(PROFILE_DEPTH[mode].sections);
+    // Explorer's Journey link only appears once the Journey app is registered
+    // (see the Journey link tests), so a bare Profile has no dead button.
+    expect(sectionIds()).toEqual(
+      PROFILE_DEPTH[mode].sections.filter(
+        (id) => id !== "journey" || mode === "recruiter",
+      ),
+    );
     expect(
       document.querySelector("[data-app='profile']")?.getAttribute("data-mode"),
     ).toBe(mode);

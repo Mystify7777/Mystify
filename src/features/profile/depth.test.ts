@@ -25,6 +25,7 @@ describe("Profile depth matrix", () => {
     expect(ids("recruiter")).toEqual([
       "principles",
       "direction",
+      "journey",
       "contributions",
       "recognition",
       "links",
@@ -34,6 +35,7 @@ describe("Profile depth matrix", () => {
       "contributions",
       "recognition",
       "progression",
+      "journey",
       "direction",
       "links",
     ]);
