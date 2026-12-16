@@ -61,9 +61,19 @@ describe("JourneyApp", () => {
       "CyberShield taught: remove unnecessary product scope",
     ).parentElement!;
     expect(within(lesson).getByText(/§5\.3/)).toBeTruthy();
-    expect(document.querySelectorAll("[data-source]").length).toBeGreaterThan(
-      15,
-    );
+    // One source line per statement: 33 in all (see the model's own test).
+    expect(document.querySelectorAll("[data-source]")).toHaveLength(33);
+    // A scope chapter shows one for its project name as well as its title.
+    const business = document.querySelector('[data-chapter="business"]')!;
+    expect(
+      business.querySelectorAll("[data-source]").length,
+    ).toBeGreaterThanOrEqual(3);
+    const project = within(business as HTMLElement).getAllByText(
+      "StockSphere",
+    )[0];
+    expect(
+      project.parentElement?.querySelector("[data-source]"),
+    ).not.toBeNull();
     // The knowledge chapter has no lesson, so it shows none it did not earn.
     const knowledge = document.querySelector('[data-chapter="knowledge"]')!;
     expect(knowledge.textContent).not.toContain("taught");
@@ -147,6 +157,39 @@ describe("chapter navigation", () => {
     );
     expect(scrollIntoView).not.toHaveBeenCalled();
     expect(pageScroll).not.toHaveBeenCalled();
+  });
+
+  it("stops below the sticky index, so a chapter's first line stays visible", async () => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        const at = (top: number, height: number) =>
+          ({
+            top,
+            bottom: top + height,
+            height,
+            left: 0,
+            right: 0,
+            width: 0,
+          }) as DOMRect;
+        if (this.hasAttribute("data-story-nav")) return at(0, 40);
+        if (this.getAttribute("data-chapter") === "business")
+          return at(1500, 700);
+        return at(0, 700);
+      },
+    );
+    const scrollTo = vi.fn();
+    render(<JourneyApp />);
+    const story = screen.getByRole("region", { name: "Journey story" });
+    story.scrollTo = scrollTo as unknown as typeof story.scrollTo;
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /Chapter 3 · Business level/ }),
+    );
+
+    // 1500 from the story's top, less the 40px index that sits over it.
+    expect(scrollTo).toHaveBeenCalledWith(
+      expect.objectContaining({ top: 1460 }),
+    );
   });
 
   it("jumps instead of gliding when motion is reduced here", async () => {

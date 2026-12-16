@@ -95,10 +95,15 @@ export function ScrollStory({
     const root = scroller.current;
     const node = refs.current[index];
     if (!root || !node) return;
+    // Stop just below the sticky index, so a chapter's first line is not
+    // hidden under it.
+    const stickyNav = root.querySelector("[data-story-nav]");
+    const clearance = stickyNav?.getBoundingClientRect().height ?? 0;
     const top =
       node.getBoundingClientRect().top -
       root.getBoundingClientRect().top +
-      root.scrollTop;
+      root.scrollTop -
+      clearance;
     root.scrollTo({
       top,
       behavior: prefersReducedMotion() ? "auto" : "smooth",
@@ -132,6 +137,7 @@ export function ScrollStory({
       </div>
 
       <nav
+        data-story-nav=""
         aria-label={`${label} chapters`}
         className="sticky top-0 z-10 flex items-center justify-center gap-3 py-2"
       >

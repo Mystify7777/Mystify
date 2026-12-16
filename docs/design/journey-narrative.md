@@ -40,7 +40,7 @@ Each line carries its own source in the Profile data and is shown beside the lin
 3. **Dates.** Only Hacktoberfest (since 2023) and graduation (2026) are dated in the repo. Neither fits the progression, so neither is in the story.
 4. **Missing chapters.** Anything not in the Profile (hackathons, education) needs a source line in `src/data/profile` first.
 5. **Framing copy (proposed, please approve).** Two lines of page copy open the story, so "Journey" is not read as a timeline. They are page copy, not claims about the work, and live in `JOURNEY_FRAMING`:
-   - "An exploration of how the scope of my engineering work expanded, from individual application decisions to broader systems and engineering principles."
+   - "An exploration of how my engineering work expanded in scope, from individual application decisions to broader systems and engineering principles."
    - "This is a progression of engineering concerns, not a chronological timeline."
 6. **The ending.** The last chapter returns to the thread through the chapters (the identity's own distinction, still marked as a candidate), keeps the candidate pattern and the active and planned lists as supporting information, and offers places to go: the projects, Discover and the Profile. Category Integrity is not promoted to a confirmed pattern.
 

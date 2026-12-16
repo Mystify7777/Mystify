@@ -75,9 +75,7 @@ export function JourneyChapterView({ chapter }: { chapter: JourneyChapter }) {
           >
             {chapter.body.text}
           </p>
-          {chapter.kind !== "scope" ? (
-            <Source statement={chapter.body} />
-          ) : null}
+          <Source statement={chapter.body} />
         </div>
       ) : null}
 

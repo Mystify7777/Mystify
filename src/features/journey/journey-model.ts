@@ -63,7 +63,7 @@ export interface JourneyChapter {
  * approves the wording.
  */
 export const JOURNEY_FRAMING = [
-  "An exploration of how the scope of my engineering work expanded, from individual application decisions to broader systems and engineering principles.",
+  "An exploration of how my engineering work expanded in scope, from individual application decisions to broader systems and engineering principles.",
   "This is a progression of engineering concerns, not a chronological timeline.",
 ] as const;
 

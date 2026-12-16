@@ -108,18 +108,41 @@ describe("provenance", () => {
     }
   });
 
-  it("gives every statement a source of its own where the Profile has one", () => {
-    const statements = chapters.flatMap((chapter) => [
-      chapter.title,
-      ...(chapter.body ? [chapter.body] : []),
-      ...chapter.lessons,
-      ...chapter.versions,
-      ...chapter.lists.flatMap((list) => list.items),
+  /** Every sentence the story shows, tagged by what kind it is. */
+  const statements = () =>
+    chapters.flatMap((chapter) => [
+      ["title", chapter.title] as const,
+      ...(chapter.body ? [["body", chapter.body] as const] : []),
+      ...chapter.lessons.map((s) => ["lesson", s] as const),
+      ...chapter.versions.map((s) => ["version", s] as const),
+      ...chapter.lists.flatMap((list) =>
+        list.items.map((s) => [`list:${list.heading}`, s] as const),
+      ),
     ]);
-    expect(statements.length).toBeGreaterThan(15);
-    expect(statements.filter((s) => !s.source).length).toBeLessThan(
-      statements.length / 2,
-    );
+
+  it("gives every statement a source of its own, of the right kind", () => {
+    const all = statements();
+    // 8 titles, 8 bodies, 5 lessons, 3 versions, and 9 list items.
+    expect(all).toHaveLength(33);
+    expect(all.filter(([, s]) => !s.source)).toEqual([]);
+
+    const kinds = (kind: string) =>
+      new Set(all.filter(([k]) => k === kind).map(([, s]) => s.source?.kind));
+    for (const kind of ["title", "body", "lesson", "list:Candidate pattern"]) {
+      expect(kinds(kind), kind).toEqual(new Set(["AUTHORED"]));
+    }
+    for (const kind of ["version", "list:Active", "list:Planned"]) {
+      expect(kinds(kind), kind).toEqual(new Set(["REGISTRY"]));
+    }
+  });
+
+  it("covers the opening, the scope steps and the closing alike", () => {
+    for (const chapter of chapters) {
+      expect(chapter.title.source?.ref, chapter.id).toBeTruthy();
+      expect(chapter.body?.source?.ref, chapter.id).toBeTruthy();
+    }
+    // The opening and the closing say the same distinction, each sourced.
+    expect(chapters[0].body?.source).toEqual(chapters.at(-1)?.body?.source);
   });
 });
 
