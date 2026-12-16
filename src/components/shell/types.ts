@@ -40,10 +40,25 @@ export interface ShellNotification {
   archived?: boolean;
 }
 
+/** The badge a command wears in the palette. */
+export type CommandType = "NAV" | "ACT" | "LAY" | "DIS" | "SYS" | "ENT";
+
 export interface CommandAction {
   id: string;
   label: string;
   description?: string;
   keywords?: string[];
   execute: () => void;
+  /** Palette badge. Omitted: read from the ID (see `commandType`). */
+  type?: CommandType;
+  /**
+   * Set while the command is listed but cannot run: "locked" for content the
+   * visitor has not reached, "disabled" for a control that is switched off. An
+   * unavailable command is shown as such and never executes.
+   */
+  unavailable?: "locked" | "disabled";
+  /** Shift+Enter. Omit when the command has no separate window to open. */
+  executeInNewWindow?: () => void;
+  /** Ctrl+Enter. Omit when the command cannot open in the background. */
+  executeInBackground?: () => void;
 }
