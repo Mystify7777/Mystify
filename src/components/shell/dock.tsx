@@ -15,6 +15,8 @@ import {
   resolveDockOrder,
   saveDockOrder,
 } from "@/components/shell/dock-order";
+import { dockNotice } from "@/components/shell/notification-model";
+import type { NotificationSeverity } from "@/components/shell/types";
 import { arcRise } from "@/components/shell/dock-arc";
 import { useDockReorder } from "@/components/shell/use-dock-reorder";
 import { MODE_GATEWAY_CONTENT } from "@/components/modes/mode-gateway";
@@ -52,7 +54,7 @@ const DIM_RING =
 // The icon sits in a ring. Hover lifts it a little and a press settles it
 // back, which is the single bounce. Motion is gated on motion-safe.
 const RING =
-  "flex h-[34px] w-[34px] items-center justify-center rounded-full border bg-white/[0.03] transition duration-observatory motion-reduce:transition-none motion-safe:group-hover/dock:scale-[1.12] motion-safe:group-active/dock:scale-95 [&_svg]:h-5 [&_svg]:w-5";
+  "relative flex h-[34px] w-[34px] items-center justify-center rounded-full border bg-white/[0.03] transition duration-observatory motion-reduce:transition-none motion-safe:group-hover/dock:scale-[1.12] motion-safe:group-active/dock:scale-95 [&_svg]:h-5 [&_svg]:w-5";
 
 // Written out in full so Tailwind can see every class. `rgb` is the mode
 // colour as space-separated channels, for the edge light.
@@ -172,14 +174,41 @@ const EDGE = 8;
 function Face({
   icon,
   ring,
+  notice,
 }: {
   icon: IconName;
   /** Ring colours for the current state. */
   ring: string;
+  /** The most severe unread notice for this app, if any. */
+  notice?: NotificationSeverity | null;
 }) {
   return (
     <span aria-hidden="true" className={`${RING} ${ring}`}>
       <Icon name={icon} />
+      {notice ? <NoticeDot severity={notice} /> : null}
+    </span>
+  );
+}
+
+// No red. Info is a quiet light dot, a warning is a solid dot in the mode
+// colour, and an important notice is an amber dot with a ring that pulses for
+// 1.2s every 12s (still, with reduced motion).
+const NOTICE_DOT: Record<NotificationSeverity, string> = {
+  info: "bg-white/60",
+  warning:
+    "bg-[rgb(var(--dock-accent))] shadow-[0_0_6px_rgb(var(--dock-accent)/0.8)]",
+  important: "bg-observatory-amber shadow-[0_0_6px_rgba(201,146,74,0.9)]",
+};
+
+function NoticeDot({ severity }: { severity: NotificationSeverity }) {
+  return (
+    <span
+      data-notice={severity}
+      className={`absolute right-0 top-0.5 h-1.5 w-1.5 rounded-full ${NOTICE_DOT[severity]}`}
+    >
+      {severity === "important" ? (
+        <span className="absolute -inset-px rounded-full border border-observatory-amber [animation:dock-notice-pulse_12s_ease-out_infinite] motion-reduce:scale-[2] motion-reduce:opacity-70 motion-reduce:[animation:none]" />
+      ) : null}
     </span>
   );
 }
@@ -205,6 +234,10 @@ export function Dock({
   const setMode = useObservatoryStore((state) => state.setMode);
   const windows = useObservatoryStore((state) => state.windows);
   const activeWindowId = useObservatoryStore((state) => state.activeWindowId);
+  const notifications = useObservatoryStore((state) => state.notifications);
+  const markAppRead = useObservatoryStore(
+    (state) => state.markAppNotificationsRead,
+  );
   const restoreWindow = useObservatoryStore((state) => state.restoreWindow);
   const focusWindow = useObservatoryStore((state) => state.focusWindow);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -246,6 +279,15 @@ export function Dock({
     for (const button of all) button.tabIndex = button === stop ? 0 : -1;
   };
   useEffect(applyStops);
+
+  // Opening an app is how its dock notices are read.
+  useEffect(() => {
+    const showing = windows.find(
+      (item) => item.id === activeWindowId && !item.isMinimized,
+    );
+    if (showing && dockNotice(notifications, showing.id, Date.now()))
+      markAppRead(showing.id);
+  }, [activeWindowId, windows, notifications, markAppRead]);
   const id = useId();
 
   const hideTip = () => {
@@ -398,8 +440,15 @@ export function Dock({
     `${BUTTON} ${accent.hover} ${active ? accent.text : IDLE}`;
   const ringFor = (active: boolean) =>
     active ? accent.ringActive : accent.ring;
-  const tipName = (entryId: string, title: string) =>
-    (mode && TIP_NAMES[mode][entryId]) || title;
+  const noticeOf = (appId: string) =>
+    dockNotice(notifications, appId, Date.now());
+  const tipName = (entryId: string, title: string) => {
+    const name = (mode && TIP_NAMES[mode][entryId]) || title;
+    const notice = noticeOf(entryId);
+    if (!notice) return name;
+    const what = notice.severity === "important" ? "important " : "";
+    return `${name} · ${notice.count} unread ${what}${notice.count === 1 ? "notice" : "notices"}`;
+  };
   const describe = {
     active: `${id}-active`,
     open: `${id}-open`,
@@ -436,7 +485,11 @@ export function Dock({
           onOpen();
         }}
       >
-        <Face icon={icon} ring={ringFor(state === "active")} />
+        <Face
+          icon={icon}
+          ring={ringFor(state === "active")}
+          notice={noticeOf(windowId)?.severity}
+        />
         {title}
         <Dot state={state} />
       </button>

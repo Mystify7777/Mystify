@@ -80,6 +80,8 @@ interface ObservatoryState {
   clearNotification: (notificationId: string) => void;
   clearAllNotifications: () => void;
   markAllNotificationsRead: () => void;
+  /** The visitor opened this app: its dock notices have been seen. */
+  markAppNotificationsRead: (appId: string) => void;
   /** Removes notifications past their 60 minutes. */
   pruneNotifications: (now: number) => void;
 }
@@ -260,6 +262,20 @@ export const useObservatoryStore = create<ObservatoryState>((set) => ({
               ...item,
               read: true,
             })),
+          }
+        : state,
+    ),
+  markAppNotificationsRead: (appId) =>
+    set((state) =>
+      state.notifications.some(
+        (item) => !item.read && item.appIds?.includes(appId),
+      )
+        ? {
+            notifications: state.notifications.map((item) =>
+              !item.read && item.appIds?.includes(appId)
+                ? { ...item, read: true }
+                : item,
+            ),
           }
         : state,
     ),

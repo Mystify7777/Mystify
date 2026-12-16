@@ -474,6 +474,77 @@ describe("dock light ripple", () => {
   });
 });
 
+describe("dock notices", () => {
+  const post = (
+    id: string,
+    appIds: string[],
+    severity: "info" | "warning" | "important",
+  ) =>
+    act(() =>
+      useObservatoryStore.getState().addNotification({
+        id,
+        message: id,
+        createdAt: Date.now(),
+        severity,
+        appIds,
+      }),
+    );
+  const marker = (name: string) =>
+    dockButton(name)
+      .querySelector("[data-notice]")
+      ?.getAttribute("data-notice");
+
+  it("marks only the icons a notice names, by severity", () => {
+    renderShell("engineer");
+
+    post("a", ["profile"], "info");
+    post("b", ["lab"], "warning");
+    post("c", ["projects"], "important");
+
+    expect(marker("Profile")).toBe("info");
+    expect(marker("Lab")).toBe("warning");
+    expect(marker("Projects")).toBe("important");
+    expect(marker("Credentials")).toBeUndefined();
+  });
+
+  it("says how many notices an icon has", async () => {
+    const user = renderShell("engineer");
+    post("a", ["projects"], "important");
+    post("b", ["projects"], "info");
+
+    await user.hover(dockButton("Projects"));
+
+    expect(
+      await screen.findByText(
+        /Projects · 2 unread important notices/,
+        {},
+        { timeout: 1000 },
+      ),
+    ).toBeTruthy();
+    // The label, and so the accessible name, is unchanged.
+    expect(dockButton("Projects").textContent).toBe("Projects");
+  });
+
+  it("clears when the app is opened", async () => {
+    const user = renderShell("engineer");
+    post("a", ["projects"], "warning");
+    expect(marker("Projects")).toBe("warning");
+
+    await user.click(dockButton("Projects"));
+
+    await waitFor(() => expect(marker("Projects")).toBeUndefined());
+  });
+
+  it("clears when the notification panel marks everything read", () => {
+    renderShell("engineer");
+    post("a", ["lab"], "warning");
+
+    act(() => useObservatoryStore.getState().markAllNotificationsRead());
+
+    expect(marker("Lab")).toBeUndefined();
+  });
+});
+
 describe("dock floor reflection", () => {
   it("is decorative and sized from the free space below the dock", () => {
     renderShell("engineer");

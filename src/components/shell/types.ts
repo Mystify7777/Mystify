@@ -30,6 +30,11 @@ export interface ShellNotification {
   message: string;
   createdAt: number;
   severity?: NotificationSeverity;
+  /**
+   * Windows or apps this notice is about, by window id. The dock marks their
+   * icons until the notice is read or the app is opened.
+   */
+  appIds?: string[];
   /** Set once the visitor has seen it in the panel. */
   read?: boolean;
   archived?: boolean;

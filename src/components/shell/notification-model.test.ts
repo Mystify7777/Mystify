@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   badgeCount,
+  dockNotice,
   EXPIRE_AFTER_MS,
   FADE_AFTER_MS,
   isExpired,
@@ -55,5 +56,45 @@ describe("notification model", () => {
   it("words ages in minutes", () => {
     expect(timeAgo(NOW - 30_000, NOW)).toBe("just now");
     expect(timeAgo(NOW - 12 * 60_000, NOW)).toBe("12m ago");
+  });
+});
+
+describe("dockNotice", () => {
+  it("is null when nothing names the app", () => {
+    const items = [note("a", 0), note("b", 0, { appIds: ["lab"] })];
+
+    expect(dockNotice(items, "projects", NOW)).toBeNull();
+  });
+
+  it("reports the most severe unread notice and how many there are", () => {
+    const items = [
+      note("a", 0, { appIds: ["projects"], severity: "info" }),
+      note("b", 0, { appIds: ["projects", "lab"], severity: "important" }),
+      note("c", 0, { appIds: ["projects"], severity: "warning" }),
+    ];
+
+    expect(dockNotice(items, "projects", NOW)).toEqual({
+      severity: "important",
+      count: 3,
+    });
+    expect(dockNotice(items, "lab", NOW)).toEqual({
+      severity: "important",
+      count: 1,
+    });
+  });
+
+  it("treats a notice with no severity as info", () => {
+    const items = [note("a", 0, { appIds: ["projects"] })];
+
+    expect(dockNotice(items, "projects", NOW)?.severity).toBe("info");
+  });
+
+  it("ignores read and expired notices", () => {
+    const items = [
+      note("a", 0, { appIds: ["projects"], read: true }),
+      note("b", EXPIRE_AFTER_MS, { appIds: ["projects"] }),
+    ];
+
+    expect(dockNotice(items, "projects", NOW)).toBeNull();
   });
 });
