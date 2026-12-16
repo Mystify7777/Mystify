@@ -474,6 +474,21 @@ describe("dock light ripple", () => {
   });
 });
 
+describe("dock floor reflection", () => {
+  it("is decorative and sized from the free space below the dock", () => {
+    renderShell("engineer");
+    const nav = screen.getByRole("navigation", { name: "Applications" });
+    const reflection = Array.from(nav.parentElement?.children ?? []).find(
+      (el) => el.className.includes("top-full"),
+    );
+
+    expect(reflection?.getAttribute("aria-hidden")).toBe("true");
+    expect(reflection?.className).toContain("pointer-events-none");
+    // Height comes from the shell's token, which stops above the log strip.
+    expect(reflection?.className).toContain("h-[var(--dock-reflect)]");
+  });
+});
+
 describe("restricted Engine Room notice", () => {
   it.each(["Maybe Later", "Dismiss"])(
     "closes with %s and returns focus",
