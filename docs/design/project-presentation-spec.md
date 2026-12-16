@@ -165,24 +165,41 @@ The same shared project-detail window should select a distinct composition based
 
 ### Recruiter — the case for this project
 
-**Visitor question:** What did the candidate build, what did they contribute, and what does this demonstrate?
+**Visitor question:** What is this project, what did the candidate personally contribute, and is there enough evidence to justify a closer look?
 
-Recommended order:
+Recruiter presentation has two deliberate levels. The first is a compact scan; the second is optional depth. Do not make a recruiter read an engineering essay to discover the project basics.
 
-1. **Identity and purpose:** project name/version, status, concise one-sentence purpose.
-2. **Contribution:** the candidate's actual role, ownership, and work performed. Use only owner-confirmed or source-backed content.
-3. **Problem and solution:** the problem addressed and what the project does.
-4. **Capability signals:** a small set of demonstrated engineering/product capabilities tied to implementation evidence.
-5. **Outcome and proof:** verifiable results, shipped behavior, credentials, links, or repository evidence. No invented impact metrics.
-6. **Project actions:** verified live experience, repository, and relevant deeper context.
-7. **Continue exploring:** optional route to Explorer or a specific Engineer investigation.
+#### Level 1 — the project snapshot
 
-Presentation rules:
+The first viewport should answer, in this order:
 
-- Fastest and most scannable composition.
-- Lead with the project story and contribution, not a technical layer accordion.
-- Keep the default view concise. Deeper details remain reachable but are not forced into the first screen.
-- Avoid duplicating Profile/resume content. Project contribution should be specific to the project.
+1. **Project title** and version where relevant.
+2. **Short description:** one or two plain-language sentences explaining the problem, the solution, or both. Prefer concrete language over a generic mission statement.
+3. **Tech stack:** the principal languages, frameworks, platforms, and important services. Keep it compact; do not dump every dependency.
+4. **Current status:** clearly distinguish live/deployed, in development, completed but undeployed, archived, or planned.
+
+These four facts should be visible together without opening accordions or scrolling through technical sections. A visitor should be able to understand what the project is and its maturity in a few seconds.
+
+#### Level 2 — contribution and engineering impact
+
+A clearly signposted expansion should reveal the candidate's actual work:
+
+1. **My contribution:** what the candidate personally built, owned, enhanced, fixed, or improved. Separate individual contribution from team/project-wide work.
+2. **Important changes:** concrete features, workflows, architecture, reliability, performance, or developer-experience improvements attributable to the candidate.
+3. **Direction-setting decisions:** decisions that materially changed the project's direction, scope, architecture, or product behavior. Explain the context and why the direction changed.
+4. **Evidence and outcome:** implementation links, merged PRs, shipped behavior, measurable results where genuinely available, and relevant artifacts.
+5. **Further depth:** links to the relevant Explorer story or specific Engineer investigation.
+
+Use concrete details: feature names, affected flows, technical boundaries, before/after behavior, and links to source evidence. Avoid vague claims such as “worked on backend” or “improved performance” without saying what changed. Do not invent ownership, impact metrics, or decision authority.
+
+#### Recruiter presentation rules
+
+- This is the fastest and most scannable composition.
+- Keep Level 1 compact and visible by default; Level 2 is available on demand.
+- Use short labels, concise copy, strong heading hierarchy, and compact stack/status metadata.
+- Lead with the project and the candidate's contribution, not a technical layer accordion.
+- Avoid duplicating Profile/resume content. Project contribution must be specific to this project.
+- Do not force every project to have identical amounts of Level 2 content. Show only what is supported.
 - The flagship sequence remains separate from the four-item Featured catalogue.
 - Featured order remains AquaVeda, HaloTask Pro, CyberShield, StockSphere. HaloTask is the first implementation specimen, not the first featured item.
 
@@ -234,6 +251,20 @@ A project can participate in multiple philosophies, but each relationship must b
 - Resilience, recovery, and graceful degradation.
 
 The current `Category Integrity` pattern is not evidence for this taxonomy. Its source is marked derived but has no supporting observations in the current registry data. The current investigation type is also one-project-per-investigation. #179 must decide how to group project-specific examples under cross-project philosophies without forcing unrelated material into a shared theme.
+
+### Information hierarchy and visual structure
+
+The visual hierarchy must make the information architecture obvious. A visitor should be able to tell what is primary, what is supporting context, and what can be explored further without reading every paragraph.
+
+- Give each project detail one clear primary heading: the project name.
+- Place the mode's most important answer immediately below it. Recruiter: purpose and status; Explorer: project identity/story hook; Engineer: the engineering question.
+- Use a small number of visually distinct section levels. Do not style every fact as a card or give every heading equal weight.
+- Keep related facts together. Project status and stack are compact metadata, not standalone essay sections.
+- Use diagrams and screenshots to explain or prove something; caption them with what the visitor should notice.
+- Prefer a clear vertical reading path over decorative grids. Use columns only when they improve comparison or preserve a meaningful relationship.
+- Keep actions visually distinct from descriptive content and place them near project identity/summary.
+- Progressive disclosure should hide secondary depth, not essential context. Collapsed content must be clearly labelled so visitors know what is available.
+- Maintain semantic heading order, readable contrast, keyboard access, and responsive reflow. Visual styling must reinforce the content structure rather than substitute for it.
 
 ### Mode composition implementation shape
 
