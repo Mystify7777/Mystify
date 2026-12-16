@@ -347,6 +347,34 @@ describe("CommandPalette", () => {
       expect(screen.getAllByRole("option")).toHaveLength(1);
     });
 
+    it("reaches collapsed categories with Tab alone", async () => {
+      const user = userEvent.setup();
+      stubNarrow(true);
+      setup("recruiter", [
+        { id: "lab.refresh", label: "Refresh Lab", execute: vi.fn() },
+        { id: "shell.reset", label: "Reset layout", execute: vi.fn() },
+      ]);
+      render(<CommandPalette open onClose={() => {}} />);
+      const selected = () =>
+        screen
+          .getAllByRole("option")
+          .find((item) => item.getAttribute("aria-selected") === "true")
+          ?.textContent;
+
+      expect(screen.queryByText("Refresh Lab")).toBeNull();
+      await user.tab();
+      expect(selected()).toContain("Refresh Lab");
+      expect(
+        screen
+          .getByRole("button", { name: /Action commands/ })
+          .getAttribute("aria-expanded"),
+      ).toBe("true");
+      await user.tab();
+      expect(selected()).toContain("Reset layout");
+      await user.keyboard("{Enter}");
+      expect(document.activeElement).toBe(box());
+    });
+
     it("closes from its own button", async () => {
       const user = userEvent.setup();
       const onClose = vi.fn();

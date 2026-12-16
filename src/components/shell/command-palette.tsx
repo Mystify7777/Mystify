@@ -255,13 +255,20 @@ export function CommandPalette({
   };
 
   // Tab jumps to the first command of the next (Shift+Tab: previous) section.
+  // It walks every section, collapsed or not: on a narrow screen the one it
+  // lands on is opened, so the keyboard reaches what a tap on its header would.
   const cycleSection = (step: number) => {
-    if (visible.length < 2) return;
-    const current = visible.findIndex((section) =>
+    if (sections.length < 2) return;
+    const current = sections.findIndex((section) =>
       active ? section.commands.includes(active) : false,
     );
     const next =
-      visible[(Math.max(current, 0) + step + visible.length) % visible.length];
+      sections[
+        (Math.max(current, 0) + step + sections.length) % sections.length
+      ];
+    if (collapsed.has(next.key)) {
+      setToggled((state) => ({ ...state, [next.key]: true }));
+    }
     setActiveId(next.commands[0].id);
   };
 
