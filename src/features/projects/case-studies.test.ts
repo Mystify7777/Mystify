@@ -21,10 +21,16 @@ describe("Recruiter case studies", () => {
     }
   });
 
-  it("use the owner-confirmed contribution wording, and none where it is not recorded", () => {
+  it("use the owner-confirmed contribution wording", () => {
     // docs/audits/74-content-audit.md, "Contribution wording".
     expect(getCaseStudy("aquaveda-v2")?.contribution).toBe(
-      "I rebuilt the platform using Next.js.",
+      "Product and technical lead for the v2 rebuild, working with primary contributors Aditya, Shubham and Manshi.",
+    );
+    expect(getCaseStudy("halotask")?.contribution).toBe(
+      "Sole developer: took it from a vanilla todo list to a MERN productivity app. I built HaloTask Pro with assistance from Claude and ChatGPT, which I used as development tools throughout the project.",
+    );
+    expect(getCaseStudy("stocksphere")?.contribution).toBe(
+      "Built the full-stack inventory platform: Spring Boot, MySQL and React.",
     );
     expect(getCaseStudy("aquaveda-v0")?.contribution).toBe(
       "SIH team project; I contributed as a team member.",
@@ -32,11 +38,8 @@ describe("Recruiter case studies", () => {
     expect(getCaseStudy("cybershield")?.contribution).toContain(
       "Aditya contributed selected frontend work.",
     );
-    expect(getCaseStudy("halotask")?.contribution).toBe(
-      "I built HaloTask Pro with assistance from Claude and ChatGPT, which I used as development tools throughout the project.",
-    );
     // No case study yet: the page says so, nothing is invented.
-    expect(getCaseStudy("stocksphere")).toBeUndefined();
+    expect(getCaseStudy("devlens")).toBeUndefined();
   });
 
   it("back every capability and decision with a source", () => {

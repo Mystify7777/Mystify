@@ -14,12 +14,17 @@ const entriesOf = (mode: ObservatoryMode) =>
   buildProjectIndex(all, mode).sections.flatMap((section) =>
     section.groups.flatMap((group) => group.entries),
   );
+/** Listed entries plus Recruiter's cards. */
+const idsOf = (mode: ObservatoryMode) => [
+  ...buildProjectIndex(all, mode).featured.map((item) => item.id),
+  ...entriesOf(mode).map((item) => item.id),
+];
 const entry = (id: string, mode: ObservatoryMode = "explorer"): IndexEntry =>
   entriesOf(mode).find((item) => item.id === id)!;
 
 describe("discoverability", () => {
   it.each(MODES)("lists every registry project exactly once in %s", (mode) => {
-    const ids = entriesOf(mode).map((item) => item.id);
+    const ids = idsOf(mode);
 
     expect([...ids].sort()).toEqual(all.map((item) => item.id).sort());
     expect(new Set(ids).size).toBe(ids.length);
@@ -27,10 +32,60 @@ describe("discoverability", () => {
   });
 
   it("shows the same projects in every mode (one shared implementation)", () => {
-    const sets = MODES.map((mode) => entriesOf(mode).map((item) => item.id));
+    const sets = MODES.map((mode) => idsOf(mode).sort());
 
     expect(sets[1]).toEqual(sets[0]);
     expect(sets[2]).toEqual(sets[0]);
+  });
+});
+
+describe("Recruiter featured cards", () => {
+  const model = buildProjectIndex(all, "recruiter");
+  const card = (id: string) => model.featured.find((item) => item.id === id)!;
+
+  it("leads with the four in the agreed order, each readable on its own", () => {
+    expect(model.featured.map((item) => item.id)).toEqual([
+      "aquaveda-v2",
+      "halotask",
+      "cybershield",
+      "stocksphere",
+    ]);
+    for (const item of model.featured) {
+      expect(item.role, item.id).toBeTruthy();
+      expect(item.summary, item.id).toBeTruthy();
+      expect(item.liveUrl, item.id).toMatch(/^https:/);
+      expect(item.repository, item.id).not.toBeNull();
+    }
+  });
+
+  it("does not claim what the sources do not show", () => {
+    expect(card("stocksphere").summary).not.toMatch(/public|storefront/i);
+    expect(card("cybershield").summary).not.toMatch(/\bAI\b/);
+  });
+
+  it("offers no live or repository link that the record cannot back", () => {
+    const [only] = buildProjectIndex(
+      [project({ id: "halotask", deploymentStatus: "URL_RECORDED" })],
+      "recruiter",
+      makeSources({ projects: [] }),
+    ).featured;
+
+    expect(only.liveUrl).toBeNull();
+    expect(only.repository).toBeNull();
+  });
+
+  it("labels the AquaVeda versions left in the list as earlier ones", () => {
+    const evolution = model.sections.find((s) => s.tier === "evolution")!;
+
+    expect(evolution.groups[0].label).toBe("AquaVeda earlier versions");
+    expect(evolution.groups[0].entries.map((item) => item.id)).toEqual([
+      "aquaveda-v0",
+      "aquaveda-v1",
+    ]);
+  });
+
+  it.each(["explorer", "engineer"] as const)("has none in %s", (mode) => {
+    expect(buildProjectIndex(all, mode).featured).toEqual([]);
   });
 });
 
@@ -385,10 +440,10 @@ describe("mode visibility", () => {
       typeCode: "APPLICATION",
     });
     for (const mode of ["recruiter", "explorer"] as const) {
-      expect(entry("cybershield", mode)).toMatchObject({
-        identifier: null,
-        typeCode: null,
-      });
+      // Recruiter's CyberShield is a card, so check every listed entry.
+      for (const item of entriesOf(mode)) {
+        expect(item).toMatchObject({ identifier: null, typeCode: null });
+      }
       expect(JSON.stringify(buildProjectIndex(all, mode))).not.toContain(
         "APPLICATION",
       );
@@ -403,7 +458,15 @@ describe("mode visibility", () => {
         return rest;
       });
 
-    expect(strip("recruiter")).toEqual(strip("explorer"));
+    // Recruiter lists everything that is not already in a card, unchanged.
+    const carded = buildProjectIndex(all, "recruiter").featured.map(
+      (item) => item.id,
+    );
+    const byId = (items: { id: string }[]) =>
+      [...items].sort((a, b) => a.id.localeCompare(b.id));
+    expect(byId(strip("recruiter"))).toEqual(
+      byId(strip("explorer").filter((item) => !carded.includes(item.id))),
+    );
     expect(strip("explorer")).toEqual(strip("engineer"));
   });
 });

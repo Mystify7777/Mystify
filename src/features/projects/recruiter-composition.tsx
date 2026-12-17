@@ -82,8 +82,8 @@ function Points({ points }: { points: CaseStudyPoint[] }) {
 
 /**
  * Recruiter's project detail: the case for the project. Level 1 is a compact
- * snapshot that is always visible; Level 2 (contribution and evidence) opens on
- * request. Everything shown comes from the registry (through the view model) or
+ * snapshot, with the contribution and one proof, that is always visible; Level 2
+ * (capabilities, decisions and further evidence) opens on request. Everything shown comes from the registry (through the view model) or
  * the authored case study, and what is missing is said to be missing.
  */
 export function RecruiterProjectComposition({
@@ -173,6 +173,25 @@ export function RecruiterProjectComposition({
           </p>
         )}
 
+        <div className="space-y-1.5 text-sm leading-6">
+          <p>
+            <span className={`${SECTION_TITLE} mr-2`}>My contribution</span>
+            {study?.contribution ? (
+              <span className="text-observatory-ink">{study.contribution}</span>
+            ) : (
+              <span className="text-observatory-muted">
+                Not recorded for this project yet.
+              </span>
+            )}
+          </p>
+          {study?.proof ? (
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              <span className={SECTION_TITLE}>Proof</span>
+              <Links links={[study.proof]} />
+            </div>
+          ) : null}
+        </div>
+
         {stack.length > 0 ? (
           <ul aria-label="Tech stack" className="flex flex-wrap gap-1.5">
             {stack.map((item) => (
@@ -239,7 +258,7 @@ export function RecruiterProjectComposition({
             className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-4 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-current"
           >
             <span className="text-sm text-observatory-ink">
-              Contribution and evidence
+              More evidence and decisions
             </span>
             <span aria-hidden="true" className={accent.text}>
               {open ? "−" : "+"}
@@ -252,19 +271,14 @@ export function RecruiterProjectComposition({
             id={panelId}
             className="space-y-5 border-t border-white/10 px-4 py-4"
           >
-            <div className="space-y-1.5">
-              <h4 className={SECTION_TITLE}>My contribution</h4>
-              {study?.contribution ? (
+            {study?.evolution ? (
+              <div className="space-y-1.5">
+                <h4 className={SECTION_TITLE}>How it got here</h4>
                 <p className="text-sm leading-6 text-observatory-ink">
-                  {study.contribution}
+                  {study.evolution}
                 </p>
-              ) : (
-                <p className="text-sm leading-6 text-observatory-muted">
-                  No contribution statement has been recorded for this project
-                  yet.
-                </p>
-              )}
-            </div>
+              </div>
+            ) : null}
 
             {study?.capabilities?.length ? (
               <div className="space-y-2">

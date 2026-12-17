@@ -65,6 +65,18 @@ The registry has no contribution field, and none was added for this. The followi
 | AquaVeda v2  | "I rebuilt the platform using Next.js."                                                                                                                                                                 |
 | CyberShield  | "Project lead and primary developer; built the application from scratch and led its implementation across the product. Used AI agents as development tools. Aditya contributed selected frontend work." |
 
+### Updated wording for #148
+
+Confirmed by the owner on 17 December 2026. The AquaVeda v2 line replaces the one above.
+
+| Project      | Wording                                                                                                                                                                                                |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| AquaVeda v2  | "Product and technical lead for the v2 rebuild, working with primary contributors Aditya, Shubham and Manshi."                                                                                         |
+| HaloTask Pro | "Sole developer: took it from a vanilla todo list to a MERN productivity app. I built HaloTask Pro with assistance from Claude and ChatGPT, which I used as development tools throughout the project." |
+| StockSphere  | "Built the full-stack inventory platform: Spring Boot, MySQL and React."                                                                                                                               |
+
+Source check for #148: StockSphere stores a public flag on a shop but has no public endpoint or page, so no public storefront is claimed. CyberShield's scam-message service matches a keyword list, so it is not described as AI.
+
 ## Decision records in the registry
 
 All are owner-approved. Each record carries its evidence label and source links. "Implementation" notes say what I saw in the code; where a behaviour was not checked, the record says so.

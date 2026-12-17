@@ -272,7 +272,7 @@ describe("Projects App: depth with recorded evidence", () => {
     const user = userEvent.setup();
     render_("recruiter");
     await user.click(
-      screen.getByRole("button", { name: /Contribution and evidence/ }),
+      screen.getByRole("button", { name: /More evidence and decisions/ }),
     );
 
     expect(

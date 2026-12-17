@@ -9,8 +9,8 @@ import type { RegistryId } from "@/data/registry/types";
  * wording, and capabilities that each point at the source that backs them.
  *
  * Rules for editing it:
- * - `contribution` is the owner's confirmed wording, verbatim (see
- *   docs/audits/74-content-audit.md). If no wording has been supplied, leave it
+ * - `contribution` and `role` are owner-confirmed wording (see
+ *   docs/audits/74-content-audit.md). `role` is its short form for cards. If no wording has been supplied, leave it
  *   out; the page then says so instead of guessing.
  * - A capability or decision is a statement about the project, and carries the
  *   source that supports it. No source, no entry.
@@ -41,6 +41,14 @@ export interface CaseStudy {
   solution?: string;
   /** The owner's own words about their contribution. Verbatim. */
   contribution?: string;
+  /** What it is, in one plain sentence. Implemented behaviour only. */
+  summary?: string;
+  /** The contribution in a few words, team work kept distinct. */
+  role?: string;
+  /** The one piece of proof to show before any expanding. */
+  proof?: EvidenceLink;
+  /** How the product got here, where that is part of the story. */
+  evolution?: string;
   capabilities?: CaseStudyPoint[];
   /**
    * Decisions, for projects whose decisions are not yet registry records. When
@@ -56,13 +64,25 @@ const STORIES = "https://github.com/Mystify7777/stories/blob/master/stories";
 const HALO = "https://github.com/Mystify7777/Halotask-Pro";
 const AQUA = "https://github.com/Mystify7777/aquaveda-v2";
 const SHIELD = "https://github.com/Mystify7777/CyberShield";
+const STOCK =
+  "https://github.com/Mystify7777/StockSphere/blob/12a9d85/backend/src/main/java/com/stocksphere";
 
 // Partial on purpose: a project with no entry (StockSphere, today) has no
 // authored case study yet, and the page says so instead of filling the gap.
 export const CASE_STUDIES: Readonly<Partial<Record<RegistryId, CaseStudy>>> = {
   halotask: {
+    summary:
+      "A productivity app for planning tasks and following through, including while offline.",
+    role: "Sole developer",
     contribution:
-      "I built HaloTask Pro with assistance from Claude and ChatGPT, which I used as development tools throughout the project.",
+      "Sole developer: took it from a vanilla todo list to a MERN productivity app. I built HaloTask Pro with assistance from Claude and ChatGPT, which I used as development tools throughout the project.",
+    proof: {
+      label: "The Queue Is a Promise: how offline changes survive",
+      url: `${STORIES}/halotask-pro/03-the-queue-is-a-promise.md`,
+      kind: "story",
+    },
+    evolution:
+      "It began as a vanilla JavaScript todo list, was rebuilt on the MERN stack, and grew reminders, a Growth Tree, offline support and installability. Shared projects are still being added.",
     problem:
       "A task manager that fails when the connection drops, the session expires or the account changes can lose work or report it as saved when it is not.",
     solution:
@@ -154,11 +174,45 @@ export const CASE_STUDIES: Readonly<Partial<Record<RegistryId, CaseStudy>>> = {
   },
 
   cybershield: {
+    summary:
+      "Check suspicious messages and links, report incidents and learn safer habits in a moderated community.",
+    role: "Project lead and primary developer",
+    proof: {
+      label: "Incident reports, with sensitive details encrypted",
+      url: `${SHIELD}/blob/a599a1a/server/src/controllers/reportController.js`,
+      kind: "source",
+    },
+    problem:
+      "Someone who gets a suspicious message or link needs a way to check it, report it and learn what to watch for.",
     solution:
       "A cybersecurity awareness platform where people report incidents, check a link with TrustScan, and learn through community content and games.",
     contribution:
       "Project lead and primary developer; built the application from scratch and led its implementation across the product. Used AI agents as development tools. Aditya contributed selected frontend work.",
     capabilities: [
+      {
+        title: "Incident reporting and follow-up",
+        detail:
+          "Reports can carry an evidence file and be filed anonymously. Sensitive descriptions are encrypted and hidden from the public list, and administrators move each report through its statuses.",
+        evidence: [
+          {
+            label: "reportController.js",
+            url: `${SHIELD}/blob/a599a1a/server/src/controllers/reportController.js`,
+            kind: "source",
+          },
+        ],
+      },
+      {
+        title: "Moderated knowledge articles",
+        detail:
+          "Members submit articles, and an administrator approves or rejects each one before it is public.",
+        evidence: [
+          {
+            label: "articleController.js",
+            url: `${SHIELD}/blob/a599a1a/server/src/controllers/articleController.js`,
+            kind: "source",
+          },
+        ],
+      },
       {
         title: "TrustScan: explainable link checks",
         detail:
@@ -195,14 +249,14 @@ export const CASE_STUDIES: Readonly<Partial<Record<RegistryId, CaseStudy>>> = {
         ],
       },
       {
-        title: "AI-assisted scam triage as a separate service",
+        title: "Scam-message check as a separate service",
         detail:
-          "A separate text-classification service sits behind the API, so the model can change without touching the main application.",
+          "A FastAPI service behind the API scores a message against a short keyword list. It is a rule-based check, not a trained model.",
         evidence: [
           {
-            label: "The AI service and the deployment seam",
-            url: `${STORIES}/cybershield/06-the-ai-service-and-the-deployment-seam.md`,
-            kind: "story",
+            label: "predictor.py",
+            url: `${SHIELD}/blob/a599a1a/ai-service/app/services/predictor.py`,
+            kind: "source",
           },
         ],
       },
@@ -217,11 +271,20 @@ export const CASE_STUDIES: Readonly<Partial<Record<RegistryId, CaseStudy>>> = {
   },
 
   "aquaveda-v2": {
+    summary:
+      "A civic water platform being rebuilt to report local issues, share reviewed knowledge and coordinate projects.",
+    role: "Product and technical lead for the v2 rebuild, with Aditya, Shubham and Manshi",
+    proof: {
+      label: "Decision record: a crash-safe governance audit trail",
+      url: `${AQUA}/blob/cb21070/docs/adr/ADR-0014-durable-governance-audit-consistency.md`,
+      kind: "source",
+    },
     problem:
       "AquaVeda began as a Smart India Hackathon 2024 project focused on helping people discover and share water-efficient techniques to address water scarcity.",
     solution:
       "v2 is a deliberate rebuild: the original stayed as a reference for product intent and proven logic, and was not ported file by file.",
-    contribution: "I rebuilt the platform using Next.js.",
+    contribution:
+      "Product and technical lead for the v2 rebuild, working with primary contributors Aditya, Shubham and Manshi.",
     capabilities: [
       {
         title: "Searchable knowledge library",
@@ -269,6 +332,49 @@ export const CASE_STUDIES: Readonly<Partial<Record<RegistryId, CaseStudy>>> = {
         label: "Full story: AquaVeda v2",
         url: `${STORIES}/aquaveda-v2/README.md`,
         kind: "story",
+      },
+    ],
+  },
+
+  stocksphere: {
+    summary:
+      "Inventory management for shop owners, with products and stock kept separately for each of their shops.",
+    role: "Built the full-stack platform",
+    contribution:
+      "Built the full-stack inventory platform: Spring Boot, MySQL and React.",
+    proof: {
+      label: "Every product query is scoped to the signed-in owner",
+      url: `${STOCK}/product/service/ProductService.java`,
+      kind: "source",
+    },
+    problem:
+      "Stock tracked in notebooks and memory is hard to trust, more so across more than one shop.",
+    solution:
+      "Each owner manages their own shops, with stock changes recorded and low stock easy to spot.",
+    capabilities: [
+      {
+        title: "Ownership boundaries",
+        detail:
+          "Shop and product lookups require the signed-in owner to match, so one business cannot read or change another's stock.",
+        evidence: [
+          {
+            label: "ProductService.java",
+            url: `${STOCK}/product/service/ProductService.java`,
+            kind: "source",
+          },
+        ],
+      },
+      {
+        title: "Stock movement history and transfers",
+        detail:
+          "Stock changes are recorded as movements, and stock can be transferred between two shops with the same owner.",
+        evidence: [
+          {
+            label: "StockTransferService.java",
+            url: `${STOCK}/stocktransfer/service/StockTransferService.java`,
+            kind: "source",
+          },
+        ],
       },
     ],
   },

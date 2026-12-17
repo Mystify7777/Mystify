@@ -102,7 +102,7 @@ describe("shell owns project opening", () => {
     expect(article.getAttribute("data-composition")).toBe("recruiter");
     expect(
       within(article).getByRole("button", {
-        name: /Contribution and evidence/,
+        name: /More evidence and decisions/,
       }),
     ).toBeTruthy();
   });

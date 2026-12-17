@@ -1,5 +1,6 @@
 import type { ProjectRecord } from "@/data/registry/types";
 import type { ObservatoryMode } from "@/state/use-observatory-store";
+import { getCaseStudy } from "@/features/projects/case-studies";
 import { MODE_DEPTH } from "@/features/projects/depth";
 import { buildEvolutionChain } from "@/features/projects/evolution";
 import { PROJECT_STATUS_LABELS } from "@/features/projects/format";
@@ -11,12 +12,16 @@ import {
   projectLabel,
   type PortfolioTier,
 } from "@/features/projects/portfolio";
+import { buildProjectActions } from "@/features/projects/project-actions";
 import {
   registrySources,
   type ProjectViewSources,
 } from "@/features/projects/sources";
-// The flagship order is owned by the Recruiter layer; the index only follows it.
-import { FLAGSHIP_SEQUENCE } from "@/features/recruiter/flagship-content";
+// Both orders are owned by the Recruiter layer; the index only follows them.
+import {
+  FLAGSHIP_SEQUENCE,
+  RECRUITER_SEQUENCE,
+} from "@/features/recruiter/flagship-content";
 
 export interface IndexEntry {
   id: string;
@@ -52,9 +57,26 @@ export interface IndexSection {
   count: number;
 }
 
+/** A Recruiter card: enough to understand the project without opening it. */
+export interface FeaturedEntry {
+  id: string;
+  label: string;
+  statusLabel: string;
+  deployment: string;
+  summary: string;
+  /** Null when no contribution wording has been confirmed. */
+  role: string | null;
+  technologies: string[];
+  /** Verified deployments only. */
+  liveUrl: string | null;
+  repository: { label: string; url: string } | null;
+}
+
 export interface ProjectIndexModel {
   mode: ObservatoryMode;
   total: number;
+  /** Recruiter only, and then left out of the sections below. */
+  featured: FeaturedEntry[];
   sections: IndexSection[];
 }
 
@@ -70,6 +92,23 @@ function toEntry(project: ProjectRecord, anatomy: boolean): IndexEntry {
     deployment: describeDeployment(project),
     identifier: anatomy ? project.id : null,
     typeCode: anatomy ? project.type : null,
+  };
+}
+
+function toFeatured(project: ProjectRecord): FeaturedEntry {
+  const study = getCaseStudy(project.id);
+  const actions = buildProjectActions(project);
+
+  return {
+    id: project.id,
+    label: projectLabel(project),
+    statusLabel: PROJECT_STATUS_LABELS[project.status],
+    deployment: describeDeployment(project),
+    summary: study?.summary ?? project.summary,
+    role: study?.role ?? null,
+    technologies: [...(project.technologies ?? [])],
+    liveUrl: actions.live?.url ?? null,
+    repository: actions.repository,
   };
 }
 
@@ -155,6 +194,7 @@ function groupEvolution(
  * taxonomy. The same projects appear in every mode (the Projects App is one
  * implementation); mode only decides whether Engineer anatomy is shown.
  * The index lists and links projects; it never renders their content.
+ * Recruiter additionally leads with cards for the four featured projects.
  */
 export function buildProjectIndex(
   projects: readonly ProjectRecord[],
@@ -164,7 +204,16 @@ export function buildProjectIndex(
   const { anatomy } = MODE_DEPTH[mode];
   const byTier = new Map<PortfolioTier | null, ProjectRecord[]>();
 
+  const featured =
+    mode === "recruiter"
+      ? RECRUITER_SEQUENCE.flatMap(
+          (id) => projects.find((project) => project.id === id) ?? [],
+        )
+      : [];
+  const featuredIds = new Set(featured.map((project) => project.id));
+
   for (const project of projects) {
+    if (featuredIds.has(project.id)) continue;
     const tier = getPortfolioTier(project);
     byTier.set(tier, [...(byTier.get(tier) ?? []), project]);
   }
@@ -177,7 +226,17 @@ export function buildProjectIndex(
     const ordered = orderWithinTier(tier, members);
     const groups =
       tier === "evolution"
-        ? groupEvolution(ordered, sources, anatomy)
+        ? groupEvolution(ordered, sources, anatomy).map((group) => {
+            // A chain whose newer version is up in the cards holds only history.
+            const last = group.entries[group.entries.length - 1];
+            const next = sources.getProject(last.id)?.successor;
+            return group.connected && next && featuredIds.has(next)
+              ? {
+                  ...group,
+                  label: group.label!.replace(/evolution$/, "earlier versions"),
+                }
+              : group;
+          })
         : ordered.map((project) => ({
             id: `project:${project.id}`,
             label: null,
@@ -193,5 +252,10 @@ export function buildProjectIndex(
     });
   }
 
-  return { mode, total: projects.length, sections };
+  return {
+    mode,
+    total: projects.length,
+    featured: featured.map(toFeatured),
+    sections,
+  };
 }

@@ -60,6 +60,7 @@ describe("project index", () => {
   });
 
   it("groups projects under the tiers represented in the registry", () => {
+    setMode("explorer");
     render(<ProjectsApp projectId={null} />);
 
     expect(
@@ -71,6 +72,7 @@ describe("project index", () => {
   });
 
   it("keeps exactly three projects under Flagship, including StockSphere", () => {
+    setMode("explorer");
     render(<ProjectsApp projectId={null} />);
     const tier = (name: string) =>
       document.querySelector(`[data-tier="${name}"]`)!;
@@ -91,6 +93,7 @@ describe("project index", () => {
   });
 
   it("uses the entry question and engineering identity as the scan signals", () => {
+    setMode("explorer");
     render(<ProjectsApp projectId={null} />);
     const cyber = within(entry("cybershield"));
 
@@ -112,6 +115,7 @@ describe("project index", () => {
   });
 
   it("describes each entry by its question, identity, status and deployment", () => {
+    setMode("explorer");
     render(<ProjectsApp projectId={null} />);
 
     expect(describedBy(entry("aquaveda-v1"))).toEqual([
@@ -129,6 +133,7 @@ describe("project index", () => {
   });
 
   it("points every description id at a real element, for every entry", () => {
+    setMode("explorer");
     render(<ProjectsApp projectId={null} />);
 
     for (const button of document.querySelectorAll<HTMLElement>(
@@ -152,6 +157,7 @@ describe("project index", () => {
   });
 
   it("describes with the visible text itself, so nothing is read that is not shown", () => {
+    setMode("explorer");
     render(<ProjectsApp projectId={null} />);
     const button = entry("cybershield");
     const spoken = describedBy(button).join(" ");
@@ -165,6 +171,7 @@ describe("project index", () => {
   });
 
   it("connects AquaVeda's versions visibly without flattening them", () => {
+    setMode("explorer");
     render(<ProjectsApp projectId={null} />);
     const group = document.querySelector('[data-connected="true"]')!;
 
@@ -197,6 +204,7 @@ describe("project index", () => {
   });
 
   it("states a recorded deployment plainly for deployed projects", () => {
+    setMode("explorer");
     render(<ProjectsApp projectId={null} />);
 
     expect(
@@ -232,9 +240,54 @@ describe("project index", () => {
       return ids;
     };
 
-    const recruiter = idsIn("recruiter");
-    expect(idsIn("explorer")).toEqual(recruiter);
-    expect(idsIn("engineer")).toEqual(recruiter);
+    const recruiter = idsIn("recruiter").sort();
+    expect(idsIn("explorer").sort()).toEqual(recruiter);
+    expect(idsIn("engineer").sort()).toEqual(recruiter);
+  });
+});
+
+describe("Recruiter featured cards", () => {
+  const card = (id: string) =>
+    within(document.querySelector<HTMLElement>(`[data-featured="${id}"]`)!);
+
+  it("says what each project is and the owner's part, with its links", () => {
+    render(<ProjectsApp projectId={null} />);
+    const shield = card("cybershield");
+
+    expect(
+      shield.getByRole("heading", { level: 4, name: "CyberShield" }),
+    ).toBeTruthy();
+    expect(shield.getByText(/Check suspicious messages/)).toBeTruthy();
+    expect(shield.getByText("Project lead and primary developer")).toBeTruthy();
+    expect(shield.getByText("Completed")).toBeTruthy();
+    for (const link of shield.getAllByRole("link")) {
+      expect(link.getAttribute("href")).toMatch(/^https:/);
+      expect(link.getAttribute("rel")).toContain("noopener");
+    }
+    expect(
+      shield.getByRole("link", { name: /Live demo of CyberShield/ }),
+    ).toBeTruthy();
+    expect(
+      shield.getByRole("link", { name: /GitHub repository for CyberShield/ }),
+    ).toBeTruthy();
+  });
+
+  it("opens the project from its details button", async () => {
+    const onSelectProject = vi.fn();
+    render(<ProjectsApp projectId={null} onSelectProject={onSelectProject} />);
+
+    await userEvent
+      .setup()
+      .click(
+        screen.getByRole("button", { name: "Project details: AquaVeda v2" }),
+      );
+    expect(onSelectProject).toHaveBeenCalledWith("aquaveda-v2");
+  });
+
+  it("leaves Explorer's index as it was", () => {
+    setMode("explorer");
+    render(<ProjectsApp projectId={null} />);
+    expect(document.querySelector("[data-featured]")).toBeNull();
   });
 });
 

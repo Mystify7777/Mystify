@@ -1,5 +1,6 @@
 import React from "react";
 import { MODE_ACCENT } from "@/features/projects/accent";
+import { FeaturedCard } from "@/features/projects/featured-card";
 import type {
   IndexEntry,
   IndexGroup,
@@ -138,7 +139,8 @@ function Group({
 
 /**
  * The portfolio index: every registry project, grouped by the locked
- * taxonomy, scanned by entry question and engineering identity. It lists and
+ * taxonomy, scanned by entry question and engineering identity (Recruiter
+ * leads with featured cards in plain language instead). It lists and
  * links projects and never renders their content; opening one hands its id to
  * the shared Project View Engine.
  */
@@ -153,6 +155,24 @@ export function ProjectIndex({ model, onOpenProject }: ProjectIndexProps) {
           {model.total} {model.total === 1 ? "project" : "projects"}
         </p>
       </header>
+
+      {model.featured.length > 0 ? (
+        <section aria-labelledby="project-index-featured">
+          <h3
+            id="project-index-featured"
+            className="mb-3 font-mono text-[11px] uppercase tracking-[0.16em] text-observatory-muted"
+          >
+            Featured
+          </h3>
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-3">
+            {model.featured.map((entry) => (
+              <li key={entry.id}>
+                <FeaturedCard entry={entry} onOpenProject={onOpenProject} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {model.sections.map((section) => {
         const headingId = `project-index-${section.tier ?? "ungrouped"}`;

@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 const toggle = () =>
-  screen.getByRole("button", { name: /Contribution and evidence/ });
+  screen.getByRole("button", { name: /More evidence and decisions/ });
 const expand = async () => userEvent.setup().click(toggle());
 
 describe("Recruiter project detail: Level 1 snapshot", () => {
@@ -37,20 +37,22 @@ describe("Recruiter project detail: Level 1 snapshot", () => {
     expect(document.querySelector("article")!.textContent).toMatch(/Active/);
   });
 
-  it("keeps contribution and evidence closed until asked", () => {
+  it("shows the contribution and one proof before anything is expanded", () => {
     render(<ProjectsApp projectId="halotask" />);
 
     expect(toggle().getAttribute("aria-expanded")).toBe("false");
-    expect(screen.queryByText("My contribution")).toBeNull();
+    expect(screen.getByText(/^Sole developer: took it/)).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: /how offline changes survive/ }),
+    ).toBeTruthy();
     expect(screen.queryByText("What it demonstrates")).toBeNull();
   });
 
-  it("falls back to the registry summary when no case study is authored", () => {
-    render(<ProjectsApp projectId="stocksphere" />);
+  it("says plainly when nothing has been authored for a project", () => {
+    render(<ProjectsApp projectId="devlens" />);
 
-    expect(
-      screen.getByText(/explicit business ownership boundaries/),
-    ).toBeTruthy();
+    expect(screen.getByText("Not recorded for this project yet.")).toBeTruthy();
+    expect(screen.queryByText("Proof")).toBeNull();
     expect(screen.queryByText("Problem")).toBeNull();
   });
 
@@ -81,6 +83,9 @@ describe("Recruiter project detail: Level 2 contribution and evidence", () => {
         /I built HaloTask Pro with assistance from Claude and ChatGPT/,
       ),
     ).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "How it got here" }),
+    ).toBeTruthy();
     expect(screen.queryByText(/259/)).toBeNull();
     const demonstrates = screen.getByRole("heading", {
       name: "What it demonstrates",
@@ -99,7 +104,7 @@ describe("Recruiter project detail: Level 2 contribution and evidence", () => {
     expect(screen.getByText("Reminder emails are at-most-once")).toBeTruthy();
   });
 
-  it("shows the owner's contribution wording verbatim", async () => {
+  it("keeps team work distinct in the contribution wording", async () => {
     render(<ProjectsApp projectId="cybershield" />);
     await expand();
 
@@ -140,13 +145,10 @@ describe("Recruiter project detail: Level 2 contribution and evidence", () => {
     }
   });
 
-  it("says when there is no contribution wording and no evidence at all", async () => {
-    render(<ProjectsApp projectId="stocksphere" />);
+  it("says when there is no evidence at all", async () => {
+    render(<ProjectsApp projectId="devlens" />);
     await expand();
 
-    expect(
-      screen.getByText(/No contribution statement has been recorded/),
-    ).toBeTruthy();
     expect(
       screen.getByText(/No supporting evidence has been recorded/),
     ).toBeTruthy();
@@ -160,7 +162,7 @@ describe("Recruiter project detail: Level 2 contribution and evidence", () => {
     await user.click(toggle());
 
     expect(toggle().getAttribute("aria-expanded")).toBe("false");
-    expect(screen.queryByText("My contribution")).toBeNull();
+    expect(screen.queryByText("What it demonstrates")).toBeNull();
   });
 });
 
@@ -182,9 +184,8 @@ describe("Recruiter project detail: AquaVeda version history", () => {
     await user.click(history.getByRole("button", { name: /v0/ }));
     expect(onSelectProject).toHaveBeenCalledWith("aquaveda-v0");
 
-    await expand();
     expect(
-      screen.getByText("I rebuilt the platform using Next.js."),
+      screen.getByText(/primary contributors Aditya, Shubham and Manshi/),
     ).toBeTruthy();
   });
 
@@ -201,7 +202,7 @@ describe("Recruiter project detail: AquaVeda version history", () => {
 
     expect(document.querySelector("[data-layer]")).not.toBeNull();
     expect(
-      screen.queryByRole("button", { name: /Contribution and evidence/ }),
+      screen.queryByRole("button", { name: /More evidence and decisions/ }),
     ).toBeNull();
   });
 });
