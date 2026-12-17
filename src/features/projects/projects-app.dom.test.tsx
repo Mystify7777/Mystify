@@ -20,8 +20,10 @@ import {
 const setMode = (mode: ObservatoryMode | null) =>
   act(() => useObservatoryStore.setState({ mode }));
 
-// The layered detail is the Explorer and Engineer composition; Recruiter has its
-// own (recruiter-composition.dom.test.tsx), so these tests start in Explorer.
+// Recruiter and Explorer each have their own detail composition
+// (recruiter-composition.dom.test.tsx, explorer-project-detail.dom.test.tsx);
+// only Engineer renders the shared layered detail. Tests below start in
+// Explorer and say so when they need the layered detail.
 beforeEach(() => setMode("explorer"));
 afterEach(() => {
   cleanup();
@@ -33,6 +35,8 @@ const layerEl = (id: string) =>
 
 describe("Projects App: opening chain", () => {
   it("reads entry question → thesis → identity → visualization → layers", () => {
+    // The locked chain belongs to the shared layered detail: Engineer's.
+    setMode("engineer");
     render(<ProjectsApp projectId="cybershield" />);
 
     const nodes = [
@@ -200,6 +204,8 @@ describe("Projects App: visualization legend", () => {
 
 describe("Projects App: layers", () => {
   it("opens Architecture first and keeps the rest collapsed", () => {
+    // Layers are the shared layered detail: Engineer's.
+    setMode("engineer");
     render(<ProjectsApp projectId="cybershield" />);
     const expanded = (id: string) =>
       layerEl(id)!.querySelector("button")?.getAttribute("aria-expanded");

@@ -30,8 +30,16 @@ describe("Explorer project detail", () => {
       screen.getByRole("heading", { level: 2, name: "CyberShield" }),
     ).toBeTruthy();
 
+    // Recruiter has its own composition, never Explorer's.
     act(() => useObservatoryStore.setState({ mode: "recruiter" }));
+    expect(article().getAttribute("data-composition")).toBe("recruiter");
+    expect(document.querySelector('[data-composition="explorer"]')).toBeNull();
+    expect(shown()).toBe("cybershield");
+
+    // Engineer keeps the shared layered renderer, which has no composition.
+    act(() => useObservatoryStore.setState({ mode: "engineer" }));
     expect(article().getAttribute("data-composition")).toBeNull();
+    expect(document.querySelector('[data-composition="explorer"]')).toBeNull();
     expect(shown()).toBe("cybershield");
   });
 
