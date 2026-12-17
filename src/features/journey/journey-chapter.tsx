@@ -9,7 +9,10 @@ import { useObservatoryStore } from "@/state/use-observatory-store";
 
 const EYEBROW = "story-accent font-mono text-[11px] uppercase tracking-[0.2em]";
 const ACTION =
-  "min-h-9 rounded-lg border border-white/15 px-3 py-1.5 font-mono text-xs text-observatory-ink hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-observatory-violet [@media(pointer:coarse)]:min-h-11";
+  "min-h-9 rounded-lg border border-white/15 px-3 py-1.5 font-mono text-xs text-observatory-ink hover:bg-white/5 focus-visible:outline focus-visible:outline-2 [@media(pointer:coarse)]:min-h-11";
+const ACTION_STYLE = {
+  outlineColor: "hsl(var(--story-hue, 262) 80% 76%)",
+};
 
 /** What a statement rests on, shown with the statement and nowhere else. */
 function Source({ statement }: { statement: Statement }) {
@@ -134,6 +137,7 @@ export function JourneyChapterView({ chapter }: { chapter: JourneyChapter }) {
               key={project.id}
               type="button"
               className={ACTION}
+              style={ACTION_STYLE}
               onClick={run(`projects.open.${project.id}`)}
             >
               Explore {project.name}
@@ -154,6 +158,7 @@ export function JourneyChapterView({ chapter }: { chapter: JourneyChapter }) {
               key={destination.commandId}
               type="button"
               className={ACTION}
+              style={ACTION_STYLE}
               onClick={run(destination.commandId)}
             >
               {destination.label}
