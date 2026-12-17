@@ -113,6 +113,7 @@ const NOT_BUILT = [
 export const ICON_FOR: Record<string, IconName> = {
   "engine-room": "engine",
   discover: "search",
+  journey: "journey",
   projects: "projects",
   profile: "profile",
   lab: "lab",
@@ -125,6 +126,7 @@ const ORDER = [
   "profile",
   "projects",
   "discover",
+  "journey",
   "engine-room",
   "terminal",
   "lab",

@@ -323,3 +323,26 @@ describe("linking in from another app", () => {
     );
   });
 });
+
+describe("withProvenance", () => {
+  it("adds sources to another mode's view without taking on its other rules", () => {
+    const plain = buildProfileView({ mode: "explorer", intent: null });
+    const sourced = buildProfileView({
+      mode: "explorer",
+      intent: null,
+      withProvenance: true,
+    });
+    const lessonsOf = (view: typeof plain) => {
+      const section = view.sections.find((item) => item.id === "principles");
+      return section?.id === "principles" ? section.lessons : [];
+    };
+
+    expect(lessonsOf(plain).every((lesson) => !lesson.provenance)).toBe(true);
+    expect(lessonsOf(sourced).every((lesson) => lesson.provenance)).toBe(true);
+    // Same words, and still the Explorer view (not the evidence lens).
+    expect(lessonsOf(sourced).map((l) => l.text)).toEqual(
+      lessonsOf(plain).map((l) => l.text),
+    );
+    expect(sourced.anatomy).toBe(false);
+  });
+});

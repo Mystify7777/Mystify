@@ -56,6 +56,7 @@ export interface ScopeItem {
   level: string;
   concern: string;
   projectName: string;
+  projectIds: readonly RegistryId[];
   provenance?: Provenance;
 }
 
@@ -120,6 +121,7 @@ export type ProfileSection =
       scope: ScopeItem[];
       candidates: CandidateItem[];
     }
+  | { id: "journey" }
   | { id: "direction"; active: DirectionItem[]; planned: DirectionItem[] }
   | { id: "contributions"; items: ContributionItem[] }
   | { id: "recognition"; items: RecognitionItem[] }
@@ -156,6 +158,13 @@ export interface ProfileView {
 export interface ProfileViewInput {
   mode: ObservatoryMode | null;
   intent?: AppIntent | null;
+  /**
+   * Attach each statement's source. Defaults to the mode's own rule (only the
+   * evidence lens shows them). A reader that wants to show its sources, such
+   * as the Journey, asks for them without taking on any other part of that
+   * lens: wording and status formatting stay the mode's own.
+   */
+  withProvenance?: boolean;
 }
 
 /** "AquaVeda v2" for a versioned record, the plain name otherwise. */
@@ -190,6 +199,7 @@ function uniqueProjectNames(ids: readonly RegistryId[]): string {
 export function buildProfileView({
   mode: requestedMode,
   intent,
+  withProvenance,
 }: ProfileViewInput): ProfileView {
   const mode = effectiveMode(requestedMode);
   const depth = profileDepthFor(mode);
@@ -197,9 +207,9 @@ export function buildProfileView({
   const { anatomy } = depth;
 
   const authored = (source: string): Provenance | undefined =>
-    anatomy ? { kind: "AUTHORED", ref: source } : undefined;
+    (withProvenance ?? anatomy) ? { kind: "AUTHORED", ref: source } : undefined;
   const registry = (ref: string): Provenance | undefined =>
-    anatomy ? { kind: "REGISTRY", ref } : undefined;
+    (withProvenance ?? anatomy) ? { kind: "REGISTRY", ref } : undefined;
 
   const toLesson = (lesson: ProfileLesson): LessonItem => ({
     id: lesson.id,
@@ -309,6 +319,7 @@ export function buildProfileView({
         level: step.level,
         concern: step.concern,
         projectName: uniqueProjectNames(step.projectIds),
+        projectIds: step.projectIds,
         provenance: authored(step.source),
       })),
       candidates: profile.candidates.map((candidate) => ({
@@ -403,6 +414,7 @@ export function buildProfileView({
   const builders: Record<ProfileSectionId, () => ProfileSection> = {
     node,
     progression,
+    journey: () => ({ id: "journey" }),
     principles,
     direction,
     contributions,
