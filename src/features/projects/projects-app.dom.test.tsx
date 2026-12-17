@@ -20,7 +20,9 @@ import {
 const setMode = (mode: ObservatoryMode | null) =>
   act(() => useObservatoryStore.setState({ mode }));
 
-beforeEach(() => setMode("recruiter"));
+// The layered detail is the Explorer and Engineer composition; Recruiter has its
+// own (recruiter-composition.dom.test.tsx), so these tests start in Explorer.
+beforeEach(() => setMode("explorer"));
 afterEach(() => {
   cleanup();
   setMode(null);
@@ -88,7 +90,13 @@ describe("Projects App: every project through the same renderer", () => {
         expect(article.getAttribute("data-project")).toBe(id);
         expect(article.getAttribute("data-mode")).toBe(mode);
         expect(screen.getByRole("heading", { level: 2 })).toBeTruthy();
-        expect(layerEl("evidence")).not.toBeNull();
+        // Recruiter has its own composition; the others share the layers.
+        if (mode === "recruiter") {
+          expect(article.getAttribute("data-composition")).toBe("recruiter");
+          expect(layerEl("evidence")).toBeNull();
+        } else {
+          expect(layerEl("evidence")).not.toBeNull();
+        }
 
         unmount();
       }
@@ -107,7 +115,6 @@ describe("Projects App: every project through the same renderer", () => {
 
 describe("Projects App: mode lens and anatomy", () => {
   it.each([
-    ["recruiter", "summary"],
     ["explorer", "constellation"],
     ["engineer", "structure"],
   ] as const)("%s uses the %s lens over the same project", (mode, lens) => {
@@ -133,7 +140,7 @@ describe("Projects App: mode lens and anatomy", () => {
   it("re-renders at the new depth when the mode changes", () => {
     render(<ProjectsApp projectId="cybershield" />);
     expect(document.querySelector("figure")!.getAttribute("data-lens")).toBe(
-      "summary",
+      "constellation",
     );
 
     setMode("engineer");
@@ -150,7 +157,7 @@ describe("Projects App: mode lens and anatomy", () => {
     expect(figure.querySelector("svg")!.getAttribute("aria-hidden")).toBe(
       "true",
     );
-    expect(within(figure).getByText(/Deployed on: Vercel/)).toBeTruthy();
+    expect(within(figure).getAllByRole("listitem").length).toBeGreaterThan(0);
   });
 });
 
@@ -178,7 +185,7 @@ describe("Projects App: visualization legend", () => {
     expect(legend.textContent).toContain("repository");
   });
 
-  it.each(["recruiter", "explorer"] as const)(
+  it.each(["explorer"] as const)(
     "keeps the %s legend screen-reader-only and free of identifiers",
     (mode) => {
       setMode(mode);
@@ -255,16 +262,20 @@ describe("Projects App: depth with recorded evidence", () => {
       />,
     );
 
-  it("Recruiter is bounded: capped lists, no rationale, count-only observations", () => {
+  it("Recruiter is bounded: capped decisions, no rationale, no observation records", async () => {
+    const user = userEvent.setup();
     render_("recruiter");
-
-    expect(document.querySelectorAll("[data-decision]")).toHaveLength(3);
-    expect(layerEl("decisions")!.textContent).toContain("2 more recorded.");
-    expect(layerEl("constraints")!.textContent).toContain("1 more recorded.");
-    expect(screen.queryByText(/Rationale for decision/)).toBeNull();
-    expect(layerEl("evidence")!.textContent).toContain(
-      "3 observations recorded.",
+    await user.click(
+      screen.getByRole("button", { name: /Contribution and evidence/ }),
     );
+
+    expect(
+      screen
+        .getByRole("heading", { name: "Decisions that shaped it" })
+        .nextElementSibling!.querySelectorAll("li"),
+    ).toHaveLength(3);
+    expect(screen.getByText("+2 more in Engineer mode")).toBeTruthy();
+    expect(screen.queryByText(/Rationale for decision/)).toBeNull();
     expect(document.querySelectorAll("[data-observation]")).toHaveLength(0);
   });
 
@@ -382,7 +393,7 @@ describe("Projects App: link safety", () => {
       <ProjectView
         model={buildProjectView(
           risky,
-          "recruiter",
+          "explorer",
           makeSources({ projects: [risky] }),
         )}
       />,

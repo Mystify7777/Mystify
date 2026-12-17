@@ -178,6 +178,25 @@ describe("Projects in every mode", () => {
         (node) => node.getAttribute("data-evolution-node"),
       );
     const versions = ["aquaveda-v0", "aquaveda-v1", "aquaveda-v2"];
+
+    if (mode === "recruiter") {
+      // Recruiter lists the versions under the title instead of a layer.
+      const history = within(
+        projectsWindow()!.querySelector<HTMLElement>(
+          '[aria-label="Version history"]',
+        )!,
+      );
+      expect(history.getAllByRole("listitem")).toHaveLength(versions.length);
+      await click(/^v2 · /);
+      expect(shownProject()).toBe("aquaveda-v2");
+      expect(
+        projectsWindow()!.querySelector(
+          '[aria-label="Version history"] [aria-current]',
+        )!.textContent,
+      ).toMatch(/^v2/);
+      return;
+    }
+
     expect(chain()).toEqual(versions);
 
     await click(/Evolution/);

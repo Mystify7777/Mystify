@@ -63,11 +63,9 @@ describe("shell owns project opening", () => {
     expect(win.querySelector("article")!.getAttribute("data-project")).toBe(
       "cybershield",
     );
+    // Recruiter opens on the project's own title, not the entry question.
     expect(
-      within(win).getByRole("heading", {
-        level: 2,
-        name: "Why should I trust this conclusion?",
-      }),
+      within(win).getByRole("heading", { level: 2, name: "CyberShield" }),
     ).toBeTruthy();
   });
 
@@ -91,7 +89,7 @@ describe("shell owns project opening", () => {
     ).toHaveLength(1);
   });
 
-  it("shows the third flagship through the same renderer as every other project", async () => {
+  it("shows the third flagship in Recruiter's case-study composition", async () => {
     const user = userEvent.setup();
     render(<ObservatoryShell />);
 
@@ -101,7 +99,12 @@ describe("shell owns project opening", () => {
 
     const article = projectsWindow()!.querySelector("article")!;
     expect(article.getAttribute("data-project")).toBe("stocksphere");
-    expect(article.querySelector('[data-layer="architecture"]')).not.toBeNull();
+    expect(article.getAttribute("data-composition")).toBe("recruiter");
+    expect(
+      within(article).getByRole("button", {
+        name: /Contribution and evidence/,
+      }),
+    ).toBeTruthy();
   });
 
   it("renders at the depth of the active mode", async () => {

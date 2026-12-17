@@ -8,6 +8,7 @@ import {
   EvidenceBody,
 } from "@/features/projects/layer-bodies";
 import { LayerSection } from "@/features/projects/layer-section";
+import { RecruiterProjectComposition } from "@/features/projects/recruiter-composition";
 import { ProjectActionBar } from "@/features/projects/project-action-bar";
 import type { ProjectActions } from "@/features/projects/project-actions";
 import { ProjectVisualizationView } from "@/features/projects/project-visualization";
@@ -61,6 +62,20 @@ export function ProjectView({
   onLaunchLive,
   onInspect,
 }: ProjectViewProps) {
+  // Recruiter has its own composition: the case for the project, not the
+  // technical layer sequence. Explorer and Engineer keep the shared layers.
+  if (model.mode === "recruiter") {
+    return (
+      <RecruiterProjectComposition
+        model={model}
+        actions={actions}
+        onSelectProject={onSelectProject}
+        onLaunchLive={onLaunchLive}
+        onInspect={onInspect}
+      />
+    );
+  }
+
   const { header, opening, visualization, layers, mode } = model;
   const accent = MODE_ACCENT[mode];
   const headingId = `project-${model.projectId}-heading`;

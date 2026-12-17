@@ -1,0 +1,182 @@
+// @vitest-environment jsdom
+import React from "react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ProjectsApp } from "@/features/projects/projects-app";
+import {
+  useObservatoryStore,
+  type ObservatoryMode,
+} from "@/state/use-observatory-store";
+
+const setMode = (mode: ObservatoryMode | null) =>
+  act(() => useObservatoryStore.setState({ mode }));
+
+beforeEach(() => setMode("recruiter"));
+afterEach(() => {
+  cleanup();
+  setMode(null);
+});
+
+const toggle = () =>
+  screen.getByRole("button", { name: /Contribution and evidence/ });
+const expand = async () => userEvent.setup().click(toggle());
+
+describe("Recruiter project detail: Level 1 snapshot", () => {
+  it("shows title, problem and solution, stack and status without expanding anything", () => {
+    render(<ProjectsApp projectId="halotask" />);
+
+    expect(
+      screen.getByRole("heading", { level: 2, name: "HaloTask Pro" }),
+    ).toBeTruthy();
+    expect(screen.getByText(/lose work or report it as saved/)).toBeTruthy();
+    expect(screen.getByText(/replayed to the server/)).toBeTruthy();
+    const stack = within(screen.getByRole("list", { name: "Tech stack" }));
+    expect(stack.getByText("React")).toBeTruthy();
+    expect(stack.getByText("IndexedDB")).toBeTruthy();
+    expect(document.querySelector("article")!.textContent).toMatch(/Active/);
+  });
+
+  it("keeps contribution and evidence closed until asked", () => {
+    render(<ProjectsApp projectId="halotask" />);
+
+    expect(toggle().getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText("My contribution")).toBeNull();
+    expect(screen.queryByText("What it demonstrates")).toBeNull();
+  });
+
+  it("falls back to the registry summary when no case study is authored", () => {
+    render(<ProjectsApp projectId="stocksphere" />);
+
+    expect(
+      screen.getByText(/explicit business ownership boundaries/),
+    ).toBeTruthy();
+    expect(screen.queryByText("Problem")).toBeNull();
+  });
+
+  it("has no technical layer sequence or visualization in Recruiter", () => {
+    render(<ProjectsApp projectId="cybershield" />);
+
+    expect(document.querySelector("[data-layer]")).toBeNull();
+    expect(document.querySelector("figure")).toBeNull();
+  });
+
+  it("offers launch from the shared actions, never on its own", () => {
+    const onLaunchLive = vi.fn();
+    render(<ProjectsApp projectId="halotask" onLaunchLive={onLaunchLive} />);
+
+    expect(onLaunchLive).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Open project" })).toBeTruthy();
+  });
+});
+
+describe("Recruiter project detail: Level 2 contribution and evidence", () => {
+  it("states plainly that no contribution is recorded, and shows what the sources back", async () => {
+    render(<ProjectsApp projectId="halotask" />);
+    await expand();
+
+    expect(toggle().getAttribute("aria-expanded")).toBe("true");
+    expect(
+      screen.getByText(/No contribution statement has been recorded/),
+    ).toBeTruthy();
+    const demonstrates = screen.getByRole("heading", {
+      name: "What it demonstrates",
+    }).nextElementSibling as HTMLElement;
+    expect(within(demonstrates).getByText("Offline task queue")).toBeTruthy();
+    // A capability states its own limit.
+    expect(
+      within(demonstrates).getByText(/project edits do not work offline/),
+    ).toBeTruthy();
+    // Every claim links out, safely.
+    for (const link of demonstrates.querySelectorAll("a")) {
+      expect(link.getAttribute("href")).toMatch(/^https:\/\//);
+      expect(link.getAttribute("rel")).toContain("noopener");
+    }
+    // Decisions come from the case study only where the registry has none.
+    expect(screen.getByText("Reminder emails are at-most-once")).toBeTruthy();
+  });
+
+  it("shows the owner's contribution wording verbatim", async () => {
+    render(<ProjectsApp projectId="cybershield" />);
+    await expand();
+
+    expect(
+      screen.getByText(
+        /Project lead and primary developer; built the application/,
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(/Aditya contributed selected frontend work/),
+    ).toBeTruthy();
+    // CyberShield's decisions are registry records, not repeated authored copy.
+    expect(
+      screen.getByRole("heading", { name: "Decisions that shaped it" }),
+    ).toBeTruthy();
+    expect(screen.queryByText("Reminder emails are at-most-once")).toBeNull();
+  });
+
+  it("says when there is no contribution wording and no evidence at all", async () => {
+    render(<ProjectsApp projectId="stocksphere" />);
+    await expand();
+
+    expect(
+      screen.getByText(/No contribution statement has been recorded/),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(/No supporting evidence has been recorded/),
+    ).toBeTruthy();
+    expect(screen.queryByText("What it demonstrates")).toBeNull();
+  });
+
+  it("collapses again", async () => {
+    const user = userEvent.setup();
+    render(<ProjectsApp projectId="halotask" />);
+    await user.click(toggle());
+    await user.click(toggle());
+
+    expect(toggle().getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText("My contribution")).toBeNull();
+  });
+});
+
+describe("Recruiter project detail: AquaVeda version history", () => {
+  it("keeps v2 as the current entry and the older versions reachable", async () => {
+    const user = userEvent.setup();
+    const onSelectProject = vi.fn();
+    render(
+      <ProjectsApp projectId="aquaveda-v2" onSelectProject={onSelectProject} />,
+    );
+
+    const history = within(
+      screen.getByRole("navigation", { name: "Version history" }),
+    );
+    expect(history.getByText(/v2/).getAttribute("aria-current")).toBe("true");
+    expect(history.getByRole("button", { name: /v0 · Archived/ })).toBeTruthy();
+    expect(history.getByRole("button", { name: /v1/ })).toBeTruthy();
+
+    await user.click(history.getByRole("button", { name: /v0/ }));
+    expect(onSelectProject).toHaveBeenCalledWith("aquaveda-v0");
+
+    await expand();
+    expect(
+      screen.getByText("I rebuilt the platform using Next.js."),
+    ).toBeTruthy();
+  });
+
+  it("shows no version history for a project that never had versions", () => {
+    render(<ProjectsApp projectId="halotask" />);
+    expect(
+      screen.queryByRole("navigation", { name: "Version history" }),
+    ).toBeNull();
+  });
+
+  it("leaves Explorer and Engineer on the shared layers", () => {
+    setMode("explorer");
+    render(<ProjectsApp projectId="halotask" />);
+
+    expect(document.querySelector("[data-layer]")).not.toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /Contribution and evidence/ }),
+    ).toBeNull();
+  });
+});
