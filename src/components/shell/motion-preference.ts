@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 
 const STORAGE_KEY = "observatory.motion";
 const QUERY = "(prefers-reduced-motion: reduce)";
+// Every copy of the hook listens, so a toggle anywhere updates the rest.
+const CHANGE_EVENT = "observatory:motion-change";
 
 /** Stops CSS animations and transitions when the visitor asks for it here. */
 export const REDUCED_MOTION_CSS =
@@ -18,17 +20,23 @@ export function useMotionPreference() {
   const [system, setSystem] = useState(false);
 
   useEffect(() => {
-    try {
-      setChosen(window.localStorage.getItem(STORAGE_KEY) === "reduced");
-    } catch {
-      // Storage can be unavailable; the toggle still works for this visit.
-    }
+    const readChosen = () => {
+      try {
+        setChosen(window.localStorage.getItem(STORAGE_KEY) === "reduced");
+      } catch {
+        // Storage can be unavailable; the toggle still works for this visit.
+      }
+    };
+    readChosen();
+    window.addEventListener(CHANGE_EVENT, readChosen);
     const media = window.matchMedia?.(QUERY);
-    if (!media) return;
-    const read = () => setSystem(media.matches);
+    const read = () => setSystem(media?.matches ?? false);
     read();
-    media.addEventListener?.("change", read);
-    return () => media.removeEventListener?.("change", read);
+    media?.addEventListener?.("change", read);
+    return () => {
+      window.removeEventListener(CHANGE_EVENT, readChosen);
+      media?.removeEventListener?.("change", read);
+    };
   }, []);
 
   const reduced = chosen || system;
@@ -47,6 +55,7 @@ export function useMotionPreference() {
     } catch {
       // As above.
     }
+    window.dispatchEvent(new Event(CHANGE_EVENT));
   };
 
   return { reduced, system, toggle };
