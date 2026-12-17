@@ -5,6 +5,7 @@ import { getProject, getProjects } from "@/data/registry/store";
 import { DEFAULT_MODE } from "@/features/projects/depth";
 import { buildProjectIndex } from "@/features/projects/index-model";
 import { projectLabel } from "@/features/projects/portfolio";
+import { buildProjectActions } from "@/features/projects/project-actions";
 import { ProjectIndex } from "@/features/projects/project-index";
 import { ProjectView } from "@/features/projects/project-view";
 import { buildProjectView } from "@/features/projects/view-model";
@@ -18,6 +19,12 @@ interface ProjectsAppProps {
   projectId: string | null;
   onSelectProject?: (projectId: string) => void;
   onShowIndex?: () => void;
+  /** Launches the hosted project. Without it the launch action is omitted. */
+  onLaunchLive?: (projectId: string) => void;
+  /** Opens the project's investigation. Without it that action is omitted. */
+  onInspect?: (projectId: string) => void;
+  /** Where the visitor came from, when it was another window. */
+  origin?: { label: string; onReturn: () => void } | null;
 }
 
 const BACK_BUTTON =
@@ -33,6 +40,9 @@ export function ProjectsApp({
   projectId,
   onSelectProject,
   onShowIndex,
+  onLaunchLive,
+  onInspect,
+  origin,
 }: ProjectsAppProps) {
   const mode = useObservatoryStore((state) => state.mode) ?? DEFAULT_MODE;
   const project = projectId ? getProject(projectId) : undefined;
@@ -40,6 +50,10 @@ export function ProjectsApp({
   const projectModel = useMemo(
     () => (project ? buildProjectView(project, mode) : null),
     [project, mode],
+  );
+  const actions = useMemo(
+    () => (project ? buildProjectActions(project) : null),
+    [project],
   );
   const indexModel = useMemo(
     () => (projectId === null ? buildProjectIndex(getProjects(), mode) : null),
@@ -83,15 +97,26 @@ export function ProjectsApp({
         />
       ) : (
         <div className="space-y-5">
-          {onShowIndex ? (
-            <nav aria-label="Projects">
-              <button
-                type="button"
-                onClick={onShowIndex}
-                className={BACK_BUTTON}
-              >
-                ← All projects
-              </button>
+          {onShowIndex || origin ? (
+            <nav aria-label="Projects" className="flex flex-wrap gap-2">
+              {origin ? (
+                <button
+                  type="button"
+                  onClick={origin.onReturn}
+                  className={BACK_BUTTON}
+                >
+                  ← Back to {origin.label}
+                </button>
+              ) : null}
+              {onShowIndex ? (
+                <button
+                  type="button"
+                  onClick={onShowIndex}
+                  className={BACK_BUTTON}
+                >
+                  ← All projects
+                </button>
+              ) : null}
             </nav>
           ) : null}
 
@@ -99,6 +124,15 @@ export function ProjectsApp({
             <ProjectView
               model={projectModel}
               onSelectProject={onSelectProject}
+              actions={actions ?? undefined}
+              onLaunchLive={
+                onLaunchLive && projectId
+                  ? () => onLaunchLive(projectId)
+                  : undefined
+              }
+              onInspect={
+                onInspect && projectId ? () => onInspect(projectId) : undefined
+              }
             />
           ) : (
             <p className="text-sm text-observatory-muted">

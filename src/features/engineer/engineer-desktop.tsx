@@ -13,7 +13,7 @@ export function EngineerDesktop({ icons }: { icons: readonly DesktopIcon[] }) {
   return (
     <DesktopIcons
       label="Engineer desktop"
-      hint="Live projects open in a window. Apps are in the dock."
+      hint="Projects open as details. Apps are in the dock."
       accent="engineer"
       icons={icons}
     />
