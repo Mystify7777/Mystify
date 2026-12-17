@@ -102,6 +102,7 @@ describe("Engine Room", () => {
         sources={{ ...engineRoomSources, getPatterns: () => [pattern] }}
       />,
     );
+    press("By project");
     press(/: project$/);
     expect(selected()).toBe("devlens");
   });

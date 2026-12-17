@@ -183,6 +183,7 @@ describe("project context across modes", () => {
         .commands.find((command) => command.id === "engine-room.open")
         ?.execute();
     });
+    await user.click(screen.getByRole("button", { name: "By project" }));
     await user.click(
       screen.getByRole("button", { name: /Open .* in Projects/ }),
     );
