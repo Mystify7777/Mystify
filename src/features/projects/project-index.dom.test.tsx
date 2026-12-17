@@ -296,10 +296,8 @@ describe("navigating from the index", () => {
     const user = userEvent.setup();
     render(<Harness initial="aquaveda-v0" />);
 
-    await user.click(
-      document.querySelector('[data-layer="evolution"] button')!,
-    );
-    await user.click(screen.getByRole("button", { name: "View AquaVeda v2" }));
+    // Recruiter lists the versions directly under the title.
+    await user.click(screen.getByRole("button", { name: /^v2 · / }));
 
     expect(
       document.querySelector("article")!.getAttribute("data-project"),

@@ -1,3 +1,7 @@
+import {
+  getDecisionEvidence,
+  type EvidenceLink,
+} from "@/features/projects/case-studies";
 import type {
   ConstraintRecord,
   ObservationRecord,
@@ -76,6 +80,8 @@ export interface DecisionItem {
   sacrificed: string;
   statusLabel: string | null;
   rationale: string | null;
+  /** Where to check the decision. Resolved here so no record ID is exposed. */
+  sources: EvidenceLink[];
 }
 
 export interface DecisionsLayer extends LayerBase {
@@ -248,6 +254,7 @@ function buildDecisions(
     emptyMessage: tradeoffs.length === 0 ? EMPTY_MESSAGES.decisions : null,
     items: shown.map((tradeoff) => ({
       identifier: depth.anatomy ? tradeoff.id : null,
+      sources: getDecisionEvidence(tradeoff.id),
       name: tradeoff.name,
       summary: tradeoff.summary,
       gained: tradeoff.exchange
