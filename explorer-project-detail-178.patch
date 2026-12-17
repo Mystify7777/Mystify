@@ -1,0 +1,550 @@
+From a3df8de14aa79c5d28cd33b044cb8215f00f8959 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 13:48:10 +0530
+Subject: [PATCH] feat(explorer): give Explorer its own project detail
+ composition (#178)
+
+Explorer mode now composes the shared view model around identity, stack,
+evolution and relationships instead of the layered technical view.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01VPiVGBYEpRrx8GYQXfq3td
+---
+ .../shell/projects-integration.dom.test.tsx   |   3 +-
+ .../explorer-project-detail.dom.test.tsx      | 102 +++++
+ .../explorer/explorer-project-detail.tsx      | 357 ++++++++++++++++++
+ src/features/projects/project-view.tsx        |  18 +-
+ 4 files changed, 477 insertions(+), 3 deletions(-)
+ create mode 100644 src/features/explorer/explorer-project-detail.dom.test.tsx
+ create mode 100644 src/features/explorer/explorer-project-detail.tsx
+
+diff --git a/src/components/shell/projects-integration.dom.test.tsx b/src/components/shell/projects-integration.dom.test.tsx
+index 877bf45..822429b 100644
+--- a/src/components/shell/projects-integration.dom.test.tsx
++++ b/src/components/shell/projects-integration.dom.test.tsx
+@@ -180,7 +180,8 @@ describe("Projects in every mode", () => {
+     const versions = ["aquaveda-v0", "aquaveda-v1", "aquaveda-v2"];
+     expect(chain()).toEqual(versions);
+ 
+-    await click(/Evolution/);
++    // Explorer shows the chain open; the other modes keep it collapsed.
++    if (mode !== "explorer") await click(/Evolution/);
+     await click("View AquaVeda v2");
+ 
+     expect(shownProject()).toBe("aquaveda-v2");
+diff --git a/src/features/explorer/explorer-project-detail.dom.test.tsx b/src/features/explorer/explorer-project-detail.dom.test.tsx
+new file mode 100644
+index 0000000..74e63fb
+--- /dev/null
++++ b/src/features/explorer/explorer-project-detail.dom.test.tsx
+@@ -0,0 +1,102 @@
++// @vitest-environment jsdom
++import React, { useState } from "react";
++import { act, cleanup, render, screen, within } from "@testing-library/react";
++import userEvent from "@testing-library/user-event";
++import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
++import { ProjectsApp } from "@/features/projects/projects-app";
++import { useObservatoryStore } from "@/state/use-observatory-store";
++
++beforeEach(() => act(() => useObservatoryStore.setState({ mode: "explorer" })));
++afterEach(() => {
++  cleanup();
++  act(() => useObservatoryStore.setState({ mode: null }));
++});
++
++function Navigable({ start }: { start: string }) {
++  const [id, setId] = useState(start);
++  return <ProjectsApp projectId={id} onSelectProject={setId} />;
++}
++
++const article = () => document.querySelector("article")!;
++const shown = () => article().getAttribute("data-project");
++const click = (name: string) =>
++  userEvent.click(screen.getByRole("button", { name }));
++
++describe("Explorer project detail", () => {
++  it("is its own composition, used only in Explorer mode", () => {
++    render(<ProjectsApp projectId="cybershield" />);
++    expect(article().getAttribute("data-composition")).toBe("explorer");
++    expect(
++      screen.getByRole("heading", { level: 2, name: "CyberShield" }),
++    ).toBeTruthy();
++
++    act(() => useObservatoryStore.setState({ mode: "recruiter" }));
++    expect(article().getAttribute("data-composition")).toBeNull();
++    expect(shown()).toBe("cybershield");
++  });
++
++  it("walks AquaVeda v0 → v1 → v2 and back to the latest", async () => {
++    render(<Navigable start="aquaveda-v2" />);
++    expect(screen.getByText("Latest of 3 recorded versions.")).toBeTruthy();
++
++    await click("View AquaVeda v0");
++    expect(shown()).toBe("aquaveda-v0");
++    await click("View AquaVeda v1");
++    expect(shown()).toBe("aquaveda-v1");
++    await click("Go to the latest: AquaVeda v2");
++    expect(shown()).toBe("aquaveda-v2");
++  });
++
++  it("compares the technologies listed for each version", () => {
++    render(<ProjectsApp projectId="aquaveda-v2" />);
++    const table = screen.getByRole("table");
++
++    expect(
++      within(table)
++        .getAllByRole("columnheader")
++        .map((cell) => cell.textContent),
++    ).toEqual(["Technology", "v0", "v1", "v2"]);
++    const row = within(table).getByRole("rowheader", { name: "Next.js" });
++    expect(
++      within(row.closest("tr")!)
++        .getAllByRole("cell")
++        .map((cell) => cell.querySelector(".sr-only")!.textContent),
++    ).toEqual(["Not listed", "Not listed", "Listed"]);
++  });
++
++  it("offers related projects from listed overlap, not version links", async () => {
++    render(<Navigable start="aquaveda-v2" />);
++    const links = [
++      ...document.querySelectorAll<HTMLElement>("[data-related-project]"),
++    ];
++    const ids = links.map((link) => link.dataset.relatedProject!);
++    expect(ids.length).toBeGreaterThan(0);
++    expect(ids.some((id) => id.startsWith("aquaveda"))).toBe(false);
++
++    await userEvent.click(links[0]);
++    expect(shown()).toBe(ids[0]);
++  });
++
++  it("stays useful with no technologies, versions or investigations", () => {
++    render(<ProjectsApp projectId="good-finds" onInspect={vi.fn()} />);
++
++    expect(
++      screen.getByText("No technologies are recorded for this project yet."),
++    ).toBeTruthy();
++    expect(screen.queryByRole("table")).toBeNull();
++    expect(document.querySelector("[data-related-project]")).toBeNull();
++    expect(
++      screen.queryByRole("region", { name: "Deeper inspection" }),
++    ).toBeNull();
++    expect(article().querySelector("img, iframe")).toBeNull();
++  });
++
++  it("carries the selected project into the Engine Room", async () => {
++    const onInspect = vi.fn();
++    render(<ProjectsApp projectId="halotask" onInspect={onInspect} />);
++
++    expect(screen.getByText("The queue is a promise")).toBeTruthy();
++    await click("Go to the Engine Room for HaloTask Pro");
++    expect(onInspect).toHaveBeenCalledWith("halotask");
++  });
++});
+diff --git a/src/features/explorer/explorer-project-detail.tsx b/src/features/explorer/explorer-project-detail.tsx
+new file mode 100644
+index 0000000..f620261
+--- /dev/null
++++ b/src/features/explorer/explorer-project-detail.tsx
+@@ -0,0 +1,357 @@
++import React from "react";
++import { getProjects } from "@/data/registry/store";
++import type { ProjectRecord } from "@/data/registry/types";
++import { investigationsFor } from "@/features/engineer/engine-room/investigation/registry";
++import {
++  buildExplorerProjects,
++  buildRelated,
++  techKey,
++  type ExplorerProject,
++} from "@/features/explorer/explorer-model";
++import { ACCENT, FOCUS, TRANSITION } from "@/features/explorer/explorer-styles";
++import { EvolutionChain } from "@/features/projects/evolution-chain";
++import {
++  ArchitectureBody,
++  ConstraintsBody,
++  DecisionsBody,
++  EvidenceBody,
++} from "@/features/projects/layer-bodies";
++import { LayerSection } from "@/features/projects/layer-section";
++import { ProjectActionBar } from "@/features/projects/project-action-bar";
++import type { ProjectActions } from "@/features/projects/project-actions";
++import { ProjectVisualizationView } from "@/features/projects/project-visualization";
++import type { ProjectViewModel } from "@/features/projects/view-model";
++
++export interface ExplorerProjectDetailProps {
++  model: ProjectViewModel;
++  onSelectProject?: (projectId: string) => void;
++  actions?: ProjectActions;
++  onLaunchLive?: () => void;
++  onInspect?: () => void;
++  /** Defaults to the canonical registry; injectable for tests. */
++  projects?: readonly ProjectRecord[];
++}
++
++const SECTION_TITLE = `font-mono text-[11px] uppercase tracking-[0.16em] ${ACCENT.text}`;
++const NOTE = "text-xs leading-5 text-observatory-muted";
++const BUTTON = `min-h-9 rounded-lg border px-3 py-1.5 font-mono text-[11px] text-observatory-ink hover:bg-white/5 [@media(pointer:coarse)]:min-h-11 ${TRANSITION} ${FOCUS}`;
++
++/**
++ * Which technologies each version's record lists, side by side. It compares
++ * the lists and nothing else: it is not a dependency history.
++ */
++function StackByVersion({ versions }: { versions: ExplorerProject[] }) {
++  const labels = new Map<string, string>();
++  for (const version of versions) {
++    for (const technology of version.technologies) {
++      if (!labels.has(techKey(technology)))
++        labels.set(techKey(technology), technology);
++    }
++  }
++  // A version with nothing listed would read as "uses none of these".
++  if (versions.some((version) => version.technologies.length === 0))
++    return null;
++
++  return (
++    <table className="w-full border-collapse text-xs">
++      <caption className={`mb-2 text-left ${NOTE}`}>
++        Technologies listed for each version. A dash means the record does not
++        list it, not that it is unused.
++      </caption>
++      <thead>
++        <tr className="border-b border-white/15 font-mono text-[11px] text-observatory-muted">
++          <th scope="col" className="py-1.5 text-left font-normal">
++            Technology
++          </th>
++          {versions.map((version) => (
++            <th
++              key={version.id}
++              scope="col"
++              className="w-12 py-1.5 text-center font-normal sm:w-20"
++            >
++              {version.versionLabel ?? version.label}
++            </th>
++          ))}
++        </tr>
++      </thead>
++      <tbody>
++        {[...labels].map(([key, label]) => (
++          <tr key={key} className="border-b border-white/5">
++            <th
++              scope="row"
++              className="py-1.5 text-left font-normal text-observatory-ink"
++            >
++              {label}
++            </th>
++            {versions.map((version) => {
++              const listed = version.technologies.some(
++                (technology) => techKey(technology) === key,
++              );
++              return (
++                <td key={version.id} className="py-1.5 text-center">
++                  <span
++                    aria-hidden="true"
++                    className={
++                      listed ? ACCENT.text : "text-observatory-muted/50"
++                    }
++                  >
++                    {listed ? "●" : "–"}
++                  </span>
++                  <span className="sr-only">
++                    {listed ? "Listed" : "Not listed"}
++                  </span>
++                </td>
++              );
++            })}
++          </tr>
++        ))}
++      </tbody>
++    </table>
++  );
++}
++
++/**
++ * Explorer's composition of the shared project detail: what the project is,
++ * what it is made of, how it developed and what it connects to. It reads the
++ * same view model and registry records as every other mode. No project has
++ * authored imagery yet, so its visuals are drawn from recorded facts.
++ */
++export function ExplorerProjectDetail({
++  model,
++  onSelectProject,
++  actions,
++  onLaunchLive,
++  onInspect,
++  projects: records,
++}: ExplorerProjectDetailProps) {
++  const { header, opening, visualization, layers, mode, projectId } = model;
++  const source = records ?? getProjects();
++  const projects = buildExplorerProjects(source, {
++    getProject: (id) => source.find((record) => record.id === id),
++  });
++  const current = projects.find((project) => project.id === projectId);
++  const related = current ? buildRelated(current, projects) : null;
++
++  const architecture = layers.find((layer) => layer.kind === "architecture");
++  const evolution = layers.find((layer) => layer.kind === "evolution");
++  const technologies =
++    layers.find((layer) => layer.kind === "evidence")?.technologies ?? [];
++  const deeper = layers.filter(
++    (layer) =>
++      layer.kind === "decisions" ||
++      layer.kind === "constraints" ||
++      layer.kind === "evidence",
++  );
++
++  const versions = (current?.evolution ?? []).flatMap(
++    (node) => projects.find((project) => project.id === node.id) ?? [],
++  );
++  const latest = versions[versions.length - 1];
++  const investigations = investigationsFor(projectId);
++  const label = current?.label ?? header.name;
++  const headingId = `project-${projectId}-heading`;
++
++  return (
++    <article
++      aria-labelledby={headingId}
++      data-project={projectId}
++      data-mode={mode}
++      data-composition="explorer"
++      className="space-y-7"
++    >
++      <header className="space-y-3 rounded-xl border border-observatory-violet/30 bg-observatory-panel p-4">
++        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] uppercase tracking-[0.16em] text-observatory-muted">
++          <span className={ACCENT.text}>{header.statusLabel}</span>
++          {header.statusDetail ? (
++            <span className="normal-case tracking-normal">
++              {header.statusDetail}
++            </span>
++          ) : null}
++        </p>
++        <h2
++          id={headingId}
++          className="text-3xl font-medium tracking-tight text-observatory-ink"
++        >
++          {header.name}
++          {header.versionLabel ? (
++            <span className={`ml-2 ${ACCENT.text}`}>{header.versionLabel}</span>
++          ) : null}
++        </h2>
++        {opening.engineeringIdentity ? (
++          <p className={`font-mono text-xs ${ACCENT.text}`}>
++            {opening.engineeringIdentity}
++          </p>
++        ) : null}
++        <p className="text-sm leading-6 text-observatory-ink/90">
++          {header.summary}
++        </p>
++
++        {latest ? (
++          latest.id === projectId ? (
++            <p data-version-position="latest" className={NOTE}>
++              Latest of {versions.length} recorded versions.
++            </p>
++          ) : (
++            <div
++              data-version-position="earlier"
++              className="flex flex-wrap items-center gap-2"
++            >
++              <p className={NOTE}>An earlier version, kept in the archive.</p>
++              {onSelectProject ? (
++                <button
++                  type="button"
++                  onClick={() => onSelectProject(latest.id)}
++                  className={`${BUTTON} ${ACCENT.border}`}
++                >
++                  Go to the latest: {latest.label}
++                </button>
++              ) : null}
++            </div>
++          )
++        ) : null}
++
++        {actions ? (
++          <ProjectActionBar
++            actions={actions}
++            mode={mode}
++            onLaunchLive={onLaunchLive}
++            onInspect={onInspect}
++          />
++        ) : null}
++      </header>
++
++      <ProjectVisualizationView visualization={visualization} mode={mode} />
++
++      {opening.entryQuestion || opening.thesis || opening.capability ? (
++        <section aria-label="Overview" className="space-y-2">
++          <h3 className={SECTION_TITLE}>The question behind it</h3>
++          {opening.entryQuestion ? (
++            <p className="text-lg leading-7 text-observatory-ink">
++              {opening.entryQuestion}
++            </p>
++          ) : null}
++          {opening.thesis ? (
++            <p className="text-sm leading-6 text-observatory-muted">
++              {opening.thesis}
++            </p>
++          ) : null}
++          {opening.capability ? (
++            <p className="text-sm leading-6 text-observatory-muted">
++              {opening.capability}
++            </p>
++          ) : null}
++        </section>
++      ) : null}
++
++      <section aria-label="Composition" className="space-y-3">
++        <h3 className={SECTION_TITLE}>What it is made of</h3>
++        {technologies.length > 0 ? (
++          <ul aria-label="Technologies used" className="flex flex-wrap gap-2">
++            {technologies.map((technology) => (
++              <li
++                key={technology}
++                className="rounded-lg border border-white/10 px-2 py-1 font-mono text-[11px] text-observatory-ink"
++              >
++                {technology}
++              </li>
++            ))}
++          </ul>
++        ) : (
++          <p className={NOTE}>
++            No technologies are recorded for this project yet.
++          </p>
++        )}
++        {architecture ? <ArchitectureBody layer={architecture} /> : null}
++      </section>
++
++      {evolution ? (
++        <section
++          aria-label="Evolution"
++          data-layer="evolution"
++          className="space-y-3"
++        >
++          <h3 className={SECTION_TITLE}>How it developed</h3>
++          <EvolutionChain layer={evolution} onSelectProject={onSelectProject} />
++          <StackByVersion versions={versions} />
++        </section>
++      ) : null}
++
++      <div className="space-y-3">
++        {deeper.map((layer, index) => (
++          <LayerSection key={layer.id} layer={{ ...layer, number: index + 1 }}>
++            {layer.kind === "decisions" ? (
++              <DecisionsBody layer={layer} />
++            ) : layer.kind === "constraints" ? (
++              <ConstraintsBody layer={layer} />
++            ) : (
++              <EvidenceBody layer={layer} />
++            )}
++          </LayerSection>
++        ))}
++      </div>
++
++      {related && related.sharedTechnology.length > 0 ? (
++        <section aria-label="Related by technology" className="space-y-2">
++          <h3 className={SECTION_TITLE}>Related by technology</h3>
++          <p className={NOTE}>
++            Projects listing several of the same technologies. This is an
++            overlap in the registry, not a claim about similar design.
++          </p>
++          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-2">
++            {related.sharedTechnology.map((item) => {
++              const text = (
++                <>
++                  <span className="block text-sm text-observatory-ink">
++                    {item.label}
++                  </span>
++                  <span className={`mt-1 block ${NOTE}`}>
++                    Shares {item.sharedTechnologies.join(", ")}
++                  </span>
++                </>
++              );
++              const box =
++                "block h-full w-full rounded-lg border border-white/10 p-3 text-left";
++              return (
++                <li key={item.id}>
++                  {onSelectProject ? (
++                    <button
++                      type="button"
++                      data-related-project={item.id}
++                      onClick={() => onSelectProject(item.id)}
++                      className={`${box} hover:bg-white/5 ${TRANSITION} ${FOCUS}`}
++                    >
++                      {text}
++                    </button>
++                  ) : (
++                    <div className={box}>{text}</div>
++                  )}
++                </li>
++              );
++            })}
++          </ul>
++        </section>
++      ) : null}
++
++      {onInspect && investigations.length > 0 ? (
++        <section aria-label="Deeper inspection" className="space-y-2">
++          <h3 className={SECTION_TITLE}>Look deeper</h3>
++          <ul className="space-y-2">
++            {investigations.map((item) => (
++              <li key={item.id}>
++                <p className="text-sm text-observatory-ink">{item.title}</p>
++                <p className={NOTE}>{item.question}</p>
++              </li>
++            ))}
++          </ul>
++          <button
++            type="button"
++            onClick={onInspect}
++            className={`${BUTTON} ${ACCENT.border}`}
++          >
++            Go to the Engine Room for {label}
++          </button>
++        </section>
++      ) : null}
++    </article>
++  );
++}
+diff --git a/src/features/projects/project-view.tsx b/src/features/projects/project-view.tsx
+index 520936b..241d7ee 100644
+--- a/src/features/projects/project-view.tsx
++++ b/src/features/projects/project-view.tsx
+@@ -1,4 +1,5 @@
+ import React from "react";
++import { ExplorerProjectDetail } from "@/features/explorer/explorer-project-detail";
+ import { EvolutionChain } from "@/features/projects/evolution-chain";
+ import { MODE_ACCENT } from "@/features/projects/accent";
+ import {
+@@ -48,9 +49,10 @@ function LayerBody({
+ 
+ /**
+  * The one project renderer. Every project, in every mode, passes through this
+- * component; nothing here knows which project it is showing.
++ * component; nothing here knows which project it is showing. Explorer has its
++ * own composition of the same view model.
+  *
+- * Reading order is the locked chain:
++ * Reading order in the other modes is the locked chain:
+  * entry question → thesis → engineering identity → capability →
+  * visualization → deeper layers.
+  */
+@@ -65,6 +67,18 @@ export function ProjectView({
+   const accent = MODE_ACCENT[mode];
+   const headingId = `project-${model.projectId}-heading`;
+ 
++  if (mode === "explorer") {
++    return (
++      <ExplorerProjectDetail
++        model={model}
++        onSelectProject={onSelectProject}
++        actions={actions}
++        onLaunchLive={onLaunchLive}
++        onInspect={onInspect}
++      />
++    );
++  }
++
+   return (
+     <article
+       aria-labelledby={headingId}
+-- 
+2.43.0
+
