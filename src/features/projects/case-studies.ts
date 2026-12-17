@@ -57,8 +57,12 @@ const HALO = "https://github.com/Mystify7777/Halotask-Pro";
 const AQUA = "https://github.com/Mystify7777/aquaveda-v2";
 const SHIELD = "https://github.com/Mystify7777/CyberShield";
 
-export const CASE_STUDIES: Readonly<Record<RegistryId, CaseStudy>> = {
+// Partial on purpose: a project with no entry (StockSphere, today) has no
+// authored case study yet, and the page says so instead of filling the gap.
+export const CASE_STUDIES: Readonly<Partial<Record<RegistryId, CaseStudy>>> = {
   halotask: {
+    contribution:
+      "I built HaloTask Pro with assistance from Claude and ChatGPT, which I used as development tools throughout the project.",
     problem:
       "A task manager that fails when the connection drops, the session expires or the account changes can lose work or report it as saved when it is not.",
     solution:
@@ -145,7 +149,6 @@ export const CASE_STUDIES: Readonly<Record<RegistryId, CaseStudy>> = {
       },
     ],
     evidenceNotes: [
-      "Repository history: all 259 commits up to 42c5f01 are authored by Mystify7777 (Aryan Kumar).",
       "The story reports the CI run above as successful; it was not re-run for this page.",
     ],
   },
@@ -215,7 +218,7 @@ export const CASE_STUDIES: Readonly<Record<RegistryId, CaseStudy>> = {
 
   "aquaveda-v2": {
     problem:
-      "AquaVeda began as a Smart India Hackathon 2024 response to a problem statement on sharing water-efficient techniques to reduce water scarcity.",
+      "AquaVeda began as a Smart India Hackathon 2024 project focused on helping people discover and share water-efficient techniques to address water scarcity.",
     solution:
       "v2 is a deliberate rebuild: the original stayed as a reference for product intent and proven logic, and was not ported file by file.",
     contribution: "I rebuilt the platform using Next.js.",
@@ -274,6 +277,94 @@ export const CASE_STUDIES: Readonly<Record<RegistryId, CaseStudy>> = {
     contribution: "SIH team project; I contributed as a team member.",
   },
 };
+
+const ADR =
+  "https://github.com/Mystify7777/aquaveda-v2/blob/106ad4e452f028bc1e2f9d61f7a73210e57bec10/docs/adr";
+
+/**
+ * Sources for decisions that live in the registry, keyed by tradeoff record ID.
+ * The registry keeps the decision's wording; this adds only where to check it,
+ * so nothing here repeats what a record already says.
+ */
+export const DECISION_EVIDENCE: Readonly<
+  Partial<Record<RegistryId, EvidenceLink[]>>
+> = {
+  "aquaveda-v2:tradeoff-new-repository": [
+    {
+      label: "From SIH to a deliberate rebuild",
+      url: `${STORIES}/aquaveda-v2/01-from-sih-to-deliberate-rebuild.md`,
+      kind: "story",
+    },
+  ],
+  "aquaveda-v2:tradeoff-express-api-service": [
+    {
+      label: "ADR-0002: Express backend boundary",
+      url: `${ADR}/ADR-0002-backend-architecture.md`,
+      kind: "source",
+    },
+    {
+      label: "From SIH to a deliberate rebuild",
+      url: `${STORIES}/aquaveda-v2/01-from-sih-to-deliberate-rebuild.md`,
+      kind: "story",
+    },
+  ],
+  "aquaveda-v2:tradeoff-embedded-lifecycle-history": [
+    {
+      label: "Immutable revisions",
+      url: `${STORIES}/aquaveda-v2/05-immutable-knowledge-revisions-and-migration.md`,
+      kind: "story",
+    },
+    {
+      label: "ADR-0016: Knowledge revision lifecycle",
+      url: `${ADR}/ADR-0016-knowledge-revision-lifecycle.md`,
+      kind: "source",
+    },
+  ],
+  "aquaveda-v2:tradeoff-conditional-lifecycle-writes": [
+    {
+      label: "Surviving crashes",
+      url: `${STORIES}/aquaveda-v2/04-durable-governance-audit-outbox.md`,
+      kind: "story",
+    },
+  ],
+  "aquaveda-v2:tradeoff-governance-audit-outbox": [
+    {
+      label: "ADR-0014: Durable governance audit",
+      url: `${ADR}/ADR-0014-durable-governance-audit-consistency.md`,
+      kind: "source",
+    },
+    {
+      label: "Surviving crashes",
+      url: `${STORIES}/aquaveda-v2/04-durable-governance-audit-outbox.md`,
+      kind: "story",
+    },
+  ],
+  "cybershield:tradeoff-ai-service": [
+    {
+      label: "The AI service and the deployment seam",
+      url: `${STORIES}/cybershield/06-the-ai-service-and-the-deployment-seam.md`,
+      kind: "story",
+    },
+  ],
+  "cybershield:tradeoff-process-local-worker": [
+    {
+      label: "Jobs and reports",
+      url: `${STORIES}/cybershield/05-jobs-reports-and-the-promise-of-a-finished-result.md`,
+      kind: "story",
+    },
+    { label: "#58", url: `${SHIELD}/pull/58`, kind: "pr" },
+  ],
+  "cybershield:tradeoff-job-report-split": [
+    {
+      label: "Jobs and reports",
+      url: `${STORIES}/cybershield/05-jobs-reports-and-the-promise-of-a-finished-result.md`,
+      kind: "story",
+    },
+  ],
+};
+
+export const getDecisionEvidence = (recordId: string): EvidenceLink[] =>
+  DECISION_EVIDENCE[recordId] ?? [];
 
 export const getCaseStudy = (id: RegistryId): CaseStudy | undefined =>
   CASE_STUDIES[id];

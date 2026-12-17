@@ -1,15 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { getProject } from "@/data/registry/store";
+import { getProject, getTradeoffsByProject } from "@/data/registry/store";
 import { RECRUITER_SEQUENCE } from "@/features/recruiter/flagship-content";
 import {
   CASE_STUDIES,
+  DECISION_EVIDENCE,
+  getCaseStudy,
   type CaseStudyPoint,
 } from "@/features/projects/case-studies";
 
 const points = (): CaseStudyPoint[] =>
   Object.values(CASE_STUDIES).flatMap((study) => [
-    ...(study.capabilities ?? []),
-    ...(study.decisions ?? []),
+    ...(study?.capabilities ?? []),
+    ...(study?.decisions ?? []),
   ]);
 
 describe("Recruiter case studies", () => {
@@ -21,18 +23,20 @@ describe("Recruiter case studies", () => {
 
   it("use the owner-confirmed contribution wording, and none where it is not recorded", () => {
     // docs/audits/74-content-audit.md, "Contribution wording".
-    expect(CASE_STUDIES["aquaveda-v2"].contribution).toBe(
+    expect(getCaseStudy("aquaveda-v2")?.contribution).toBe(
       "I rebuilt the platform using Next.js.",
     );
-    expect(CASE_STUDIES["aquaveda-v0"].contribution).toBe(
+    expect(getCaseStudy("aquaveda-v0")?.contribution).toBe(
       "SIH team project; I contributed as a team member.",
     );
-    expect(CASE_STUDIES.cybershield.contribution).toContain(
+    expect(getCaseStudy("cybershield")?.contribution).toContain(
       "Aditya contributed selected frontend work.",
     );
-    // No wording supplied: the page must say so, not guess.
-    expect(CASE_STUDIES.halotask?.contribution).toBeUndefined();
-    expect(CASE_STUDIES.stocksphere).toBeUndefined();
+    expect(getCaseStudy("halotask")?.contribution).toBe(
+      "I built HaloTask Pro with assistance from Claude and ChatGPT, which I used as development tools throughout the project.",
+    );
+    // No case study yet: the page says so, nothing is invented.
+    expect(getCaseStudy("stocksphere")).toBeUndefined();
   });
 
   it("back every capability and decision with a source", () => {
@@ -42,6 +46,27 @@ describe("Recruiter case studies", () => {
       for (const link of point.evidence) {
         expect(link.url, point.title).toMatch(/^https:\/\//);
       }
+    }
+  });
+
+  it("link registry decisions to real records, each with a source", () => {
+    const records = new Set(
+      ["aquaveda-v2", "cybershield"].flatMap((id) =>
+        getTradeoffsByProject(id).map((tradeoff) => tradeoff.id),
+      ),
+    );
+    for (const [id, links] of Object.entries(DECISION_EVIDENCE)) {
+      expect(records.has(id), id).toBe(true);
+      expect(links?.length, id).toBeGreaterThan(0);
+      for (const link of links ?? []) expect(link.url).toMatch(/^https:\/\//);
+    }
+    // Every registry decision of the projects that have a case study is linked.
+    for (const id of records) expect(DECISION_EVIDENCE[id], id).toBeDefined();
+  });
+
+  it("do not state who authored a repository's commits", () => {
+    for (const study of Object.values(CASE_STUDIES)) {
+      expect((study?.evidenceNotes ?? []).join(" ")).not.toMatch(/commits/i);
     }
   });
 

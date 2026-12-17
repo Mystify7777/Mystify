@@ -288,6 +288,13 @@ export function RecruiterProjectComposition({
                       <p className="text-sm leading-6 text-observatory-muted">
                         {item.summary}
                       </p>
+                      {item.sources.length > 0 ? (
+                        <Links links={item.sources} />
+                      ) : (
+                        <p className="font-mono text-[11px] text-observatory-muted">
+                          No source linked yet.
+                        </p>
+                      )}
                     </li>
                   ))}
                 </ul>

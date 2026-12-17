@@ -71,14 +71,17 @@ describe("Recruiter project detail: Level 1 snapshot", () => {
 });
 
 describe("Recruiter project detail: Level 2 contribution and evidence", () => {
-  it("states plainly that no contribution is recorded, and shows what the sources back", async () => {
+  it("shows the owner's contribution wording and what the sources back", async () => {
     render(<ProjectsApp projectId="halotask" />);
     await expand();
 
     expect(toggle().getAttribute("aria-expanded")).toBe("true");
     expect(
-      screen.getByText(/No contribution statement has been recorded/),
+      screen.getByText(
+        /I built HaloTask Pro with assistance from Claude and ChatGPT/,
+      ),
     ).toBeTruthy();
+    expect(screen.queryByText(/259/)).toBeNull();
     const demonstrates = screen.getByRole("heading", {
       name: "What it demonstrates",
     }).nextElementSibling as HTMLElement;
@@ -113,6 +116,28 @@ describe("Recruiter project detail: Level 2 contribution and evidence", () => {
       screen.getByRole("heading", { name: "Decisions that shaped it" }),
     ).toBeTruthy();
     expect(screen.queryByText("Reminder emails are at-most-once")).toBeNull();
+  });
+
+  it("links each registry decision to its sources", async () => {
+    for (const id of ["cybershield", "aquaveda-v2"]) {
+      const { unmount } = render(<ProjectsApp projectId={id} />);
+      await expand();
+
+      const list = screen.getByRole("heading", {
+        name: "Decisions that shaped it",
+      }).nextElementSibling as HTMLElement;
+      const items = [...list.querySelectorAll("li")];
+      expect(items.length).toBeGreaterThan(0);
+      for (const item of items) {
+        const links = item.querySelectorAll("a");
+        expect(links.length, item.textContent ?? "").toBeGreaterThan(0);
+        for (const link of links) {
+          expect(link.getAttribute("href")).toMatch(/^https:\/\//);
+        }
+      }
+      expect(screen.queryByText("No source linked yet.")).toBeNull();
+      unmount();
+    }
   });
 
   it("says when there is no contribution wording and no evidence at all", async () => {
