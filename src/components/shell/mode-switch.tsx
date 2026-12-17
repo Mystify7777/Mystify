@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   MODE_GATEWAY_CONTENT,
   MODE_ORDER,
@@ -9,6 +9,9 @@ import type { ObservatoryMode } from "@/lib/observatory-mode";
 import { MODE_PILL_BORDER, MODE_TEXT } from "@/components/shell/mode-accent";
 import { ModalOverlay } from "@/components/shell/modal-overlay";
 import { useObservatoryStore } from "@/state/use-observatory-store";
+
+/** Dispatched on `window` by anything else that wants the switch overlay. */
+export const OPEN_MODE_SWITCH_EVENT = "observatory:open-mode-switch";
 
 /**
  * The perspective pill and its small switch overlay: pick, then confirm. The
@@ -19,6 +22,13 @@ export function ModeSwitch() {
   const mode = useObservatoryStore((state) => state.mode);
   const setMode = useObservatoryStore((state) => state.setMode);
   const [choice, setChoice] = useState<ObservatoryMode | null>(null);
+
+  useEffect(() => {
+    if (mode === null) return;
+    const open = () => setChoice(mode);
+    window.addEventListener(OPEN_MODE_SWITCH_EVENT, open);
+    return () => window.removeEventListener(OPEN_MODE_SWITCH_EVENT, open);
+  }, [mode]);
 
   if (mode === null) return null;
 

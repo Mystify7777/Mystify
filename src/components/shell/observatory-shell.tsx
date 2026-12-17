@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { ChaosGate } from "@/components/shell/chaos";
 import { ChaosPanel } from "@/components/shell/chaos-panel";
 import { CommandPalette } from "@/components/shell/command-palette";
+import { ShellContextMenu } from "@/components/shell/context-menu";
 import { Dock } from "@/components/shell/dock";
 import { ModeSelector } from "@/components/modes/mode-selector";
 import { Notifications } from "@/components/shell/notifications";
@@ -779,6 +780,7 @@ export function ObservatoryShell() {
               </button>
             </ModalOverlay>
           ) : null}
+          <ShellContextMenu mode={mode} onOpenPalette={openPalette} />
           <ChaosGate id="palette">
             <CommandPalette
               open={paletteOpen}
