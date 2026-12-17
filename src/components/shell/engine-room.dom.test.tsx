@@ -169,4 +169,49 @@ describe("Engine Room questions", () => {
     await user.click(room().getByRole("button", { name: question }));
     expect(room().getByRole("heading", { name: question })).toBeTruthy();
   });
+
+  const reopen = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(screen.getByRole("button", { name: "Close Engine Room" }));
+    expect(screen.queryByRole("heading", { name: "Engine Room" })).toBeNull();
+    await user.click(
+      within(
+        screen.getByRole("navigation", { name: "Applications" }),
+      ).getByRole("button", { name: "Engine Room" }),
+    );
+  };
+  const choose = (user: ReturnType<typeof userEvent.setup>) =>
+    user.click(
+      room().getByRole("button", {
+        name: new RegExp("^" + question.slice(0, -1)),
+      }),
+    );
+
+  it("reopens on the chosen question, or the list after leaving it", async () => {
+    const user = await openQuestions();
+    await choose(user);
+    await reopen(user);
+    expect(room().getByRole("heading", { name: question })).toBeTruthy();
+
+    await user.click(room().getByRole("button", { name: "All questions" }));
+    await reopen(user);
+    expect(
+      room().getByRole("heading", { name: "Start with a question" }),
+    ).toBeTruthy();
+  });
+
+  it("keeps the question across a project request from elsewhere", async () => {
+    const user = await openQuestions();
+    await choose(user);
+    await user.click(
+      room().getByRole("button", { name: "Open HaloTask Pro in Projects" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Close Engine Room" }));
+    await user.click(screen.getByRole("button", { name: "Open investigation" }));
+    expect(project()).toBe("halotask");
+
+    await reopen(user);
+    expect(project()).toBe("halotask");
+    await user.click(room().getByRole("button", { name: "By question" }));
+    expect(room().getByRole("heading", { name: question })).toBeTruthy();
+  });
 });

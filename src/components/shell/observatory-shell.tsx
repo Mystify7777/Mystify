@@ -233,7 +233,10 @@ export function ObservatoryShell() {
         if (launchIntent) {
           setAppIntents((current) => ({
             ...current,
-            [plan.window.appId]: launchIntent,
+            [plan.window.appId]: {
+              view: current[plan.window.appId]?.view,
+              ...launchIntent,
+            },
           }));
         }
         openWindow(plan.window);

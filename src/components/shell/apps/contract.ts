@@ -64,6 +64,12 @@ export interface TraversalTarget {
  */
 export interface AppIntent {
   target?: TraversalTarget;
+  /**
+   * The app's own remembered view, such as a selected question. Only the app
+   * reads it, and it must tolerate an id it no longer recognises. A launch that
+   * names none keeps the one already stored.
+   */
+  view?: string;
 }
 
 /**
