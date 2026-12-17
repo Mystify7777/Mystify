@@ -1,4 +1,5 @@
 import React from "react";
+import { ExplorerProjectDetail } from "@/features/explorer/explorer-project-detail";
 import { EvolutionChain } from "@/features/projects/evolution-chain";
 import { MODE_ACCENT } from "@/features/projects/accent";
 import {
@@ -48,9 +49,10 @@ function LayerBody({
 
 /**
  * The one project renderer. Every project, in every mode, passes through this
- * component; nothing here knows which project it is showing.
+ * component; nothing here knows which project it is showing. Explorer has its
+ * own composition of the same view model.
  *
- * Reading order is the locked chain:
+ * Reading order in the other modes is the locked chain:
  * entry question → thesis → engineering identity → capability →
  * visualization → deeper layers.
  */
@@ -64,6 +66,18 @@ export function ProjectView({
   const { header, opening, visualization, layers, mode } = model;
   const accent = MODE_ACCENT[mode];
   const headingId = `project-${model.projectId}-heading`;
+
+  if (mode === "explorer") {
+    return (
+      <ExplorerProjectDetail
+        model={model}
+        onSelectProject={onSelectProject}
+        actions={actions}
+        onLaunchLive={onLaunchLive}
+        onInspect={onInspect}
+      />
+    );
+  }
 
   return (
     <article
