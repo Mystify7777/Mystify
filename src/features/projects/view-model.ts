@@ -2,6 +2,7 @@ import type {
   ConstraintRecord,
   ObservationRecord,
   ProjectRecord,
+  ProjectRepository,
   TradeoffRecord,
 } from "@/data/registry/types";
 import type { ObservatoryMode } from "@/state/use-observatory-store";
@@ -155,6 +156,13 @@ const fact = (label: string, value: string | undefined | null): Fact[] =>
 /** Registry URLs are trusted data, but only web links are ever rendered. */
 export function safeUrl(value: string | undefined): string | null {
   return value && /^https?:\/\//i.test(value) ? value : null;
+}
+
+/** A public repository URL, only where the registry holds enough to build it. */
+export function repositoryUrl(repository: ProjectRepository): string | null {
+  return repository.host === "GITHUB" && repository.owner && repository.repo
+    ? `https://github.com/${repository.owner}/${repository.repo}`
+    : null;
 }
 
 const humanize = (value: string) => {
@@ -375,10 +383,7 @@ function buildEvidence(
               : repository.host === "GITLAB"
                 ? "GitLab"
                 : "Private repository",
-          url:
-            repository.host === "GITHUB" && repository.owner && repository.repo
-              ? `https://github.com/${repository.owner}/${repository.repo}`
-              : null,
+          url: repositoryUrl(repository),
           facts: repositoryDetail
             ? [
                 ...fact(

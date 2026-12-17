@@ -20,7 +20,7 @@ export const liveWindowId = (projectId: RegistryId) =>
 
 export const isLiveWindowId = (id: string) => id.startsWith(LIVE_PREFIX);
 
-function toLiveProject(project: ProjectRecord): LiveProject | null {
+export function toLiveProject(project: ProjectRecord): LiveProject | null {
   const url = project.deployment?.url;
   const status = project.deploymentStatus;
   if (!url || (status !== "VERIFIED_LIVE" && status !== "URL_RECORDED")) {
@@ -35,6 +35,17 @@ function toLiveProject(project: ProjectRecord): LiveProject | null {
     verified: status === "VERIFIED_LIVE",
     windowId: liveWindowId(project.id),
   };
+}
+
+/**
+ * The hosted project a visitor may launch from its detail: only a verified
+ * deployment with a plain https URL. A recorded URL is not proof.
+ */
+export function verifiedLiveProject(
+  project: ProjectRecord,
+): LiveProject | null {
+  const live = toLiveProject(project);
+  return live?.verified ? live : null;
 }
 
 /**

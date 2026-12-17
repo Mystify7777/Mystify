@@ -8,6 +8,8 @@ import {
   EvidenceBody,
 } from "@/features/projects/layer-bodies";
 import { LayerSection } from "@/features/projects/layer-section";
+import { ProjectActionBar } from "@/features/projects/project-action-bar";
+import type { ProjectActions } from "@/features/projects/project-actions";
 import { ProjectVisualizationView } from "@/features/projects/project-visualization";
 import type {
   ProjectLayer,
@@ -17,6 +19,10 @@ import type {
 interface ProjectViewProps {
   model: ProjectViewModel;
   onSelectProject?: (projectId: string) => void;
+  /** What the visitor can do with this project; omitted: no action bar. */
+  actions?: ProjectActions;
+  onLaunchLive?: () => void;
+  onInspect?: () => void;
 }
 
 function LayerBody({
@@ -48,7 +54,13 @@ function LayerBody({
  * entry question → thesis → engineering identity → capability →
  * visualization → deeper layers.
  */
-export function ProjectView({ model, onSelectProject }: ProjectViewProps) {
+export function ProjectView({
+  model,
+  onSelectProject,
+  actions,
+  onLaunchLive,
+  onInspect,
+}: ProjectViewProps) {
   const { header, opening, visualization, layers, mode } = model;
   const accent = MODE_ACCENT[mode];
   const headingId = `project-${model.projectId}-heading`;
@@ -105,6 +117,15 @@ export function ProjectView({ model, onSelectProject }: ProjectViewProps) {
         <p className="text-xs leading-5 text-observatory-muted">
           {header.summary}
         </p>
+
+        {actions ? (
+          <ProjectActionBar
+            actions={actions}
+            mode={mode}
+            onLaunchLive={onLaunchLive}
+            onInspect={onInspect}
+          />
+        ) : null}
       </header>
 
       <ProjectVisualizationView visualization={visualization} mode={mode} />

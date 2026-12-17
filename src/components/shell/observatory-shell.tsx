@@ -109,6 +109,9 @@ export function ObservatoryShell() {
   const [requestedProjectId, setRequestedProjectId] = useState<string | null>(
     null,
   );
+  // The app window the visitor was in when they opened a project, so the
+  // detail can offer a way back to it.
+  const [projectOrigin, setProjectOrigin] = useState<AppId | null>(null);
 
   // The shell owns each registry app's intent (the contract's AppProps).
   const [appIntents, setAppIntents] = useState<
@@ -166,6 +169,16 @@ export function ObservatoryShell() {
 
   const openProjects = useCallback(
     (projectId: string) => {
+      const { activeWindowId, windows: current } =
+        useObservatoryStore.getState();
+      // Opening from inside the Projects window keeps whatever it came from.
+      if (activeWindowId !== PROJECTS_WINDOW.id) {
+        const from = appRegistry.get(activeWindowId ?? "");
+        const open = current.some(
+          (item) => item.id === activeWindowId && item.isOpen,
+        );
+        setProjectOrigin(from && open ? from.id : null);
+      }
       if (openWithinLimit(PROJECTS_WINDOW)) setRequestedProjectId(projectId);
     },
     [openWithinLimit],
@@ -276,40 +289,62 @@ export function ObservatoryShell() {
     caption: project.verified ? "Verified live" : "URL recorded",
     href: project.url,
     iconUrl: siteIconUrl(project.url),
-    onOpen: () => openLive(project),
+    // Detail first: the project opens as its detail, and launching the hosted
+    // site is an action there.
+    onOpen: () => openProjects(project.projectId),
   }));
   // A window the new mode does not put on its desktop is closed, so no hidden
   // frame counts toward the limit.
   useEffect(() => {
     if (mode === null) return;
-    const offered = new Set(modeLive.map((project) => project.windowId));
+    // A hosted window opened from a project's detail belongs to the visitor,
+    // not to the desktop, so any launchable project's window may stay.
+    const offered = new Set(allLive.map((project) => project.windowId));
     const state = useObservatoryStore.getState();
     state.windows.forEach((item) => {
       if (isLiveWindowId(item.id) && !offered.has(item.id)) {
         state.closeWindow(item.id);
       }
     });
-  }, [mode, modeLive]);
+  }, [mode, allLive]);
+  // Opens the hosted project from its detail. Only a verified deployment is
+  // launchable; a touch screen gets a tab, as the palette command does.
+  const launchLive = useCallback(
+    (projectId: string) => {
+      const project = allLive.find(
+        (item) => item.projectId === projectId && item.verified,
+      );
+      if (!project) return;
+      if (window.matchMedia?.("(any-pointer: coarse)").matches) {
+        window.open(project.url, "_blank", "noopener,noreferrer");
+      } else {
+        openLive(project);
+      }
+    },
+    [allLive, openLive],
+  );
   const liveCommands = useMemo(
     () =>
-      modeLive.map((project) => ({
-        id: `live.open.${project.projectId}`,
-        label: `Open live: ${project.title}`,
-        description: "Open the hosted project in a window.",
-        keywords: ["live", "demo", "hosted", "site", project.title],
-        type: "NAV" as const,
-        // Shift+Enter in the palette: the site in its own browser tab.
-        executeInNewWindow: () =>
-          window.open(project.url, "_blank", "noopener,noreferrer"),
-        execute: () => {
-          // A touch screen opens a tab, as a tap on the icon does.
-          if (window.matchMedia?.("(any-pointer: coarse)").matches) {
-            window.open(project.url, "_blank", "noopener,noreferrer");
-          } else {
-            openLive(project);
-          }
-        },
-      })),
+      modeLive
+        .filter((project) => project.verified)
+        .map((project) => ({
+          id: `live.open.${project.projectId}`,
+          label: `Open live: ${project.title}`,
+          description: "Open the hosted project in a window.",
+          keywords: ["live", "demo", "hosted", "site", project.title],
+          type: "NAV" as const,
+          // Shift+Enter in the palette: the site in its own browser tab.
+          executeInNewWindow: () =>
+            window.open(project.url, "_blank", "noopener,noreferrer"),
+          execute: () => {
+            // A touch screen opens a tab, as a tap on the icon does.
+            if (window.matchMedia?.("(any-pointer: coarse)").matches) {
+              window.open(project.url, "_blank", "noopener,noreferrer");
+            } else {
+              openLive(project);
+            }
+          },
+        })),
     [modeLive, openLive],
   );
   useShellCommands(liveCommands);
@@ -329,6 +364,31 @@ export function ObservatoryShell() {
     [mode, openAppKey, launchApp],
   );
   useShellCommands(appCommands);
+
+  // From a project's detail into its investigation. The Engine Room belongs to
+  // Engineer mode, so another mode switches there first (the project stays
+  // selected); the Engine Room's own "Open project" returns to the detail.
+  const inspectInEngineer = useCallback(
+    (projectId: string) => {
+      if (useObservatoryStore.getState().mode !== "engineer") {
+        setMode("engineer");
+      }
+      launchApp({
+        appId: "engine-room",
+        intent: { target: { kind: "project", id: projectId } },
+      });
+    },
+    [setMode, launchApp],
+  );
+  const origin = useMemo(() => {
+    const app = projectOrigin ? appRegistry.get(projectOrigin) : undefined;
+    const open = windows.some(
+      (item) => item.id === projectOrigin && item.isOpen,
+    );
+    return app && open
+      ? { label: app.title, onReturn: () => launchApp({ appId: app.id }) }
+      : null;
+  }, [projectOrigin, windows, launchApp]);
 
   // Dashboard actions move focus into the window they open, and hand it back
   // to the same control once that window is closed.
@@ -574,7 +634,7 @@ export function ObservatoryShell() {
                         desktop={
                           <DesktopIcons
                             label="Recruiter desktop"
-                            hint="Featured projects. Click one to open it in a window."
+                            hint="Featured projects. Click one to see its details."
                             accent="recruiter"
                             side="right"
                             icons={liveIcons}
@@ -605,6 +665,9 @@ export function ObservatoryShell() {
               projectId={requestedProjectId}
               onSelectProject={setRequestedProjectId}
               onShowIndex={() => setRequestedProjectId(null)}
+              onLaunchLive={launchLive}
+              onInspect={inspectInEngineer}
+              origin={origin}
             />
           </WindowManager>
         ) : null}

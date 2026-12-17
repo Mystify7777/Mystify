@@ -1,12 +1,6 @@
 "use client";
 
-import React, {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import type { ObservatoryMode } from "@/lib/observatory-mode";
 
 export interface DesktopIcon {
@@ -14,10 +8,11 @@ export interface DesktopIcon {
   title: string;
   /** One short line under the title, e.g. its verification state. */
   caption?: string;
-  /** Where the icon goes in a browser tab. A real link, so the browser's own
-   * new-tab gestures work. */
+  /** Where the icon goes in a browser tab: a real link, so the browser's own
+   * new-tab gestures and the menu's "Open in new tab" work. A plain click
+   * never follows it. */
   href: string;
-  /** Opens it in a shell window. */
+  /** What a plain click or tap does: open the project's details. */
   onOpen: () => void;
   /** The site's own icon. Falls back to the first letter if it will not load. */
   iconUrl?: string;
@@ -33,25 +28,6 @@ const FOCUS: Record<ObservatoryMode, string> = {
   explorer: "focus-visible:outline-observatory-violet",
   engineer: "focus-visible:outline-observatory-cyan",
 };
-
-// `any-pointer`, not `pointer`: a touchscreen laptop has a mouse as its main
-// pointer, but a touch tap should still open a tab.
-const COARSE = "(any-pointer: coarse)";
-
-function subscribeCoarse(onChange: () => void) {
-  const query = window.matchMedia?.(COARSE);
-  query?.addEventListener("change", onChange);
-  return () => query?.removeEventListener("change", onChange);
-}
-
-/** True when the device has a touch screen: tapping then opens a new tab. */
-export function useCoarsePointer() {
-  return useSyncExternalStore(
-    subscribeCoarse,
-    () => window.matchMedia?.(COARSE).matches ?? false,
-    () => false,
-  );
-}
 
 const MENU_ITEM =
   "block w-full px-3 py-2 text-left font-mono text-xs text-observatory-ink hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-none [@media(pointer:coarse)]:min-h-11";
@@ -110,7 +86,6 @@ export function DesktopIcons({
   /** Which screen edge the icons line up along. The centre stays empty. */
   side?: "left" | "right";
 }) {
-  const coarse = useCoarsePointer();
   const [menu, setMenu] = useState<MenuState | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const origin = useRef<HTMLElement | null>(null);
@@ -181,10 +156,10 @@ export function DesktopIcons({
               data-desktop-icon={icon.id}
               className={`group flex w-28 flex-col items-center gap-1.5 rounded-xl border border-transparent p-2 text-center hover:border-white/10 hover:bg-white/5 focus-visible:outline focus-visible:outline-2 ${FOCUS[accent]}`}
               onClick={(event) => {
-                // Leave every browser gesture alone: a modified click opens a
-                // tab, and a tap on a touch screen always does.
+                // A plain click or tap opens the project's details. Every
+                // other browser gesture (a modified click) is left alone and
+                // opens the link's tab.
                 if (
-                  coarse ||
                   event.button !== 0 ||
                   event.ctrlKey ||
                   event.metaKey ||
@@ -244,7 +219,7 @@ export function DesktopIcons({
               menu.icon.onOpen();
             }}
           >
-            Open in window
+            View details
           </button>
           <a
             role="menuitem"

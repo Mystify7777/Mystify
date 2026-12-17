@@ -395,3 +395,54 @@ describe("Projects App: link safety", () => {
     }
   });
 });
+
+describe("Projects App: actions", () => {
+  it("omits an action whose handler the shell did not provide", () => {
+    render(<ProjectsApp projectId="halotask" />);
+    expect(screen.queryByRole("button", { name: "Open project" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /Engineer|investigation/ }),
+    ).toBeNull();
+    // Plain links need no handler.
+    expect(screen.getByRole("link", { name: /Open in new tab/ })).toBeTruthy();
+  });
+
+  it("hands the project's ID to launch and inspect, and words inspect by mode", async () => {
+    const user = userEvent.setup();
+    const onLaunchLive = vi.fn();
+    const onInspect = vi.fn();
+    render(
+      <ProjectsApp
+        projectId="halotask"
+        onLaunchLive={onLaunchLive}
+        onInspect={onInspect}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Open project" }));
+    await user.click(
+      screen.getByRole("button", { name: "Inspect in Engineer mode" }),
+    );
+    expect(onLaunchLive).toHaveBeenCalledWith("halotask");
+    expect(onInspect).toHaveBeenCalledWith("halotask");
+
+    setMode("engineer");
+    expect(
+      screen.getByRole("button", { name: "Open investigation" }),
+    ).toBeTruthy();
+  });
+
+  it("offers a way back to where the visitor came from", async () => {
+    const user = userEvent.setup();
+    const onReturn = vi.fn();
+    render(
+      <ProjectsApp
+        projectId="halotask"
+        origin={{ label: "Engine Room", onReturn }}
+      />,
+    );
+    await user.click(
+      screen.getByRole("button", { name: "← Back to Engine Room" }),
+    );
+    expect(onReturn).toHaveBeenCalledOnce();
+  });
+});

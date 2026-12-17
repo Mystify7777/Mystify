@@ -86,6 +86,11 @@ const iconIds = () =>
   [...document.querySelectorAll("[data-desktop-icon]")].map((el) =>
     el.getAttribute("data-desktop-icon"),
   );
+const openWindows = () =>
+  useObservatoryStore
+    .getState()
+    .windows.filter((item) => item.isOpen)
+    .map((item) => item.id);
 const liveWindows = () =>
   useObservatoryStore
     .getState()
@@ -137,6 +142,7 @@ describe("Explorer and Engineer desktops", () => {
   it("keeps the embedding hint after the frame fires load", async () => {
     const user = start("explorer");
     await user.click(icon("cybershield"));
+    await user.click(screen.getByRole("button", { name: "Open project" }));
     const frame = screen.getByTitle("CyberShield");
     fireEvent.load(frame);
     expect(
@@ -144,9 +150,15 @@ describe("Explorer and Engineer desktops", () => {
     ).toBeTruthy();
   });
 
-  it("opens a project in a window with a title-bar new-tab link", async () => {
+  it("opens its details first, and the site only from the Open project action", async () => {
     const user = start("explorer");
     await user.click(icon("cybershield"));
+
+    expect(openWindows()).toEqual(["projects"]);
+    expect(liveWindows()).toEqual([]);
+    expect(screen.queryByTitle("CyberShield")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Open project" }));
 
     expect(liveWindows().map((item) => item.id)).toEqual(["live:cybershield"]);
     const frame = screen.getByTitle("CyberShield") as HTMLIFrameElement;
@@ -165,22 +177,23 @@ describe("Explorer and Engineer desktops", () => {
     expect(link.getAttribute("rel")).toContain("noopener");
   });
 
-  it("leaves a modified click to the browser, so it opens a tab", async () => {
+  it("leaves a modified click to the browser, so it opens a tab", () => {
     start("explorer");
     const notPrevented = fireEvent.click(icon("cybershield"), {
       ctrlKey: true,
     });
     expect(notPrevented).toBe(true);
-    expect(liveWindows()).toEqual([]);
-    // A plain click is intercepted.
+    expect(openWindows()).toEqual([]);
+    // A plain click is intercepted and opens the details.
     expect(fireEvent.click(icon("cybershield"))).toBe(false);
-    expect(liveWindows()).toHaveLength(1);
+    expect(openWindows()).toEqual(["projects"]);
   });
 
-  it("always opens a tab on a touch screen", () => {
+  it("opens the details on a touch screen too, never the site", () => {
     stubMedia({ touch: true });
     start("explorer");
-    expect(fireEvent.click(icon("cybershield"))).toBe(true);
+    expect(fireEvent.click(icon("cybershield"))).toBe(false);
+    expect(openWindows()).toEqual(["projects"]);
     expect(liveWindows()).toEqual([]);
   });
 
@@ -209,7 +222,7 @@ describe("Explorer and Engineer desktops", () => {
       "https://stock-sphere-sable.vercel.app",
     );
     expect(document.activeElement).toBe(
-      within(menu).getByRole("menuitem", { name: "Open in window" }),
+      within(menu).getByRole("menuitem", { name: "View details" }),
     );
 
     await user.keyboard("{Escape}");
@@ -217,19 +230,21 @@ describe("Explorer and Engineer desktops", () => {
     expect(document.activeElement).toBe(icon("stocksphere"));
 
     fireEvent.contextMenu(icon("stocksphere"), { clientX: 40, clientY: 40 });
-    await user.click(screen.getByRole("menuitem", { name: "Open in window" }));
-    expect(liveWindows().map((item) => item.id)).toEqual(["live:stocksphere"]);
+    await user.click(screen.getByRole("menuitem", { name: "View details" }));
+    expect(openWindows()).toEqual(["projects"]);
+    expect(liveWindows()).toEqual([]);
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
-  it("closes a project window the new mode does not put on its desktop", async () => {
+  it("keeps a project window the visitor launched when the mode changes", async () => {
     const user = start("explorer");
     await user.click(icon("shopstock"));
+    await user.click(screen.getByRole("button", { name: "Open project" }));
     expect(liveWindows()).toHaveLength(1);
 
     act(() => useObservatoryStore.getState().setMode("recruiter"));
 
-    expect(liveWindows()).toEqual([]);
+    expect(liveWindows().map((item) => item.id)).toEqual(["live:shopstock"]);
   });
 
   it("opens a project from the command palette", async () => {
@@ -262,10 +277,11 @@ describe("Recruiter desktop", () => {
     ).toBeTruthy();
   });
 
-  it("opens a featured project in a window", async () => {
+  it("opens a featured project's details, not its site", async () => {
     const user = start("recruiter");
     await user.click(icon("cybershield"));
-    expect(liveWindows().map((item) => item.id)).toEqual(["live:cybershield"]);
+    expect(openWindows()).toEqual(["projects"]);
+    expect(liveWindows()).toEqual([]);
   });
 
   it("still reads an older save that listed unpinned modules", () => {
