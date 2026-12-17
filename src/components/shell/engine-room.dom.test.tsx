@@ -35,6 +35,7 @@ const open = async () => {
       { name: "Engine Room" },
     ),
   );
+  await user.click(room().getByRole("button", { name: "By project" }));
   return user;
 };
 const room = () => within(screen.getByRole("region", { name: "Engine Room" }));
@@ -117,5 +118,55 @@ describe("Engine Room in the Engineer shell", () => {
         .getState()
         .windows.some((item) => item.id === "projects" && item.isOpen),
     ).toBe(true);
+  });
+});
+
+describe("Engine Room questions", () => {
+  const openQuestions = async () => {
+    window.localStorage.setItem("observatory.mode", "engineer");
+    reset();
+    render(<ObservatoryShell />);
+    const user = userEvent.setup();
+    await user.click(
+      within(
+        screen.getByRole("navigation", { name: "Applications" }),
+      ).getByRole("button", { name: "Engine Room" }),
+    );
+    return user;
+  };
+  const question = "What happens when a change arrives twice, or late?";
+
+  it("opens a project from a question and returns to that question", async () => {
+    const user = await openQuestions();
+    await user.click(
+      room().getByRole("button", {
+        name: new RegExp("^" + question.slice(0, -1)),
+      }),
+    );
+    await user.click(
+      room().getByRole("button", { name: "Open ShopStock in Projects" }),
+    );
+    expect(screen.getByRole("region", { name: "ShopStock" })).toBeTruthy();
+
+    await user.click(
+      screen.getByRole("button", { name: /Back to Engine Room/ }),
+    );
+    expect(room().getByRole("heading", { name: question })).toBeTruthy();
+  });
+
+  it("goes to the ladder for a project and back to the question", async () => {
+    const user = await openQuestions();
+    await user.click(
+      room().getByRole("button", {
+        name: new RegExp("^" + question.slice(0, -1)),
+      }),
+    );
+    await user.click(
+      room().getByRole("button", { name: "Inspect ShopStock rung by rung" }),
+    );
+    expect(project()).toBe("shopstock");
+
+    await user.click(room().getByRole("button", { name: question }));
+    expect(room().getByRole("heading", { name: question })).toBeTruthy();
   });
 });

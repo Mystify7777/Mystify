@@ -19,6 +19,8 @@ import {
 } from "./model";
 import { back, go, start } from "./navigation";
 import { choice, focus } from "./styles";
+import { getTheme, themesFor } from "./themes/content";
+import { ThemeDetail, ThemeIndex } from "./themes/theme-view";
 import { compareVersions } from "./versions";
 
 export interface EngineRoomProps {
@@ -59,6 +61,19 @@ export function EngineRoom({
     );
   });
   const investigationsRef = useRef<HTMLElement>(null);
+  // Questions come first. A request for a project goes to that project.
+  const [view, setView] = useState<"questions" | "project">(
+    landedByDefault ? "questions" : "project",
+  );
+  const [themeId, setThemeId] = useState<string | null>(null);
+  // Focus follows the visitor's own moves between views, never the first paint.
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const moveFocus = useRef(false);
+  useEffect(() => {
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    headingRef.current?.focus();
+  }, [view, themeId]);
 
   // A new request from the shell moves the visitor; an echo of our own
   // navigation (same key) does not.
@@ -69,6 +84,7 @@ export function EngineRoom({
     appliedKey.current = key;
     const requested = placeForIntent(intent, sources);
     if (!requested) return;
+    setView("project");
     setNav((current) =>
       go(
         current,
@@ -109,10 +125,78 @@ export function EngineRoom({
   const withInvestigations = projects.filter(
     (item) => investigationsFor(item.id).length > 0,
   );
+  const theme = themeId ? getTheme(themeId) : undefined;
+  const projectThemes = themesFor(project.id);
+  const showQuestions = (id: string | null) => {
+    moveFocus.current = true;
+    setThemeId(id);
+    setView("questions");
+    // Forget the last request, so asking for that project again still works.
+    appliedKey.current = "";
+    onNavigate?.({});
+  };
+  const showProject = (id: string) => {
+    moveFocus.current = true;
+    setView("project");
+    setNav((current) => go(current, { projectId: id }, { record: true }));
+    appliedKey.current = `project:${id}`;
+    onNavigate?.({ target: { kind: "project", id } });
+  };
+  const viewSwitch = (
+    <div role="group" aria-label="Browse by" className="flex gap-2">
+      <button
+        type="button"
+        aria-pressed={view === "questions"}
+        onClick={() => showQuestions(themeId)}
+        className={choice(view === "questions")}
+      >
+        By question
+      </button>
+      <button
+        type="button"
+        aria-pressed={view === "project"}
+        onClick={() => showProject(project.id)}
+        className={choice(view === "project")}
+      >
+        By project
+      </button>
+    </div>
+  );
+
   const defaultOpenId =
     landedByDefault && project.id === firstWithInvestigation?.id
       ? investigations[0]?.id
       : undefined;
+
+  if (view === "questions")
+    return (
+      <div
+        data-engine-room="questions"
+        className="mx-auto w-full min-w-0 max-w-3xl space-y-5 p-4 text-observatory-ink sm:p-6"
+      >
+        <header className="space-y-2">
+          <h2 className="text-2xl font-semibold">Engine Room</h2>
+          <p className="text-sm text-observatory-muted">
+            Recurring engineering problems, and how different projects handle
+            them. Nothing here is live telemetry.
+          </p>
+          {viewSwitch}
+        </header>
+        {theme ? (
+          <ThemeDetail
+            key={theme.id}
+            theme={theme}
+            headingRef={headingRef}
+            onBack={() => showQuestions(null)}
+            onSelectTheme={showQuestions}
+            onInspect={showProject}
+            onOpenProject={onOpenProject}
+          />
+        ) : (
+          <ThemeIndex headingRef={headingRef} onSelect={showQuestions} />
+        )}
+      </div>
+    );
 
   return (
     <div
@@ -120,11 +204,18 @@ export function EngineRoom({
       className="mx-auto w-full min-w-0 max-w-3xl space-y-5 p-4 text-observatory-ink sm:p-6"
     >
       <header className="space-y-2">
-        <h2 className="text-2xl font-semibold">Engine Room</h2>
+        <h2
+          ref={headingRef}
+          tabIndex={-1}
+          className={`text-2xl font-semibold ${focus}`}
+        >
+          Engine Room
+        </h2>
         <p className="text-sm text-observatory-muted">
           Each record is labelled only as far as its source supports. Nothing
           here is live telemetry.
         </p>
+        {viewSwitch}
         <div className="flex flex-wrap items-end gap-3">
           <label className="block text-sm">
             Project{" "}
@@ -173,6 +264,23 @@ export function EngineRoom({
             No project with the id &ldquo;{projectId}&rdquo; is in the registry.
             Showing {projectLabel(project)} instead.
           </p>
+        )}
+        {projectThemes.length > 0 && (
+          <nav
+            aria-label="Questions this project helps answer"
+            className="flex flex-wrap gap-2"
+          >
+            {projectThemes.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => showQuestions(item.id)}
+                className={choice(false)}
+              >
+                {item.question}
+              </button>
+            ))}
+          </nav>
         )}
         {previous && (
           <button

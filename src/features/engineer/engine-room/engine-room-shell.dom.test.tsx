@@ -22,6 +22,7 @@ const intent = (kind: string, id: string) =>
 describe("Engine Room as the shell's window", () => {
   it("lands on a project that has an investigation, with it open", () => {
     render(<EngineRoom />);
+    press("By project");
     expect(selected()).toBe("halotask");
     expect(
       screen
@@ -95,6 +96,8 @@ describe("Engine Room as the shell's window", () => {
   it("changing the rung is not reported, because the shell stores only the project", () => {
     const onNavigate = vi.fn();
     render(<EngineRoom onNavigate={onNavigate} />);
+    press("By project");
+    onNavigate.mockClear();
     press("5. Tradeoffs");
     expect(onNavigate).not.toHaveBeenCalled();
   });

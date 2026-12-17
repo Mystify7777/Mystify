@@ -132,6 +132,7 @@ describe("dock", () => {
     const user = renderShell("engineer");
     await user.click(dockButton("Lab"));
     await user.click(dockButton("Engine Room"));
+    await user.click(screen.getByRole("button", { name: "By project" }));
     await user.click(screen.getByRole("button", { name: "Failure paths" }));
     expect(
       screen

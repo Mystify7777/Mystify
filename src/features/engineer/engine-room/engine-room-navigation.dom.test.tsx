@@ -20,6 +20,7 @@ const versions = () =>
 describe("Engine Room navigation", () => {
   it("keeps the ladder at five rungs", () => {
     render(<EngineRoom />);
+    press("By project");
     const ladder = within(
       screen.getByRole("navigation", { name: "Inspection ladder" }),
     );

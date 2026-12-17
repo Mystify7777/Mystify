@@ -161,6 +161,7 @@ describe("Projects in every mode", () => {
         screen.getByRole("navigation", { name: "Applications" }),
       ).getByRole("button", { name: "Engine Room" }),
     );
+    await click("By project");
     expect(
       screen.getByRole("heading", { name: "The queue is a promise" }),
     ).toBeTruthy();
