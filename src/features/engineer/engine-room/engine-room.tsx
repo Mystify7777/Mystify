@@ -29,7 +29,7 @@ export interface EngineRoomProps {
   initialProjectId?: string;
   /** What the shell last pointed this app at. */
   intent?: AppIntent | null;
-  /** Reports a project change so the shell can restore it on reopening. */
+  /** Reports the place and question so the shell can restore them. */
   onNavigate?: (intent: AppIntent) => void;
   /** Opens the project in the shared Projects window. */
   onOpenProject?: (projectId: string) => void;
@@ -65,7 +65,10 @@ export function EngineRoom({
   const [view, setView] = useState<"questions" | "project">(
     landedByDefault ? "questions" : "project",
   );
-  const [themeId, setThemeId] = useState<string | null>(null);
+  // A remembered question that no longer exists falls back to the list.
+  const [themeId, setThemeId] = useState<string | null>(
+    () => getTheme(intent?.view ?? "")?.id ?? null,
+  );
   // Focus follows the visitor's own moves between views, never the first paint.
   const headingRef = useRef<HTMLHeadingElement>(null);
   const moveFocus = useRef(false);
@@ -106,6 +109,11 @@ export function EngineRoom({
       </p>
     );
 
+  const report = (question: string | null, projectId?: string) =>
+    onNavigate?.({
+      ...(projectId && { target: { kind: "project", id: projectId } }),
+      ...(question && { view: question }),
+    });
   const jump = (to: {
     projectId?: string;
     level?: (typeof LEVELS)[number];
@@ -113,7 +121,7 @@ export function EngineRoom({
     setNav((current) => go(current, to, { record: true }));
     if (to.projectId && to.projectId !== project.id) {
       appliedKey.current = `project:${to.projectId}`;
-      onNavigate?.({ target: { kind: "project", id: to.projectId } });
+      report(themeId, to.projectId);
     }
   };
   const previous = nav.trail[nav.trail.length - 1];
@@ -133,14 +141,14 @@ export function EngineRoom({
     setView("questions");
     // Forget the last request, so asking for that project again still works.
     appliedKey.current = "";
-    onNavigate?.({});
+    report(id);
   };
   const showProject = (id: string) => {
     moveFocus.current = true;
     setView("project");
     setNav((current) => go(current, { projectId: id }, { record: true }));
     appliedKey.current = `project:${id}`;
-    onNavigate?.({ target: { kind: "project", id } });
+    report(themeId, id);
   };
   const viewSwitch = (
     <div role="group" aria-label="Browse by" className="flex gap-2">

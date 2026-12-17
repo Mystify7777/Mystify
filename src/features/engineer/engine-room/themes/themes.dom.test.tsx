@@ -44,4 +44,28 @@ describe("Engine Room questions", () => {
       "devlens",
     );
   });
+
+  it("restores a remembered question, and reports each change", () => {
+    const onNavigate = vi.fn();
+    render(
+      <EngineRoom
+        intent={{ view: "untrusted-input" }}
+        onNavigate={onNavigate}
+      />,
+    );
+    expect(
+      document.querySelector('[data-theme-id="untrusted-input"]'),
+    ).toBeTruthy();
+    press("All questions");
+    expect(onNavigate).toHaveBeenLastCalledWith({});
+    entry("honest-waiting");
+    expect(onNavigate).toHaveBeenLastCalledWith({ view: "honest-waiting" });
+  });
+
+  it("falls back to the list for a question that no longer exists", () => {
+    render(<EngineRoom intent={{ view: "removed-question" }} />);
+    expect(document.querySelectorAll("[data-theme-entry]")).toHaveLength(
+      THEMES.length,
+    );
+  });
 });
