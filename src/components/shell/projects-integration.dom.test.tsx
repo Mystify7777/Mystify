@@ -180,7 +180,8 @@ describe("Projects in every mode", () => {
     const versions = ["aquaveda-v0", "aquaveda-v1", "aquaveda-v2"];
     expect(chain()).toEqual(versions);
 
-    await click(/Evolution/);
+    // Explorer shows the chain open; the other modes keep it collapsed.
+    if (mode !== "explorer") await click(/Evolution/);
     await click("View AquaVeda v2");
 
     expect(shownProject()).toBe("aquaveda-v2");
