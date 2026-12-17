@@ -290,18 +290,6 @@ describe("actions", () => {
 });
 
 describe("Journey link in the Profile", () => {
-  it("tells Recruiter an immersive version exists, with a quick switch", async () => {
-    act(() => useObservatoryStore.setState({ mode: "recruiter" }));
-    render(<ProfileApp mode="recruiter" intent={null} navigate={() => {}} />);
-
-    expect(screen.getByText(/immersive version/)).toBeTruthy();
-    await userEvent.click(
-      screen.getByRole("button", { name: "Switch to Explorer" }),
-    );
-
-    expect(useObservatoryStore.getState().mode).toBe("explorer");
-  });
-
   it("opens the Journey for Explorer, and shows nothing without it", async () => {
     const open = vi.fn();
     const { rerender } = render(
@@ -324,5 +312,6 @@ describe("Journey link in the Profile", () => {
     render(<ProfileApp mode="engineer" intent={null} navigate={() => {}} />);
 
     expect(document.querySelector('[data-section="journey"]')).toBeNull();
+    expect(screen.queryByRole("button", { name: "Immersive" })).toBeNull();
   });
 });

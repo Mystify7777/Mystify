@@ -404,3 +404,17 @@ html[data-motion="reduced"] .story-glow {
 .story-accent-border {
   border-color: hsl(var(--story-hue, 262) 70% 60% / 0.5);
 }
+
+/* Recruiter's reading of the same story is calmer: fewer, fainter stars and a
+   softer glow. The tone changes the atmosphere, never the content. */
+.story[data-tone="amber"] .story-stars {
+  opacity: 0.4;
+}
+
+.story[data-tone="amber"] .story-stars--far {
+  opacity: 0.25;
+}
+
+.story[data-tone="amber"] .story-glow[data-on="true"] {
+  opacity: 0.7;
+}

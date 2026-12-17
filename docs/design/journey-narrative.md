@@ -46,7 +46,9 @@ Each line carries its own source in the Profile data and is shown beside the lin
 
 ## How it behaves
 
-- **Explorer** gets the immersive version. **Recruiter** keeps the static Profile and sees a card pointing to Explorer, with a "Switch to Explorer" button. **Engineer** is unchanged for now; diagrams there come later and only where they help with evidence.
+- **Explorer** gets the full cinematic version as the Journey app (violet), and its Profile has an "Open the Journey" button.
+- **Recruiter** keeps the concise, scannable Profile by default and has an **Immersive** button in the header. It turns _this window_ into the same story (amber, calmer, with fewer stars and a softer glow). The visitor stays in Recruiter: no mode change, no new window. "Back to profile" or Escape returns to the page with focus back on the button, and a mode change always starts on the page. This follows the brief's recommended default for the Profile Immersive option (keep it local to Profile) and the decision in #184.
+- **Engineer** is unchanged for now; diagrams there come later and only where they help with evidence.
 - **Tracking.** The current chapter is the one nearest the middle of the scroll area, measured in pixels from the area itself, so it does not depend on how a browser resolves percentage margins. A counter ("03 / 08") sits beside the chapter dots.
 - **Navigation.** The dots scroll the story itself and never the page or window around it. Each project chapter has an "Explore <project>" button, one per AquaVeda version, that opens the project through the shell's own command, so there is no second project page. A button appears only if the shell can open that target.
 - **Motion.** Scrolling is never hijacked, and motion is only a layer. Without scroll-driven animation support, or with reduced motion from either control (the system setting or the motion toggle), the chapters read as a still page: stars, reveal and the glow's fade are all off, and the dots jump instead of gliding.
@@ -56,7 +58,8 @@ Each line carries its own source in the Profile data and is shown beside the lin
 
 - `src/components/story/`: the reusable `ScrollStory` (backdrop, chapters, index, progress). Any ordered story can use it.
 - `src/features/journey/`: `journey-model.ts` (builds chapters from the Profile view, tested), the chapter view, the app and its registration.
-- `src/features/profile/journey-link.tsx`: the Recruiter hint and the Explorer link.
+- `src/features/journey/journey-story.tsx`: the chapters in a story, shared by both hosts (tone and height are the only differences).
+- `src/features/profile/profile-app.tsx`: Recruiter's in-window Immersive view. `journey-link.tsx`: Explorer's "Open the Journey" button.
 - `buildProfileView({ withProvenance: true })`: how the Journey gets sources without taking on the evidence lens's other rules.
 - Styles: the "Scroll stories" block in `src/app/globals.css`.
 

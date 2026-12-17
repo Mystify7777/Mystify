@@ -39,7 +39,7 @@ export const PROFILE_DEPTH: Readonly<Record<ObservatoryMode, ProfileDepth>> = {
     sections: [
       "principles",
       "direction",
-      "journey",
+
       "contributions",
       "recognition",
       "links",

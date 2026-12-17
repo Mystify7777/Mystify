@@ -171,7 +171,7 @@ export function SectionBody({
       );
 
     case "journey":
-      return <JourneyLink mode={mode} />;
+      return <JourneyLink />;
 
     case "direction":
       return (

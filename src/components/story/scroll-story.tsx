@@ -16,12 +16,23 @@ export interface StoryChapter {
   content: ReactNode;
 }
 
-const HUES = [262, 250, 276, 236, 292, 222, 258];
+/** Seven hues per tone, so neighbouring chapters read as different places. */
+const HUES = {
+  violet: [262, 250, 276, 236, 292, 222, 258],
+  amber: [38, 30, 44, 26, 34, 42, 32],
+} as const;
 const STORY_HEIGHT = "min(75dvh, 720px)";
+
+export type StoryTone = keyof typeof HUES;
 
 const prefersReducedMotion = () =>
   document.documentElement.dataset.motion === "reduced" ||
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+
+const FOCUS: Record<StoryTone, string> = {
+  violet: "focus-visible:outline-observatory-violet",
+  amber: "focus-visible:outline-observatory-amber",
+};
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
@@ -38,10 +49,17 @@ const pad = (value: number) => String(value).padStart(2, "0");
 export function ScrollStory({
   label,
   chapters,
+  tone = "violet",
+  height = STORY_HEIGHT,
 }: {
   label: string;
   chapters: readonly StoryChapter[];
+  /** Violet for Explorer's cinematic version, amber for Recruiter's calmer one. */
+  tone?: StoryTone;
+  /** How tall the scroll area is. A window that needs room for a bar says so. */
+  height?: string;
 }) {
+  const hues = HUES[tone];
   const scroller = useRef<HTMLDivElement>(null);
   const refs = useRef<(HTMLElement | null)[]>([]);
   const [active, setActive] = useState(0);
@@ -118,8 +136,9 @@ export function ScrollStory({
       tabIndex={0}
       data-story=""
       data-active={active}
-      style={{ "--story-height": STORY_HEIGHT } as CSSProperties}
-      className="story relative h-[var(--story-height)] overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-observatory-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-observatory-violet"
+      data-tone={tone}
+      style={{ "--story-height": height } as CSSProperties}
+      className={`story relative h-[var(--story-height)] overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-observatory-surface focus-visible:outline focus-visible:outline-2 ${FOCUS[tone]}`}
     >
       <div aria-hidden="true" className="story-stage">
         <div className="story-stars" />
@@ -130,7 +149,7 @@ export function ScrollStory({
             className="story-glow"
             data-on={index === active}
             style={
-              { "--story-hue": HUES[index % HUES.length] } as CSSProperties
+              { "--story-hue": hues[index % hues.length] } as CSSProperties
             }
           />
         ))}
@@ -149,7 +168,7 @@ export function ScrollStory({
               aria-label={chapter.navLabel}
               aria-current={index === active ? "step" : undefined}
               title={chapter.navLabel}
-              className="grid h-6 w-6 place-items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-observatory-violet"
+              className={`grid h-6 w-6 place-items-center rounded-full focus-visible:outline focus-visible:outline-2 ${FOCUS[tone]}`}
               onClick={() => goTo(index)}
             >
               <span
@@ -177,7 +196,7 @@ export function ScrollStory({
             }}
             data-chapter={chapter.id}
             style={
-              { "--story-hue": HUES[index % HUES.length] } as CSSProperties
+              { "--story-hue": hues[index % hues.length] } as CSSProperties
             }
             className="flex min-h-[var(--story-height)] items-center px-6 py-16 sm:px-12"
           >
