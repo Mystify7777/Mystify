@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef } from "react";
 import { CHAOS_COMPONENTS, useChaos } from "@/components/shell/chaos";
 import type { CommandAction } from "@/components/shell/types";
+import { MoveGrip, useMovablePanel } from "@/components/shell/movable-panel";
 import { useShellCommands } from "@/components/shell/use-shell-commands";
 import { useObservatoryStore } from "@/state/use-observatory-store";
 
@@ -35,6 +36,11 @@ export function ChaosPanel() {
 
   // Take focus on opening; give it back to whatever opened the panel.
   const panelRef = useRef<HTMLDivElement>(null);
+  const { style, grip } = useMovablePanel(
+    "chaos",
+    panelRef,
+    engineer && panelOpen,
+  );
   useEffect(() => {
     if (!panelOpen) return;
     const opener = document.activeElement as HTMLElement | null;
@@ -49,6 +55,7 @@ export function ChaosPanel() {
       ref={panelRef}
       role="dialog"
       aria-label="Chaos Controls"
+      style={style}
       className="fixed right-3 top-10 z-[1100] max-h-[calc(100dvh-5rem)] w-[min(21rem,calc(100vw-1.5rem))] overflow-y-auto rounded-xl border border-observatory-chaos/40 bg-observatory-panel p-4 font-mono text-xs shadow-2xl"
       onKeyDown={(event) => {
         if (event.key === "Escape") {
@@ -67,14 +74,17 @@ export function ChaosPanel() {
             until you turn it on, leave Engineer or reload.
           </p>
         </div>
-        <button
-          type="button"
-          aria-label="Close chaos controls"
-          className="h-7 w-7 shrink-0 rounded hover:bg-white/10 focus-visible:outline focus-visible:outline-1"
-          onClick={closePanel}
-        >
-          ×
-        </button>
+        <div className="flex shrink-0 gap-1">
+          <MoveGrip label="chaos" grip={grip} />
+          <button
+            type="button"
+            aria-label="Close chaos controls"
+            className="h-7 w-7 shrink-0 rounded hover:bg-white/10 focus-visible:outline focus-visible:outline-1"
+            onClick={closePanel}
+          >
+            ×
+          </button>
+        </div>
       </div>
 
       <ul className="mt-3 space-y-1">
