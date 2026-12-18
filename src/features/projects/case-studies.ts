@@ -273,7 +273,7 @@ export const CASE_STUDIES: Readonly<Partial<Record<RegistryId, CaseStudy>>> = {
   "aquaveda-v2": {
     summary:
       "A civic water platform being rebuilt to report local issues, share reviewed knowledge and coordinate projects.",
-    role: "Product and technical lead for the v2 rebuild, with Aditya, Shubham and Manshi",
+    role: "Product and technical lead, v2 rebuild",
     proof: {
       label: "Decision record: a crash-safe governance audit trail",
       url: `${AQUA}/blob/cb21070/docs/adr/ADR-0014-durable-governance-audit-consistency.md`,

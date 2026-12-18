@@ -114,7 +114,7 @@ describe("featured card content", () => {
     const byId = Object.fromEntries(cards().map((c) => [c.projectId, c.role]));
     expect(byId.halotask).toBe("Sole developer");
     expect(byId.cybershield).toBe("Project lead and primary developer");
-    expect(byId["aquaveda-v2"]).toMatch(/Aditya, Shubham and Manshi/);
+    expect(byId["aquaveda-v2"]).toBe("Product and technical lead, v2 rebuild");
     expect(toFlagshipCardModel(project({ id: "unwritten" })).role).toBeNull();
   });
 
