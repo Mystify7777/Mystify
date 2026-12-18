@@ -27,8 +27,6 @@ interface CommandPaletteProps {
   startedAt?: number | null;
 }
 
-// Opening the palette from inside itself would just close it again.
-const HIDDEN_COMMANDS = new Set(["shell.open-palette"]);
 // Matches Tailwind's `sm`: below it the palette is a bottom sheet.
 const NARROW_QUERY = "(max-width: 639px)";
 
@@ -149,7 +147,7 @@ export function CommandPalette({
   const narrow = useNarrow(open);
 
   const commands = useMemo(
-    () => allCommands.filter((command) => !HIDDEN_COMMANDS.has(command.id)),
+    () => allCommands.filter((command) => command.palette !== false),
     [allCommands],
   );
   const searching = query.trim() !== "";

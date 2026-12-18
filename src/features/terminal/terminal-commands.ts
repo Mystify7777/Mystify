@@ -1,3 +1,4 @@
+import type { TerminalBinding } from "@/components/shell/types";
 import type { ObservatoryMode } from "@/lib/observatory-mode";
 
 /** Everything a command may read, gathered fresh each time one runs. */
@@ -19,6 +20,8 @@ export interface TerminalContext {
   featured: readonly string[];
   /** IDs of the commands currently registered with the shell. */
   commandIds: ReadonlySet<string>;
+  /** Registered shell commands that declare how to type them. */
+  actions: readonly TerminalAction[];
   online: boolean;
   secure: boolean;
   now: Date;
@@ -38,6 +41,13 @@ export interface TerminalContext {
     language: string;
     pixelRatio: number;
   };
+}
+
+/** A shell command the Terminal can run by name. It runs the shell's own callback. */
+export interface TerminalAction {
+  id: string;
+  binding: TerminalBinding;
+  unavailable?: "locked" | "disabled";
 }
 
 export interface TerminalResult {
@@ -157,6 +167,7 @@ const COMMANDS: Record<string, Command> = {
         ...here
           .filter(([, command]) => !command.group)
           .map(([, command]) => helpLine(command)),
+        ...declaredHelp(context),
         ...(engineer.length
           ? ["", "engineer tools", ...engineer.map(([, c]) => helpLine(c))]
           : []),
@@ -490,6 +501,59 @@ function helpLine(command: Command) {
   return `${pad(usage, 18)}${description}`;
 }
 
+/** Actions the shell declares, reachable in this mode, one `help` line per name. */
+function reachable(context: TerminalContext, word: string) {
+  return context.actions.filter(
+    ({ binding }) =>
+      (binding.name === word || binding.aliases?.includes(word)) &&
+      (!binding.modes || binding.modes.includes(context.mode)),
+  );
+}
+
+function declaredHelp(context: TerminalContext) {
+  const byName = new Map<string, TerminalBinding>();
+  for (const { binding } of context.actions) {
+    if (reachable(context, binding.name).length && !byName.has(binding.name)) {
+      byName.set(binding.name, binding);
+    }
+  }
+  return [...byName.values()].map(
+    (binding) => `${pad(binding.usage, 18)}${binding.description}`,
+  );
+}
+
+/** True when a typed word already belongs to a built-in command. */
+export const isBuiltInCommand = (name: string) =>
+  Object.prototype.hasOwnProperty.call(COMMANDS, name.toLowerCase());
+
+function runDeclared(
+  matches: readonly TerminalAction[],
+  args: string[],
+): TerminalResult {
+  const first = matches[0].binding;
+  let chosen: TerminalAction | undefined = matches[0];
+  if (matches.some((item) => item.binding.arguments)) {
+    const wanted = args.join(" ").toLowerCase();
+    if (!wanted) return say(`${ERROR} usage: ${first.usage}`);
+    chosen = matches.find((item) => item.binding.arguments?.includes(wanted));
+    if (!chosen) {
+      const names = matches.flatMap(
+        (item) => item.binding.arguments?.[0] ?? [],
+      );
+      return say(
+        `${ERROR} no "${wanted}" for ${first.name}`,
+        `${first.name}: ${names.join(", ")}`,
+      );
+    }
+  } else if (args.length) {
+    return say(`${ERROR} usage: ${first.usage}`);
+  }
+  if (chosen.unavailable) {
+    return say(`${ERROR} ${first.name} is not available right now`);
+  }
+  return { lines: [chosen.binding.description], execute: chosen.id };
+}
+
 export function runTerminalCommand(
   input: string,
   context: TerminalContext,
@@ -502,8 +566,10 @@ export function runTerminalCommand(
     ? COMMANDS[key]
     : undefined;
   // A command from another mode's tier is simply not a command here.
-  if (!command || (command.modes && !command.modes.includes(context.mode))) {
-    return say(`${ERROR} unknown command: ${name}. Try help.`);
+  if (command && (!command.modes || command.modes.includes(context.mode))) {
+    return command.run(args, context);
   }
-  return command.run(args, context);
+  const declared = reachable(context, key);
+  if (declared.length) return runDeclared(declared, args);
+  return say(`${ERROR} unknown command: ${name}. Try help.`);
 }

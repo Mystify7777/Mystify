@@ -32,6 +32,7 @@ const setup = (
     registerCommand({
       id: "shell.open-palette",
       label: "Open Command Palette",
+      palette: false, // as the shell declares it
       execute: vi.fn(),
     });
     extra.forEach(registerCommand);
