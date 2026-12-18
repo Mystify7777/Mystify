@@ -203,15 +203,49 @@ describe("Projects App: visualization legend", () => {
 });
 
 describe("Projects App: layers", () => {
-  it("opens Architecture first and keeps the rest collapsed", () => {
+  it("opens the decisions first and keeps the rest collapsed", () => {
     // Layers are the shared layered detail: Engineer's.
     setMode("engineer");
     render(<ProjectsApp projectId="cybershield" />);
     const expanded = (id: string) =>
       layerEl(id)!.querySelector("button")?.getAttribute("aria-expanded");
 
-    expect(expanded("architecture")).toBe("true");
+    expect(expanded("decisions")).toBe("true");
+    expect(expanded("architecture")).toBe("false");
     expect(expanded("evidence")).toBe("false");
+  });
+
+  it("leads Engineer's detail with the project's investigation, only where one exists", () => {
+    setMode("engineer");
+    const { unmount } = render(<ProjectsApp projectId="cybershield" />);
+    const card = document.querySelector("[data-investigation]")!;
+    expect(card.textContent).toContain(
+      "A score that knows what it doesn't know",
+    );
+    expect(card.textContent).toMatch(
+      /6 steps · 4 modeled cases · 5 stated limits/,
+    );
+    // It comes before the layers.
+    expect(
+      card.compareDocumentPosition(layerEl("decisions")!) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    unmount();
+
+    render(<ProjectsApp projectId="stocksphere" />);
+    expect(document.querySelector("[data-investigation]")).toBeNull();
+  });
+
+  it("opens the Engine Room from the investigation card", async () => {
+    setMode("engineer");
+    const onInspect = vi.fn();
+    render(<ProjectsApp projectId="halotask" onInspect={onInspect} />);
+    await userEvent
+      .setup()
+      .click(
+        screen.getByRole("button", { name: /Read .* in the Engine Room/ }),
+      );
+    expect(onInspect).toHaveBeenCalledWith("halotask");
   });
 
   it("toggles a layer with the keyboard and keeps aria-controls valid", async () => {

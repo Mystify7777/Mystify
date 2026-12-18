@@ -8,6 +8,7 @@ import {
   DecisionsBody,
   EvidenceBody,
 } from "@/features/projects/layer-bodies";
+import { InvestigationCallout } from "@/features/projects/investigation-callout";
 import { LayerSection } from "@/features/projects/layer-section";
 import { RecruiterProjectComposition } from "@/features/projects/recruiter-composition";
 import { ProjectActionBar } from "@/features/projects/project-action-bar";
@@ -80,6 +81,10 @@ export function ProjectView({
 
   const { header, opening, visualization, layers, mode } = model;
   const accent = MODE_ACCENT[mode];
+  // Engineer opens on the decisions, where the sources are; the rest wait.
+  const leadLayer =
+    layers.find((layer) => layer.kind === "decisions" && !layer.emptyMessage) ??
+    layers[0];
   const headingId = `project-${model.projectId}-heading`;
 
   if (mode === "explorer") {
@@ -157,11 +162,20 @@ export function ProjectView({
         ) : null}
       </header>
 
+      <InvestigationCallout
+        projectId={model.projectId}
+        onOpen={actions?.investigations && onInspect ? onInspect : undefined}
+      />
+
       <ProjectVisualizationView visualization={visualization} mode={mode} />
 
       <div className="space-y-3">
-        {layers.map((layer, index) => (
-          <LayerSection key={layer.id} layer={layer} defaultOpen={index === 0}>
+        {layers.map((layer) => (
+          <LayerSection
+            key={layer.id}
+            layer={layer}
+            defaultOpen={layer === leadLayer}
+          >
             <LayerBody layer={layer} onSelectProject={onSelectProject} />
           </LayerSection>
         ))}
