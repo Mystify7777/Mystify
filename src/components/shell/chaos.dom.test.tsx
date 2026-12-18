@@ -1,9 +1,17 @@
 // @vitest-environment jsdom
 import React from "react";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useChaos } from "@/components/shell/chaos";
+import { forgetPanelPositions } from "@/components/shell/movable-panel";
 import { ObservatoryShell } from "@/components/shell/observatory-shell";
 import { useSessionLog } from "@/components/shell/session-log";
 import {
@@ -45,6 +53,7 @@ const renderShell = (mode: ObservatoryMode) => {
 };
 
 afterEach(() => {
+  forgetPanelPositions();
   cleanup();
   window.localStorage.clear();
   reset(null);
@@ -150,5 +159,54 @@ describe("chaos controls", () => {
     expect(useChaos.getState().off).toEqual([]);
     expect(panel()).toBeNull();
     expect(dock()).not.toBeNull();
+  });
+});
+
+describe("moving the chaos panel", () => {
+  const moved = () => {
+    const match = /translate\((-?\d+)px, (-?\d+)px\)/.exec(
+      panel()!.style.transform,
+    );
+    return match ? [Number(match[1]), Number(match[2])] : [0, 0];
+  };
+
+  it("moves by its grip, keeps its switches working, and is where it was left on reopening", async () => {
+    // Layout position: a transform does not change it.
+    const layout = {
+      offsetLeft: 600,
+      offsetTop: 40,
+      offsetWidth: 330,
+      offsetHeight: 360,
+    };
+    for (const [name, value] of Object.entries(layout)) {
+      Object.defineProperty(HTMLElement.prototype, name, {
+        configurable: true,
+        get: () => value,
+      });
+    }
+    const user = renderShell("engineer");
+    const controls = await openPanel(user);
+
+    fireEvent.keyDown(
+      controls.getByRole("button", { name: "Move the chaos panel" }),
+      { key: "ArrowLeft", shiftKey: true },
+    );
+    expect(moved()).toEqual([-64, 0]);
+
+    await user.click(controls.getByRole("switch", { name: /Dock/ }));
+    expect(dock()).toBeNull();
+    await user.click(controls.getByRole("button", { name: "Restore all" }));
+
+    await user.click(
+      controls.getByRole("button", { name: "Close chaos controls" }),
+    );
+    expect(panel()).toBeNull();
+    await openPanel(user);
+    expect(moved()).toEqual([-64, 0]);
+    for (const name of Object.keys(layout)) {
+      delete (HTMLElement.prototype as unknown as Record<string, unknown>)[
+        name
+      ];
+    }
   });
 });

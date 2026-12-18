@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { CHAOS_COMPONENTS, useChaos } from "@/components/shell/chaos";
+import { MoveGrip, useMovablePanel } from "@/components/shell/movable-panel";
 import { useObservatoryStore } from "@/state/use-observatory-store";
 import packageJson from "../../../package.json";
 
@@ -157,15 +158,23 @@ export const SnapshotCard = React.forwardRef<HTMLElement>(
 
 /** The diagnostics overlay the ⚙ toggle and the FPS readout switch on. */
 export function DiagnosticsOverlay() {
+  const ref = useRef<HTMLElement>(null);
+  const { style, grip } = useMovablePanel("diagnostics", ref);
   return (
     <section
+      ref={ref}
       role="region"
       aria-label="Diagnostics overlay"
-      className="fixed left-2 top-10 z-[960] w-64 space-y-2 rounded-lg border border-observatory-cyan/30 bg-observatory-surface/90 p-3 font-mono text-[11px] text-observatory-muted shadow-xl backdrop-blur"
+      style={style}
+      // Clear of the desktop icons by default; the grip moves it from there.
+      className="fixed left-2 top-10 z-[960] w-64 space-y-2 rounded-lg border border-observatory-cyan/30 bg-observatory-surface/90 p-3 font-mono text-[11px] text-observatory-muted shadow-xl backdrop-blur sm:left-60"
     >
-      <p className="uppercase tracking-wider text-observatory-cyan">
-        Diagnostics
-      </p>
+      <div className="flex items-center justify-between">
+        <p className="uppercase tracking-wider text-observatory-cyan">
+          Diagnostics
+        </p>
+        <MoveGrip label="diagnostics" grip={grip} />
+      </div>
       <Rows extended />
       <p className="border-t border-white/10 pt-2 text-[10px]">{NOTE}</p>
     </section>
