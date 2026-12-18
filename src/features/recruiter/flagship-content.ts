@@ -1,4 +1,5 @@
 import type { ProjectRecord, RegistryId } from "@/data/registry/types";
+import { getCaseStudy } from "@/features/projects/case-studies";
 import { projectLabel } from "@/features/projects/portfolio";
 
 /**
@@ -36,6 +37,24 @@ export interface FlagshipCardModel {
   techLine: string | null;
   /** Subtle footer; never repeated in the body copy. */
   thesis: string | null;
+  /** One plain-language sentence on what the project is. */
+  product: string;
+  /** The owner's part in a few words, or null where none is recorded. */
+  role: string | null;
+  /** A few technologies, for a card: "Next.js · React · Express +3". */
+  stack: string | null;
+}
+
+/** The first few technologies on one short line, with how many were left out. */
+export function formatCompactStack(
+  technologies: readonly string[] | undefined,
+  limit = 4,
+): string | null {
+  const items = (technologies ?? []).filter((item) => item.trim().length > 0);
+  if (items.length === 0) return null;
+  const shown = items.slice(0, limit).join(" · ");
+  const rest = items.length - limit;
+  return rest > 0 ? `${shown} +${rest}` : shown;
 }
 
 export function formatTechLine(
@@ -57,6 +76,11 @@ export function toFlagshipCardModel(project: ProjectRecord): FlagshipCardModel {
     description: project.signal ?? project.capability ?? project.summary,
     techLine: formatTechLine(project.technologies),
     thesis: project.thesis ?? null,
+    // The same authored summary and role the Projects index cards show, so the
+    // two never say different things about a project.
+    product: getCaseStudy(project.id)?.summary ?? project.summary,
+    role: getCaseStudy(project.id)?.role ?? null,
+    stack: formatCompactStack(project.technologies),
   };
 }
 
