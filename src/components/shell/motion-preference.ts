@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 
-const STORAGE_KEY = "observatory.motion";
+export const MOTION_STORAGE_KEY = "observatory.motion";
+const STORAGE_KEY = MOTION_STORAGE_KEY;
 const QUERY = "(prefers-reduced-motion: reduce)";
 // Every copy of the hook listens, so a toggle anywhere updates the rest.
 const CHANGE_EVENT = "observatory:motion-change";

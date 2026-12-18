@@ -18,6 +18,15 @@ export const canReorderDock = (mode: ObservatoryMode | null) =>
 
 const session = new Map<ObservatoryMode, string[]>();
 
+/**
+ * Forgets the in-memory orders (Explorer's, and Engineer's when storage was
+ * blocked). Reset Observatory calls this; the stored order is cleared with the
+ * other visitor keys.
+ */
+export function forgetDockOrder(): void {
+  session.clear();
+}
+
 const isIdList = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === "string");
 

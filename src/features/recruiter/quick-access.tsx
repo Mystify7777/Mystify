@@ -9,7 +9,8 @@ import {
 } from "@/features/recruiter/recruiter-dashboard";
 import { useObservatoryStore } from "@/state/use-observatory-store";
 
-const STORAGE_KEY = "observatory.quickAccess";
+export const QUICK_ACCESS_STORAGE_KEY = "observatory.quickAccess";
+const STORAGE_KEY = QUICK_ACCESS_STORAGE_KEY;
 /** The only visitor preference kept here: the panel was dismissed. */
 export interface QuickAccessPreference {
   dismissed: boolean;

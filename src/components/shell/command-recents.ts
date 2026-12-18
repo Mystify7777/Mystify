@@ -82,7 +82,7 @@ export function clearRecents(mode: ObservatoryMode): RecentEntry[] {
   return [];
 }
 
-/** Test hook: forget the in-memory copy. */
+/** Forget the in-memory copy (used by tests, and by Reset Observatory). */
 export function resetRecentsMemory() {
   memory = {};
 }
