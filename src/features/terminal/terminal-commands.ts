@@ -1,5 +1,11 @@
 import type { TerminalBinding } from "@/components/shell/types";
 import type { ObservatoryMode } from "@/lib/observatory-mode";
+import {
+  DECLARED_GROUP,
+  lookAtSky,
+  type SkyEntry,
+  type SkyGroupId,
+} from "./sky";
 
 /** Everything a command may read, gathered fresh each time one runs. */
 export interface TerminalContext {
@@ -75,6 +81,10 @@ interface Command {
   help?: [usage: string, description: string];
   /** Under which heading `help` lists it. */
   group?: "engineer";
+  /** Its group on the sky chart (see sky.ts). Every command has one. */
+  sky?: SkyGroupId;
+  /** Other words that run it. Not listed. */
+  aliases?: readonly string[];
 }
 
 const pad = (value: string, width: number) => value.padEnd(width, " ");
@@ -113,8 +123,8 @@ const ENGINEER = ["engineer"] as const;
 const EXPLORING = ["explorer", "engineer"] as const;
 
 /**
- * Do Not Change. You may add your own identity content to the portfolio, but this is the author's 
- * identity. 
+ * Do Not Change. You may add your own identity content to the portfolio, but this is the author's
+ * identity.
  * Who made this. Kept apart from the Recruiter identity content on purpose:
  * that describes the portfolio's subject and may be edited, this records the
  * project's author.
@@ -156,6 +166,7 @@ function matchOf(
 const COMMANDS: Record<string, Command> = {
   // Everyone ------------------------------------------------------------
   help: {
+    sky: "orientation",
     run: (_args, context) => {
       const here = listed().filter(([, command]) =>
         inMode(command, context.mode),
@@ -171,18 +182,21 @@ const COMMANDS: Record<string, Command> = {
         ...(engineer.length
           ? ["", "engineer tools", ...engineer.map(([, c]) => helpLine(c))]
           : []),
-        ...(context.mode === "explorer"
-          ? ["", "not everything is listed."]
+        // A clue in plain sight, for those who read to the end.
+        ...(context.mode !== "recruiter"
+          ? ["", "not everything is listed. look up."]
           : []),
       );
     },
     help: ["help", "list commands"],
   },
   clear: {
+    sky: "orientation",
     run: () => ({ lines: [], clear: true }),
     help: ["clear", "clear the screen"],
   },
   status: {
+    sky: "instruments",
     modes: EXPLORING,
     run: (_args, context) =>
       say(
@@ -200,6 +214,7 @@ const COMMANDS: Record<string, Command> = {
     help: ["status", "mode, windows, notifications, connection"],
   },
   log: {
+    sky: "instruments",
     modes: EXPLORING,
     run: (args, context) => {
       const requested =
@@ -213,6 +228,7 @@ const COMMANDS: Record<string, Command> = {
     help: ["log [n]", "last n session events (default 10, max 50)"],
   },
   projects: {
+    sky: "wayfinding",
     run: (_args, context) => {
       // Recruiter sees the featured work, in the order it is presented there.
       if (context.mode === "recruiter") {
@@ -234,6 +250,7 @@ const COMMANDS: Record<string, Command> = {
     ],
   },
   search: {
+    sky: "wayfinding",
     run: (args, context) => {
       const words = args.join(" ").toLowerCase().split(/\s+/).filter(Boolean);
       if (words.length === 0) return say(`${ERROR} usage: search <term>`);
@@ -256,6 +273,7 @@ const COMMANDS: Record<string, Command> = {
     help: ["search <term>", "find projects by name, summary or technology"],
   },
   open: {
+    sky: "wayfinding",
     run: (args, context) => {
       const target = args.join(" ").toLowerCase();
       if (!target) return say(`${ERROR} usage: open <target>`);
@@ -287,32 +305,38 @@ const COMMANDS: Record<string, Command> = {
     ],
   },
   ls: {
+    sky: "wayfinding",
     run: (_args, context) =>
       say(appTargets(context.commandIds).join("  ") || "no apps registered"),
     help: ["ls", "the apps open can reach"],
   },
   whoami: {
+    sky: "orientation",
     modes: EXPLORING,
     run: (_args, context) => say(`visitor (${context.mode} perspective)`),
     help: ["whoami", "your perspective, as the shell sees it"],
   },
   about: {
+    sky: "orientation",
     run: (_args, context) =>
       say(`${context.visitor.name} · ${context.visitor.role}`),
     help: ["about", "whose portfolio this is"],
   },
   date: {
+    sky: "orientation",
     modes: EXPLORING,
     run: (_args, context) => say(context.now.toString()),
     help: ["date", "your local date and time"],
   },
   session: {
+    sky: "orientation",
     modes: EXPLORING,
     run: (_args, context) =>
       say(`${pad("session", 10)}${duration(context.secondsSinceLoad)}`),
     help: ["session", "time since this page loaded"],
   },
   history: {
+    sky: "instruments",
     modes: EXPLORING,
     run: (_args, context) =>
       say(
@@ -323,45 +347,83 @@ const COMMANDS: Record<string, Command> = {
     help: ["history", "what you have typed here"],
   },
   version: {
+    sky: "orientation",
     modes: EXPLORING,
     run: (_args, context) => say(`Mystify Observatory v${context.version}`),
     help: ["version", "the portfolio version"],
   },
   echo: {
+    sky: "instruments",
     modes: EXPLORING,
     run: (args) => say(args.join(" ")),
     help: ["echo <text>", "print text back"],
   },
 
+  // The chart of every command. Not listed: `help` hints at it. -----------
+  sky: {
+    modes: EXPLORING,
+    aliases: ["stars", "look"],
+    run: (args, context) => {
+      // "look up" reads as one phrase; the chart takes only a group after it.
+      const words = args[0]?.toLowerCase() === "up" ? args.slice(1) : args;
+      const tried = new Set(
+        context.history.map((line) =>
+          line.trim().split(/\s+/)[0].toLowerCase(),
+        ),
+      );
+      const result = lookAtSky(words, skyEntries(context), tried);
+      return "lines" in result
+        ? say(...result.lines)
+        : say(
+            `${ERROR} no group called "${result.unknown}"`,
+            `groups: ${result.groups.join(", ")}`,
+          );
+    },
+  },
+
   // Easter eggs, every mode. Not listed. -----------------------------------
   sudo: {
+    sky: "refusals",
     run: () => say("nice try. there is no root here, only a portfolio."),
   },
   rm: {
+    sky: "refusals",
     run: () => say("refusing. nothing here is yours to delete, or mine."),
   },
-  exit: { run: () => say("there is nowhere else to go. close the window.") },
-  quit: { run: () => say("there is nowhere else to go. close the window.") },
-  hello: { run: () => say("hello, observer.") },
-  hi: { run: () => say("hello, observer.") },
-  cd: { run: () => say("this is not that kind of terminal.") },
-  ping: { run: () => say("pong.") },
+  exit: {
+    sky: "refusals",
+    run: () => say("there is nowhere else to go. close the window."),
+  },
+  quit: {
+    sky: "refusals",
+    run: () => say("there is nowhere else to go. close the window."),
+  },
+  hello: { sky: "chatter", run: () => say("hello, observer.") },
+  hi: { sky: "chatter", run: () => say("hello, observer.") },
+  cd: { sky: "refusals", run: () => say("this is not that kind of terminal.") },
+  ping: { sky: "chatter", run: () => say("pong.") },
   vim: {
+    sky: "refusals",
     run: () => say("one does not simply leave vim. you didn't enter it."),
   },
   // The author. Not listed in help, and the same in every mode.
-  creator: { run: () => say(...CREATOR_LINES) },
-  progenitor: { run: () => say(...CREATOR_LINES) },
-  coffee: { run: () => say("418: i'm a portfolio, not a teapot.") },
-  "42": { run: () => say("the answer. not the question.") },
+  creator: { sky: "origin", run: () => say(...CREATOR_LINES) },
+  progenitor: { sky: "origin", run: () => say(...CREATOR_LINES) },
+  coffee: {
+    sky: "chatter",
+    run: () => say("418: i'm a portfolio, not a teapot."),
+  },
+  "42": { sky: "chatter", run: () => say("the answer. not the question.") },
 
   // Explorer: the observatory speaks. Not listed. -------------------------
   who: {
+    sky: "questions",
     modes: EXPLORER,
     run: (_args, context) =>
       signal(context, "observer", "an observer, looking closer."),
   },
   what: {
+    sky: "questions",
     modes: EXPLORER,
     run: (_args, context) =>
       signal(
@@ -371,6 +433,7 @@ const COMMANDS: Record<string, Command> = {
       ),
   },
   when: {
+    sky: "questions",
     modes: EXPLORER,
     run: (_args, context) =>
       signal(
@@ -380,6 +443,7 @@ const COMMANDS: Record<string, Command> = {
       ),
   },
   why: {
+    sky: "questions",
     modes: EXPLORER,
     run: (_args, context) =>
       signal(
@@ -389,6 +453,7 @@ const COMMANDS: Record<string, Command> = {
       ),
   },
   trace: {
+    sky: "questions",
     modes: EXPLORER,
     run: (_args, context) =>
       signal(
@@ -398,6 +463,7 @@ const COMMANDS: Record<string, Command> = {
       ),
   },
   where: {
+    sky: "questions",
     modes: EXPLORER,
     run: (_args, context) => {
       if (context.openWindows.includes("Projects")) {
@@ -420,6 +486,7 @@ const COMMANDS: Record<string, Command> = {
 
   // Engineer: real readings of this browser session. ------------------------
   windows: {
+    sky: "engineer",
     modes: ENGINEER,
     group: "engineer",
     help: ["windows", "every window and where it stands"],
@@ -433,6 +500,7 @@ const COMMANDS: Record<string, Command> = {
       ),
   },
   chaos: {
+    sky: "engineer",
     modes: ENGINEER,
     group: "engineer",
     help: ["chaos", "which interface components are on or off"],
@@ -444,6 +512,7 @@ const COMMANDS: Record<string, Command> = {
       ),
   },
   registry: {
+    sky: "engineer",
     modes: ENGINEER,
     group: "engineer",
     help: ["registry", "record counts in the registry"],
@@ -455,6 +524,7 @@ const COMMANDS: Record<string, Command> = {
       ),
   },
   env: {
+    sky: "engineer",
     modes: ENGINEER,
     group: "engineer",
     help: ["env", "viewport, motion preference, language"],
@@ -467,6 +537,7 @@ const COMMANDS: Record<string, Command> = {
       ),
   },
   storage: {
+    sky: "engineer",
     modes: ENGINEER,
     group: "engineer",
     help: ["storage", "what this site keeps in your browser"],
@@ -480,6 +551,7 @@ const COMMANDS: Record<string, Command> = {
       ),
   },
   commands: {
+    sky: "engineer",
     modes: ENGINEER,
     group: "engineer",
     help: ["commands", "shell commands currently registered"],
@@ -489,8 +561,40 @@ const COMMANDS: Record<string, Command> = {
         ...[...context.commandIds].sort(),
       ),
   },
-  stop: { modes: ENGINEER, run: () => say("stop.") },
+  stop: { sky: "refusals", modes: ENGINEER, run: () => say("stop.") },
 };
+
+function skyEntries(context: TerminalContext): SkyEntry[] {
+  const built = Object.entries(COMMANDS).flatMap(([name, command]) =>
+    command.sky && inMode(command, context.mode)
+      ? [{ name, group: command.sky, help: command.help }]
+      : [],
+  );
+  const declared = context.actions.flatMap(({ binding }) =>
+    DECLARED_GROUP[binding.name] && reachable(context, binding.name).length
+      ? [binding.name]
+      : [],
+  );
+  return [
+    ...built,
+    ...[...new Set(declared)].map((name) => {
+      const { binding } = context.actions.find(
+        (item) => item.binding.name === name,
+      )!;
+      return {
+        name,
+        group: DECLARED_GROUP[name],
+        help: [binding.usage, binding.description] as [string, string],
+      };
+    }),
+  ];
+}
+
+/** Built-ins with no place on the sky chart. Only the chart itself belongs here. */
+export const untaggedBuiltIns = () =>
+  Object.entries(COMMANDS)
+    .filter(([, command]) => !command.sky)
+    .map(([name]) => name);
 
 function listed() {
   return Object.entries(COMMANDS).filter(([, command]) => command.help);
@@ -524,7 +628,7 @@ function declaredHelp(context: TerminalContext) {
 
 /** True when a typed word already belongs to a built-in command. */
 export const isBuiltInCommand = (name: string) =>
-  Object.prototype.hasOwnProperty.call(COMMANDS, name.toLowerCase());
+  findBuiltIn(name.toLowerCase()) !== undefined;
 
 function runDeclared(
   matches: readonly TerminalAction[],
@@ -554,6 +658,14 @@ function runDeclared(
   return { lines: [chosen.binding.description], execute: chosen.id };
 }
 
+function findBuiltIn(word: string): Command | undefined {
+  if (Object.prototype.hasOwnProperty.call(COMMANDS, word))
+    return COMMANDS[word];
+  return Object.values(COMMANDS).find((command) =>
+    command.aliases?.includes(word),
+  );
+}
+
 export function runTerminalCommand(
   input: string,
   context: TerminalContext,
@@ -562,9 +674,7 @@ export function runTerminalCommand(
   if (!name) return { lines: [] };
 
   const key = name.toLowerCase();
-  const command = Object.prototype.hasOwnProperty.call(COMMANDS, key)
-    ? COMMANDS[key]
-    : undefined;
+  const command = findBuiltIn(key);
   // A command from another mode's tier is simply not a command here.
   if (command && (!command.modes || command.modes.includes(context.mode))) {
     return command.run(args, context);
