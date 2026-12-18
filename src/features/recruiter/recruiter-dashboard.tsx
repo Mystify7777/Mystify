@@ -147,7 +147,7 @@ export function RecruiterDashboard({
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-[8%] -inset-y-4 bg-[radial-gradient(ellipse_at_30%_40%,rgba(201,146,74,0.22),transparent_55%),radial-gradient(ellipse_at_75%_60%,rgba(90,120,200,0.16),transparent_55%)] blur-2xl"
         />
-        <div className="relative grid gap-4 md:grid-cols-3 lg:gap-1 lg:[perspective:1400px]">
+        <div className="relative grid gap-4 md:grid-cols-[1fr_1.5fr_1fr] lg:gap-1 lg:[perspective:1400px]">
           <Module
             id="profile"
             title="Profile Overview"
@@ -197,14 +197,42 @@ export function RecruiterDashboard({
                     type="button"
                     data-flagship={project.projectId}
                     aria-label={`View Project: ${project.name}`}
+                    aria-describedby={`flagship-${project.projectId}-detail`}
                     onClick={() => onViewProject?.(project.projectId)}
-                    className={`block w-full rounded-lg px-2 py-1 text-left transition duration-observatory hover:bg-white/5 [@media(pointer:coarse)]:min-h-11 ${FOCUS}`}
+                    className={`block w-full rounded-lg px-2 py-1.5 text-left transition duration-observatory hover:bg-white/5 [@media(pointer:coarse)]:min-h-11 ${FOCUS}`}
                   >
                     <span className="block text-sm leading-5 text-observatory-ink">
                       {project.name}
                     </span>
                     <span className="block text-[11px] leading-4 text-observatory-muted">
                       {project.engineeringIdentity}
+                    </span>
+                    <span
+                      id={`flagship-${project.projectId}-detail`}
+                      className="mt-0.5 block space-y-0.5"
+                    >
+                      <span className="line-clamp-2 block text-xs leading-[1.15rem] text-[#cfc7b8]">
+                        {project.product}
+                      </span>
+                      {project.role ? (
+                        <span
+                          data-role
+                          className="line-clamp-2 block text-[11px] leading-4 text-observatory-muted"
+                        >
+                          <span className="mr-1.5 font-mono text-[9px] uppercase tracking-[0.14em]">
+                            My role
+                          </span>
+                          {project.role}
+                        </span>
+                      ) : null}
+                      {project.stack ? (
+                        <span
+                          data-stack
+                          className="block truncate font-mono text-[10px] leading-4 text-observatory-muted/80"
+                        >
+                          {project.stack}
+                        </span>
+                      ) : null}
                     </span>
                   </button>
                 </li>

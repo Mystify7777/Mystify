@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { getFlagshipProjects, getProjects } from "@/data/registry/store";
 import type { ProjectRecord } from "@/data/registry/types";
+import { getCaseStudy } from "@/features/projects/case-studies";
 import {
   FLAGSHIP_SEQUENCE,
+  formatCompactStack,
   formatTechLine,
   getRecruiterCardModels,
   RECRUITER_SEQUENCE,
@@ -90,5 +92,45 @@ describe("flagship card model", () => {
     expect(formatTechLine(["React", "Node.js", "MongoDB"])).toBe(
       "Built with React, Node.js and MongoDB",
     );
+  });
+});
+
+describe("featured card content", () => {
+  const cards = () => getRecruiterCardModels(getProjects());
+
+  it("describes each project and its role with the case-study fields the index uses", () => {
+    for (const card of cards()) {
+      const study = getCaseStudy(card.projectId);
+      expect(card.product, card.projectId).toBe(
+        study?.summary ??
+          getProjects().find((p) => p.id === card.projectId)!.summary,
+      );
+      expect(card.role, card.projectId).toBe(study?.role ?? null);
+      expect(card.product.length, card.projectId).toBeGreaterThan(10);
+    }
+  });
+
+  it("shows a role for every featured project that has one recorded, and never invents one", () => {
+    const byId = Object.fromEntries(cards().map((c) => [c.projectId, c.role]));
+    expect(byId.halotask).toBe("Sole developer");
+    expect(byId.cybershield).toBe("Project lead and primary developer");
+    expect(byId["aquaveda-v2"]).toBe("Product and technical lead, v2 rebuild");
+    expect(toFlagshipCardModel(project({ id: "unwritten" })).role).toBeNull();
+  });
+
+  it("falls back to the registry summary when no case study exists", () => {
+    expect(
+      toFlagshipCardModel(project({ summary: "From the registry." })).product,
+    ).toBe("From the registry.");
+  });
+
+  it("shows a few technologies, and how many it left out", () => {
+    expect(formatCompactStack(undefined)).toBeNull();
+    expect(formatCompactStack([])).toBeNull();
+    expect(formatCompactStack(["React", "Vite"])).toBe("React · Vite");
+    expect(formatCompactStack(["A", "B", "C", "D", "E", "F"])).toBe(
+      "A · B · C · D +2",
+    );
+    expect(formatCompactStack(["A", "B", "C", "D"])).toBe("A · B · C · D");
   });
 });
