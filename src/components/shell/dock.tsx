@@ -105,7 +105,6 @@ const ACCENT: Record<
 // In the locked design but not built. Listed so the gap is visible, never
 // presented as working.
 const NOT_BUILT = [
-  { id: "terminal", title: "Terminal" },
   { id: "assistant", title: "Assistant" },
   { id: "trash", title: "Trash" },
 ] as const;
@@ -138,7 +137,7 @@ const ORDER = [
 type Notice = "engine-room" | (typeof NOT_BUILT)[number]["title"];
 
 // Built, but only for Engineer. Locked elsewhere, with a way to switch.
-const ENGINEER_ONLY = new Set<Notice>(["engine-room", "Terminal"]);
+const ENGINEER_ONLY = new Set<Notice>(["engine-room"]);
 
 // Hover names. Only the name changes with the mode; no counts or statuses
 // are shown, because the dock has no live data to back them.
@@ -457,7 +456,6 @@ export function Dock({
     active: `${id}-active`,
     open: `${id}-open`,
     restricted: `${id}-restricted`,
-    terminalRestricted: `${id}-terminal-restricted`,
     unbuilt: `${id}-unbuilt`,
     reorder: `${id}-reorder`,
   };
@@ -551,27 +549,6 @@ export function Dock({
             </span>
           )}
           <Dot state={active ? "active" : "none"} />
-        </button>
-      );
-    }
-    if (entryId === "terminal" && mode !== "engineer") {
-      return (
-        <button
-          key={entryId}
-          type="button"
-          data-state="restricted"
-          data-tip={`${tipName("terminal", "Terminal")} · Available in Explorer and Engineer modes`}
-          aria-disabled="true"
-          aria-haspopup="dialog"
-          aria-describedby={describe.terminalRestricted}
-          className={`${BUTTON} ${BLOCKED}`}
-          onClick={(event) => explain("Terminal", event.currentTarget)}
-        >
-          <Face icon="terminal" ring={`border-white/10 ${DIM_RING}`} />
-          Terminal
-          <span aria-hidden="true" className="absolute right-2 top-1 scale-75">
-            <Icon name="lock" />
-          </span>
         </button>
       );
     }
@@ -706,9 +683,6 @@ export function Dock({
         <span id={describe.active}>Active window</span>
         <span id={describe.open}>Open in the background</span>
         <span id={describe.restricted}>Available in Engineer mode</span>
-        <span id={describe.terminalRestricted}>
-          Available in Explorer and Engineer modes
-        </span>
         <span id={describe.unbuilt}>Not built yet</span>
         <span id={describe.reorder}>
           Press Alt and the left or right arrow to rearrange. With a pointer,
@@ -731,9 +705,7 @@ export function Dock({
         >
           <p className={ENGINEER_ONLY.has(notice) ? "px-5" : undefined}>
             {ENGINEER_ONLY.has(notice)
-              ? notice === "Terminal"
-                ? `Terminal is available in ${MODE_GATEWAY_CONTENT.explorer.title} and ${MODE_GATEWAY_CONTENT.engineer.title} modes.`
-                : `Engine Room is available in ${MODE_GATEWAY_CONTENT.engineer.title} mode.`
+              ? `Engine Room is available in ${MODE_GATEWAY_CONTENT.engineer.title} mode.`
               : `${notice} isn't built yet.`}
           </p>
           {ENGINEER_ONLY.has(notice) ? (

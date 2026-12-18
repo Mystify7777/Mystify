@@ -13,9 +13,29 @@ const CONTEXT: TerminalContext = {
     { at: "10:00:05", text: "Lab opened." },
   ],
   projects: [
-    { id: "halotask", name: "HaloTask Pro", status: "active" },
-    { id: "devlens", name: "DevLens", status: "archived" },
+    {
+      id: "halotask",
+      name: "HaloTask Pro",
+      status: "active",
+      summary: "An offline-first task manager.",
+      technologies: ["React", "IndexedDB"],
+    },
+    {
+      id: "devlens",
+      name: "DevLens",
+      status: "archived",
+      summary: "Developer tooling for inspecting events.",
+      technologies: ["TypeScript"],
+    },
+    {
+      id: "cybershield",
+      name: "CyberShield",
+      status: "completed",
+      summary: "A security awareness platform.",
+      technologies: ["React", "FastAPI"],
+    },
   ],
+  featured: ["cybershield", "halotask"],
   commandIds: new Set([
     "lab.open",
     "projects.open",
@@ -161,7 +181,7 @@ describe("Explorer's hidden commands", () => {
   });
 
   it("say only what is true", () => {
-    expect(ask("what")).toContain("2 projects are kept here");
+    expect(ask("what")).toContain("3 projects are kept here");
     expect(ask("when")).toContain("01:02:05 ago");
     expect(ask("trace")).toContain("no entity has been recorded");
   });
@@ -224,5 +244,138 @@ describe("Engineer's commands", () => {
     expect(runTerminalCommand("help", EXPLORER).lines.join("\n")).not.toContain(
       "engineer tools",
     );
+  });
+});
+
+const names = (context: TerminalContext) =>
+  runTerminalCommand("help", context)
+    .lines.filter((line) => line && !line.startsWith("not everything"))
+    .map((line) => line.trim().split(/\s+/)[0])
+    .filter((word) => word !== "engineer");
+
+const known = (input: string, context: TerminalContext) =>
+  !/unknown command/.test(runTerminalCommand(input, context).lines[0] ?? "");
+
+describe("the mode matrix", () => {
+  const BASE = ["help", "clear", "about", "projects", "search", "open", "ls"];
+  const EXPLORING = [
+    "status",
+    "log",
+    "whoami",
+    "date",
+    "session",
+    "history",
+    "version",
+    "echo",
+  ];
+  const ENGINEER = [
+    "windows",
+    "chaos",
+    "registry",
+    "env",
+    "storage",
+    "commands",
+  ];
+
+  it("lists exactly what each mode can run", () => {
+    expect(names(RECRUITER).sort()).toEqual([...BASE].sort());
+    expect(names(EXPLORER).sort()).toEqual([...BASE, ...EXPLORING].sort());
+    expect(names(CONTEXT).sort()).toEqual(
+      [...BASE, ...EXPLORING, ...ENGINEER].sort(),
+    );
+  });
+
+  it("does not let a restricted command run by typing its name", () => {
+    for (const name of [...EXPLORING, ...ENGINEER]) {
+      expect(known(name, RECRUITER), `recruiter ${name}`).toBe(false);
+    }
+    for (const name of ENGINEER) {
+      expect(known(name, EXPLORER), `explorer ${name}`).toBe(false);
+    }
+    // Unlisted ones too, and whatever the casing.
+    for (const name of ["stop", "who", "trace", "WINDOWS", "Status"]) {
+      expect(known(name, RECRUITER), `recruiter ${name}`).toBe(false);
+    }
+    expect(known("who", CONTEXT)).toBe(false);
+  });
+
+  it("answers every listed command in the mode that lists it", () => {
+    for (const [context, list] of [
+      [RECRUITER, BASE],
+      [EXPLORER, [...BASE, ...EXPLORING]],
+      [CONTEXT, [...BASE, ...EXPLORING, ...ENGINEER]],
+    ] as const) {
+      for (const name of list) {
+        expect(known(name, context), `${context.mode} ${name}`).toBe(true);
+      }
+    }
+  });
+
+  it("reads the mode it is given each time, not a remembered one", () => {
+    expect(known("status", CONTEXT)).toBe(true);
+    expect(known("status", { ...CONTEXT, mode: "recruiter" })).toBe(false);
+    expect(known("status", { ...CONTEXT, mode: "explorer" })).toBe(true);
+  });
+
+  it("keeps Recruiter's help short and free of session readings", () => {
+    const help = runTerminalCommand("help", RECRUITER).lines.join("\n");
+    expect(help).toContain("search <term>");
+    expect(help).not.toMatch(/\b(status|log|history|session|windows)\b/);
+    expect(help).not.toContain("engineer tools");
+    expect(help).not.toContain("not everything is listed");
+  });
+});
+
+describe("mode-dependent responses", () => {
+  const ids = (context: TerminalContext, input: string) =>
+    runTerminalCommand(input, context)
+      .lines.filter((line) => /^[a-z]/.test(line) && line.includes("  "))
+      .map((line) => line.split(/\s+/)[0]);
+
+  it("shows Recruiter the featured projects, in the featured order", () => {
+    expect(ids(RECRUITER, "projects")).toEqual(["cybershield", "halotask"]);
+    expect(runTerminalCommand("projects", RECRUITER).lines.at(-1)).toContain(
+      "search <term> finds the rest",
+    );
+    expect(ids(EXPLORER, "projects")).toEqual([
+      "halotask",
+      "devlens",
+      "cybershield",
+    ]);
+    expect(ids(CONTEXT, "projects")).toHaveLength(3);
+  });
+
+  it("searches the same records in every mode, with more detail outside Recruiter", () => {
+    const concise = runTerminalCommand("search react", RECRUITER).lines;
+    expect(concise).toHaveLength(2);
+    expect(concise.join("\n")).not.toContain("matched");
+
+    const full = runTerminalCommand("search react", EXPLORER).lines;
+    expect(full).toHaveLength(2);
+    expect(full[0]).toContain("matched technology");
+    expect(runTerminalCommand("search react", CONTEXT).lines).toEqual(full);
+  });
+
+  it("matches name, summary and technology, every word, any case", () => {
+    const hit = (term: string) =>
+      runTerminalCommand(`search ${term}`, EXPLORER).lines.map(
+        (line) => line.split(/\s+/)[0],
+      );
+    expect(hit("HALOTASK")).toEqual(["halotask"]);
+    expect(hit("offline")).toEqual(["halotask"]);
+    expect(hit("fastapi")).toEqual(["cybershield"]);
+    expect(hit("react indexeddb")).toEqual(["halotask"]);
+    expect(runTerminalCommand("search golang", RECRUITER).lines).toEqual([
+      'no projects match "golang"',
+    ]);
+    expect(runTerminalCommand("search", RECRUITER).lines[0]).toMatch(/usage/);
+  });
+
+  it("opens the same projects in every mode", () => {
+    for (const context of [RECRUITER, EXPLORER, CONTEXT]) {
+      expect(runTerminalCommand("open halotask", context).execute).toBe(
+        "projects.open.halotask",
+      );
+    }
   });
 });
