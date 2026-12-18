@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getProject } from "@/data/registry/store";
+import { layoutColumns } from "./layout";
 import { MODULE_MAPS, moduleMapFor, moduleUrl } from "./registry";
 
 describe("module maps", () => {
@@ -62,5 +63,48 @@ describe("module maps", () => {
     expect(new Set(viaFacade.map((link) => link.from))).toEqual(
       new Set(["reportBuilder"]),
     );
+  });
+});
+
+describe("module map layout", () => {
+  const map = moduleMapFor("cybershield")!;
+  const { placed, columns } = layoutColumns(map);
+  const at = (id: string) => placed.find((item) => item.id === id)!;
+
+  it("has no cycle, and puts every module somewhere", () => {
+    expect(placed).toHaveLength(map.modules.length);
+    expect(columns).toBe(5);
+  });
+
+  it("runs every link left to right, so none points back", () => {
+    for (const link of map.links) {
+      expect(at(link.to).column, `${link.from}>${link.to}`).toBeGreaterThan(
+        at(link.from).column,
+      );
+    }
+  });
+
+  it("puts the entry point at the left and the shared helpers at the right", () => {
+    expect(at("trustScanWorker").column).toBe(0);
+    expect(at("reportBuilder").column).toBe(1);
+    expect(at("networkUtils").column).toBe(4);
+    expect(at("urlUtils").column).toBe(4);
+  });
+
+  it("never puts two modules on the same spot", () => {
+    const spots = placed.map((item) => `${item.x},${item.y}`);
+    expect(new Set(spots).size).toBe(spots.length);
+  });
+
+  it("refuses links that loop", () => {
+    const loop = {
+      ...map,
+      modules: map.modules.slice(0, 2),
+      links: [
+        { from: map.modules[0]!.id, to: map.modules[1]!.id },
+        { from: map.modules[1]!.id, to: map.modules[0]!.id },
+      ],
+    };
+    expect(() => layoutColumns(loop)).toThrow(/cycle/);
   });
 });

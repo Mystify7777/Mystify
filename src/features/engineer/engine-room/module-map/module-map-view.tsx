@@ -2,22 +2,10 @@
 
 import React, { useMemo, useState } from "react";
 import { ModalOverlay } from "@/components/shell/modal-overlay";
-import { getProject } from "@/data/registry/store";
 import { choice, focus } from "../styles";
+import { layoutColumns } from "./layout";
 import { moduleUrl } from "./registry";
 import type { ModuleMap, ModuleNode } from "./types";
-
-/** Ring positions, in percent of the map, starting at the top and going clockwise. */
-function ringPosition(index: number, count: number) {
-  const angle = -Math.PI / 2 + (index / count) * 2 * Math.PI;
-  // Alternate modules sit a little nearer the middle, so neighbours at the top
-  // and bottom of the ring never share a row.
-  const reach = index % 2 === 0 ? 1 : 0.72;
-  return {
-    x: 50 + 38 * reach * Math.cos(angle),
-    y: 50 + 38 * reach * Math.sin(angle),
-  };
-}
 
 const plural = (count: number, word: string) =>
   `${count} ${word}${count === 1 ? "" : "s"}`;
@@ -25,7 +13,12 @@ const plural = (count: number, word: string) =>
 export function ModuleMapView({ map }: { map: ModuleMap }) {
   const [active, setActive] = useState<string | null>(null);
   const [asking, setAsking] = useState<ModuleNode | null>(null);
-  const projectName = getProject(map.projectId)?.name ?? map.projectId;
+
+  const { placed } = useMemo(() => layoutColumns(map), [map]);
+  const at = useMemo(
+    () => new Map(placed.map((item) => [item.id, item])),
+    [placed],
+  );
 
   const { byId, uses, usedBy, mostUsed } = useMemo(() => {
     const byId = new Map(map.modules.map((item) => [item.id, item]));
@@ -68,14 +61,15 @@ export function ModuleMapView({ map }: { map: ModuleMap }) {
         <h3 className="font-medium">Module map</h3>
         <p className="text-xs text-observatory-muted">
           The {plural(map.modules.length, "file")} of {map.scope}, and which use
-          which. {plural(map.links.length, "link")}, each an import read from
+          which. Read left to right: each file uses files in the columns to its
+          right. {plural(map.links.length, "link")}, each an import read from
           the code at {map.revision.slice(0, 7)}.
         </p>
       </div>
 
       <div
         data-module-map-graph
-        className="relative hidden aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/10 bg-white/[0.02] md:block"
+        className="relative hidden h-[30rem] w-full overflow-hidden rounded-xl border border-white/10 bg-white/[0.02] md:block"
       >
         <svg
           aria-hidden="true"
@@ -84,27 +78,20 @@ export function ModuleMapView({ map }: { map: ModuleMap }) {
           className="absolute inset-0 h-full w-full"
         >
           {map.links.map((link) => {
-            const a = ringPosition(
-              map.modules.findIndex((m) => m.id === link.from),
-              map.modules.length,
-            );
-            const b = ringPosition(
-              map.modules.findIndex((m) => m.id === link.to),
-              map.modules.length,
-            );
+            const a = at.get(link.from)!;
+            const b = at.get(link.to)!;
+            const bend = (b.x - a.x) / 2;
             const outgoing = active === link.from;
             const incoming = active === link.to;
             return (
-              <line
+              <path
                 key={`${link.from}>${link.to}`}
                 data-link={`${link.from}>${link.to}`}
                 data-direction={
                   outgoing ? "uses" : incoming ? "used-by" : undefined
                 }
-                x1={a.x}
-                y1={a.y}
-                x2={b.x}
-                y2={b.y}
+                d={`M ${a.x} ${a.y} C ${a.x + bend} ${a.y}, ${b.x - bend} ${b.y}, ${b.x} ${b.y}`}
+                fill="none"
                 strokeDasharray={link.via ? "1.5 1.5" : undefined}
                 vectorEffect="non-scaling-stroke"
                 strokeWidth={outgoing || incoming ? 2 : 1}
@@ -115,27 +102,22 @@ export function ModuleMapView({ map }: { map: ModuleMap }) {
                       ? "stroke-observatory-amber"
                       : active
                         ? "stroke-white/5"
-                        : "stroke-white/15"
+                        : "stroke-white/20"
                 }
               />
             );
           })}
         </svg>
 
-        <div className="pointer-events-none absolute left-1/2 top-1/2 w-40 -translate-x-1/2 -translate-y-1/2 rounded-md bg-observatory-elevated/90 px-2 py-1 text-center">
-          <p className="text-sm font-medium text-observatory-ink">
-            {projectName}
-          </p>
-          <p className="text-[11px] text-observatory-muted">{map.scope}</p>
-        </div>
-
-        {map.modules.map((item, index) => {
-          const { x, y } = ringPosition(index, map.modules.length);
+        {map.modules.map((item) => {
+          const { x, y } = at.get(item.id)!;
           return (
             <button
               key={item.id}
               type="button"
               data-module={item.id}
+              data-column={at.get(item.id)!.column}
+              aria-label={item.file}
               style={{ left: `${x}%`, top: `${y}%` }}
               onMouseEnter={() => setActive(item.id)}
               onMouseLeave={() => setActive(null)}
@@ -152,7 +134,7 @@ export function ModuleMapView({ map }: { map: ModuleMap }) {
                       : "border-white/20 text-observatory-ink"
               }`}
             >
-              {item.file}
+              {item.file.replace(/\.[^.]+$/, "")}
             </button>
           );
         })}

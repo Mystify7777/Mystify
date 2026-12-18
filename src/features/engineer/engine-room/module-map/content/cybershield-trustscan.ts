@@ -16,6 +16,17 @@ export const cybershieldTrustscanMap: ModuleMap = {
   revision: "a599a1a6a23c44d79f9d258b90e2ec5f312169c3",
   modules: [
     {
+      id: "trustScanWorker",
+      file: "trustScanWorker.js",
+      description:
+        "Claims queued scan jobs, retries failed ones, and stores the finished report.",
+    },
+    {
+      id: "reportBuilder",
+      file: "reportBuilder.js",
+      description: "Runs the four checks together and assembles the report.",
+    },
+    {
       id: "sslSignal",
       file: "sslSignal.js",
       description: "Checks the site's TLS certificate.",
@@ -31,31 +42,9 @@ export const cybershieldTrustscanMap: ModuleMap = {
       description: "Checks the domain's DNS records and age.",
     },
     {
-      id: "rdapService",
-      file: "rdapService.js",
-      description: "Looks up how old a domain is, through RDAP.",
-    },
-    {
       id: "reputationSignal",
       file: "reputationSignal.js",
       description: "Asks Google Safe Browsing whether the URL is listed.",
-    },
-    {
-      id: "urlUtils",
-      file: "urlUtils.js",
-      description:
-        "Validates and normalizes a target, and refuses non-public addresses.",
-    },
-    {
-      id: "networkUtils",
-      file: "networkUtils.js",
-      description:
-        "Timeouts, the limit on outbound requests, and bounded response reads.",
-    },
-    {
-      id: "reportBuilder",
-      file: "reportBuilder.js",
-      description: "Runs the four checks together and assembles the report.",
     },
     {
       id: "factorBuilders",
@@ -80,15 +69,26 @@ export const cybershieldTrustscanMap: ModuleMap = {
       description: "Writes the plain-language summary sentence.",
     },
     {
+      id: "rdapService",
+      file: "rdapService.js",
+      description: "Looks up how old a domain is, through RDAP.",
+    },
+    {
       id: "constants",
       file: "constants.js",
       description: "The base score and the verdict bands.",
     },
     {
-      id: "trustScanWorker",
-      file: "trustScanWorker.js",
+      id: "urlUtils",
+      file: "urlUtils.js",
       description:
-        "Claims queued scan jobs, retries failed ones, and stores the finished report.",
+        "Validates and normalizes a target, and refuses non-public addresses.",
+    },
+    {
+      id: "networkUtils",
+      file: "networkUtils.js",
+      description:
+        "Timeouts, the limit on outbound requests, and bounded response reads.",
     },
   ],
   links: [
