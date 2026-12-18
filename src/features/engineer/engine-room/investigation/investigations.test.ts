@@ -92,3 +92,45 @@ describe("HaloTask Pro: the queue is a promise", () => {
     expect(halo.source.storyReviewed).toBeUndefined();
   });
 });
+
+describe("CyberShield: a score that knows what it doesn't know", () => {
+  const trust = INVESTIGATIONS.find(
+    (i) => i.id === "cybershield-trustscan-confidence",
+  )!;
+
+  it("models the cases the scoring code distinguishes", () => {
+    expect(trust.model.scenarios.map((scenario) => scenario.id)).toEqual([
+      "all-answered",
+      "reputation-down",
+      "two-down",
+      "flagged",
+    ]);
+  });
+
+  it("keeps every modeled score inside its confidence cap", () => {
+    const caps = { High: 100, Medium: 89, Low: 75 } as const;
+    for (const scenario of trust.model.scenarios) {
+      const [frame] = scenario.frames;
+      const fact = (label: string) =>
+        frame!.facts.find((item) => item.label === label)!.value;
+      const confidence = fact("Confidence").split(" ")[0] as keyof typeof caps;
+      const raw = Number(fact("Raw total").split("= ")[1]);
+      expect(Number(fact("Score")), scenario.id).toBe(
+        Math.min(Math.max(raw, 0), caps[confidence]),
+      );
+    }
+  });
+
+  it("shows that missing evidence alone changes the result", () => {
+    const frameOf = (id: string) =>
+      trust.model.scenarios.find((s) => s.id === id)!.frames[0]!;
+    const value = (id: string, label: string) =>
+      frameOf(id).facts.find((item) => item.label === label)!.value;
+    expect(value("reputation-down", "Raw total")).toBe(
+      value("all-answered", "Raw total"),
+    );
+    expect(value("reputation-down", "Verdict")).not.toBe(
+      value("all-answered", "Verdict"),
+    );
+  });
+});

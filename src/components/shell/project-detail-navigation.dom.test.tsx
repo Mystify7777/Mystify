@@ -104,10 +104,10 @@ describe("project actions follow what the registry supports", () => {
     expect(
       bar.getByRole("link", { name: /Repository/ }).getAttribute("href"),
     ).toBe("https://github.com/Mystify7777/CyberShield");
-    // No authored investigation for it: no such action.
+    // It has an authored investigation, so it offers the Engineer action.
     expect(
-      bar.queryByRole("button", { name: /investigation|Engineer/ }),
-    ).toBeNull();
+      bar.getByRole("button", { name: "Inspect in Engineer mode" }),
+    ).toBeTruthy();
   });
 
   it("a project that is not deployed has no launch, tab or live indicator", () => {
@@ -152,7 +152,8 @@ describe("project context across modes", () => {
 
   it("offers the investigation only where one is authored, and enters Engineer with the project", async () => {
     const user = start("explorer");
-    await user.click(icon("cybershield"));
+    // StockSphere is live but has no authored investigation.
+    await user.click(icon("stocksphere"));
     expect(
       screen.queryByRole("button", { name: "Inspect in Engineer mode" }),
     ).toBeNull();
