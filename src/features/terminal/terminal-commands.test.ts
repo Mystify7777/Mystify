@@ -382,6 +382,36 @@ describe("mode-dependent responses", () => {
   });
 });
 
+describe("the creator command", () => {
+  it.each(["creator", "progenitor"])(
+    "%s names the author, the same in every mode",
+    (name) => {
+      for (const context of [RECRUITER, EXPLORER, CONTEXT]) {
+        expect(runTerminalCommand(name, context).lines).toEqual([
+          "Aryan Kumar",
+          "github: Mystify7777",
+          "https://github.com/Mystify7777",
+        ]);
+      }
+      expect(runTerminalCommand(name.toUpperCase(), RECRUITER).lines[0]).toBe(
+        "Aryan Kumar",
+      );
+    },
+  );
+
+  it("stays out of help, and does not follow the portfolio's identity content", () => {
+    for (const context of [RECRUITER, EXPLORER, CONTEXT]) {
+      const help = runTerminalCommand("help", context).lines.join("\n");
+      expect(help).not.toMatch(/creator|progenitor/);
+    }
+    const renamed = {
+      ...CONTEXT,
+      visitor: { name: "Someone Else", role: "X" },
+    };
+    expect(runTerminalCommand("creator", renamed).lines[0]).toBe("Aryan Kumar");
+  });
+});
+
 describe("actions the shell declares", () => {
   const live = (id: string, ...arguments_: string[]) => ({
     id: `live.open.${id}`,

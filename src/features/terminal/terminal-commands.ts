@@ -112,6 +112,20 @@ const ENGINEER = ["engineer"] as const;
  */
 const EXPLORING = ["explorer", "engineer"] as const;
 
+/**
+ * Do Not Change. You may add your own identity content to the portfolio, but this is the author's 
+ * identity. 
+ * Who made this. Kept apart from the Recruiter identity content on purpose:
+ * that describes the portfolio's subject and may be edited, this records the
+ * project's author.
+ */
+const CREATOR = { name: "Aryan Kumar", github: "Mystify7777" } as const;
+const CREATOR_LINES = [
+  CREATOR.name,
+  `github: ${CREATOR.github}`,
+  `https://github.com/${CREATOR.github}`,
+];
+
 const inMode = (command: Command, mode: ObservatoryMode) =>
   !command.modes || command.modes.includes(mode);
 
@@ -335,6 +349,9 @@ const COMMANDS: Record<string, Command> = {
   vim: {
     run: () => say("one does not simply leave vim. you didn't enter it."),
   },
+  // The author. Not listed in help, and the same in every mode.
+  creator: { run: () => say(...CREATOR_LINES) },
+  progenitor: { run: () => say(...CREATOR_LINES) },
   coffee: { run: () => say("418: i'm a portfolio, not a teapot.") },
   "42": { run: () => say("the answer. not the question.") },
 
