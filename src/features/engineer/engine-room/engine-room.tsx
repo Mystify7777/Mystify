@@ -18,6 +18,8 @@ import {
   type EngineRoomSources,
 } from "./model";
 import { back, go, start } from "./navigation";
+import { ModuleMapView } from "./module-map/module-map-view";
+import { moduleMapFor } from "./module-map/registry";
 import { choice, focus } from "./styles";
 import { getTheme, themesFor } from "./themes/content";
 import { ThemeDetail, ThemeIndex } from "./themes/theme-view";
@@ -132,6 +134,7 @@ export function EngineRoom({
   const chain = buildEvolutionChain(project, sources);
   const comparison = compareVersions(project, sources);
   const investigations = investigationsFor(project.id);
+  const moduleMap = moduleMapFor(project.id);
   const withInvestigations = projects.filter(
     (item) => investigationsFor(item.id).length > 0,
   );
@@ -391,6 +394,8 @@ export function EngineRoom({
           </div>
         </details>
       )}
+
+      {moduleMap && <ModuleMapView map={moduleMap} />}
 
       <nav aria-label="Inspection ladder">
         <ol className="grid gap-2 sm:grid-cols-5">

@@ -106,4 +106,12 @@ describe("Engine Room", () => {
     press(/: project$/);
     expect(selected()).toBe("devlens");
   });
+
+  it("shows the module map only for a project whose code was read", () => {
+    const { unmount } = render(<EngineRoom initialProjectId="cybershield" />);
+    expect(screen.getByLabelText("Module map")).toBeTruthy();
+    unmount();
+    render(<EngineRoom initialProjectId="stocksphere" />);
+    expect(screen.queryByLabelText("Module map")).toBeNull();
+  });
 });
