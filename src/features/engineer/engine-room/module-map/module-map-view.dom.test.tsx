@@ -51,11 +51,11 @@ describe("ModuleMapView", () => {
     await user.unhover(node("scoringService"));
     expect(panel().textContent).toContain("Point at or focus a module");
 
-    // Keyboard: focus shows the same thing.
+    // Keyboard: focus shows the same thing, starting at the left of the map.
     await user.tab();
     const first = document.activeElement as HTMLElement;
-    expect(first.getAttribute("data-module")).toBe("sslSignal");
-    expect(panel().textContent).toContain("TLS certificate");
+    expect(first.getAttribute("data-module")).toBe("trustScanWorker");
+    expect(panel().textContent).toContain("Claims queued scan jobs");
   });
 
   it("asks before leaving, and opens the file at the pinned revision only on yes", async () => {

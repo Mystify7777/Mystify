@@ -28,7 +28,7 @@ export interface ModuleMap {
   /** Repository path of the folder. */
   folder: string;
   revision: string;
-  /** Ring order: neighbours are related, so lines stay short. */
+  /** Within a column of the layout, modules keep this order. Group related ones. */
   modules: ModuleNode[];
   links: ModuleLink[];
 }
