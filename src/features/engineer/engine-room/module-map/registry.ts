@@ -1,0 +1,20 @@
+import { getProject } from "@/data/registry/store";
+import type { RegistryId } from "@/data/registry/types";
+import { cybershieldTrustscanMap } from "./content/cybershield-trustscan";
+import type { ModuleMap, ModuleNode } from "./types";
+
+export const MODULE_MAPS: readonly ModuleMap[] = [cybershieldTrustscanMap];
+
+export const moduleMapFor = (projectId: RegistryId): ModuleMap | undefined =>
+  MODULE_MAPS.find((item) => item.projectId === projectId);
+
+/** The module's file on GitHub, at the revision the map was read at. */
+export function moduleUrl(map: ModuleMap, module: ModuleNode): string {
+  const repository = getProject(map.projectId)?.repository;
+  if (repository?.host !== "GITHUB") {
+    throw new Error(
+      `${map.projectId} has no GitHub repository in the registry.`,
+    );
+  }
+  return `https://github.com/${repository.owner}/${repository.repo}/blob/${map.revision}/${map.folder}/${module.file}`;
+}
