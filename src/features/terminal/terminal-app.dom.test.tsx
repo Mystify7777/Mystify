@@ -55,6 +55,27 @@ describe("TerminalApp in Explorer", () => {
   });
 });
 
+describe("the sky in the Terminal", () => {
+  it("is found by reading help to the end, then lights up as commands are tried", async () => {
+    const user = userEvent.setup();
+    mountApp("explorer");
+
+    await user.type(input(), "help{Enter}");
+    expect(screen.getByRole("log").textContent).toContain(
+      "not everything is listed. look up.",
+    );
+
+    await user.type(input(), "look up{Enter}");
+    expect(screen.getByRole("log").textContent).toContain("0 of 5 lit");
+
+    await user.type(input(), "hello{Enter}");
+    await user.type(input(), "sky chatter{Enter}");
+    expect(screen.getByRole("log").textContent).toMatch(
+      /1 of 5 lit[\s\S]*hello {2}·/,
+    );
+  });
+});
+
 describe("TerminalApp", () => {
   it("opens with the recent session log and focus in the prompt", () => {
     act(() => useSessionLog.getState().record("Lab opened."));

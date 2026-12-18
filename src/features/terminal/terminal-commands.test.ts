@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   isBuiltInCommand,
+  untaggedBuiltIns,
   runTerminalCommand,
   type TerminalContext,
 } from "@/features/terminal/terminal-commands";
@@ -205,7 +206,7 @@ describe("Explorer's hidden commands", () => {
       /\bwho\b|trace/,
     );
     expect(runTerminalCommand("help", EXPLORER).lines.at(-1)).toBe(
-      "not everything is listed.",
+      "not everything is listed. look up.",
     );
     expect(ask("who", CONTEXT)).toMatch(/unknown command: who/);
     expect(ask("who", RECRUITER)).toMatch(/unknown command: who/);
@@ -549,5 +550,148 @@ describe("actions the shell declares", () => {
     expect(runTerminalCommand("chaos", withActions(actions)).execute).toBe(
       undefined,
     );
+  });
+});
+
+describe("the sky", () => {
+  const sky = (input: string, context: TerminalContext = CONTEXT) =>
+    runTerminalCommand(input, context).lines;
+  const groupsOf = (lines: string[]) =>
+    lines.slice(2).map((line) => line.split(/\s+/)[0]);
+  const declared = [
+    {
+      id: "shell.open-palette",
+      binding: {
+        name: "palette",
+        usage: "palette",
+        description: "open the command palette",
+      },
+    },
+  ];
+
+  it("is a clue at the end of help, for Explorer and Engineer only", () => {
+    for (const context of [EXPLORER, CONTEXT]) {
+      expect(sky("help", context).at(-1)).toBe(
+        "not everything is listed. look up.",
+      );
+    }
+    expect(sky("help", RECRUITER).join("\n")).not.toContain("look up");
+    expect(sky("sky", RECRUITER)[0]).toMatch(/unknown command: sky/);
+    expect(sky("look up", RECRUITER)[0]).toMatch(/unknown command: look/);
+  });
+
+  it("opens on the groups, not on every command", () => {
+    const lines = sky("look up", CONTEXT);
+    expect(lines[0]).toBe("the sky holds 7 groups. look closer: sky <group>");
+    expect(groupsOf(lines)).toEqual([
+      "orientation",
+      "wayfinding",
+      "instruments",
+      "engineer",
+      "chatter",
+      "refusals",
+      "origin",
+    ]);
+    expect(lines.join("\n")).not.toContain("hello");
+    expect(sky("stars", CONTEXT)).toEqual(lines);
+    expect(sky("sky", CONTEXT)).toEqual(lines);
+  });
+
+  it("shows each mode only the groups it can use", () => {
+    expect(groupsOf(sky("sky", EXPLORER))).toEqual([
+      "orientation",
+      "wayfinding",
+      "instruments",
+      "chatter",
+      "refusals",
+      "origin",
+      "questions",
+    ]);
+  });
+
+  it("spells out a listed group exactly as help words it", () => {
+    const help = sky("help", CONTEXT).join("\n");
+    for (const group of [
+      "orientation",
+      "wayfinding",
+      "instruments",
+      "engineer",
+    ]) {
+      const [, ...lines] = sky(`sky ${group}`, CONTEXT);
+      expect(lines.length).toBeGreaterThan(0);
+      for (const line of lines) expect(help).toContain(line);
+    }
+  });
+
+  it("lists every command help lists, in some group, in every mode", () => {
+    for (const context of [EXPLORER, CONTEXT]) {
+      const withActions = { ...context, actions: declared };
+      const charted = ["orientation", "wayfinding", "instruments", "engineer"]
+        .flatMap((group) => sky(`sky ${group}`, withActions).slice(1))
+        .map((line) => line.trim().split(/\s+/)[0]);
+      const helped = sky("help", withActions)
+        .filter(
+          (line) =>
+            line &&
+            !line.startsWith("not everything") &&
+            line !== "engineer tools",
+        )
+        .map((line) => line.trim().split(/\s+/)[0]);
+      expect(helped.filter((word) => !charted.includes(word))).toEqual([]);
+    }
+  });
+
+  it("gives every command but the chart a group", () => {
+    expect(untaggedBuiltIns()).toEqual(["sky"]);
+  });
+
+  it("names a hidden command only once the visitor has typed it", () => {
+    const before = sky("sky chatter", CONTEXT);
+    expect(before[0]).toBe("chatter  0 of 5 lit");
+    expect(before[2]).toBe("·  ·  ·  ·  ·");
+
+    const after = sky("sky chatter", {
+      ...CONTEXT,
+      history: ["Hello", "42 now", "sky chatter"],
+    });
+    expect(after[0]).toBe("chatter  2 of 5 lit");
+    // A number-like name sorts first among an object's keys.
+    expect(after[2]).toBe("42  hello  ·  ·  ·");
+    expect(sky("sky", { ...CONTEXT, history: ["hello"] }).join("\n")).toContain(
+      "1 of 5 lit",
+    );
+  });
+
+  it("charts the author's commands without printing them", () => {
+    expect(sky("sky origin", CONTEXT)).toEqual([
+      "origin  0 of 2 lit",
+      "ask who made this. ask for the one before it all.",
+      "·  ·",
+    ]);
+    const lit = sky("sky origin", { ...CONTEXT, history: ["creator"] });
+    expect(lit[0]).toBe("origin  1 of 2 lit");
+    expect(lit.join("\n")).not.toContain("Aryan");
+  });
+
+  it("keeps a mode's own hidden commands to that mode", () => {
+    const refusals = (context: TerminalContext) => sky("sky refusals", context);
+    expect(refusals(CONTEXT)[0]).toBe("refusals  0 of 7 lit");
+    expect(refusals(EXPLORER)[0]).toBe("refusals  0 of 6 lit");
+  });
+
+  it("finds a group by a unique start, and explains a miss", () => {
+    expect(sky("sky wayf", CONTEXT)[0]).toBe("wayfinding");
+    expect(sky("sky nope", CONTEXT)).toEqual([
+      '[ERROR] no group called "nope"',
+      "groups: orientation, wayfinding, instruments, engineer, chatter, refusals, origin",
+    ]);
+    expect(sky("sky engineer", EXPLORER)[0]).toMatch(/no group called/);
+  });
+
+  it("includes what the shell declares, where it can be typed", () => {
+    const wayfinding = (actions: TerminalContext["actions"]) =>
+      sky("sky wayfinding", { ...CONTEXT, actions }).join("\n");
+    expect(wayfinding(declared)).toContain("open the command palette");
+    expect(wayfinding([])).not.toContain("palette");
   });
 });

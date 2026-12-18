@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ObservatoryShell } from "@/components/shell/observatory-shell";
 import type { CommandAction } from "@/components/shell/types";
+import { DECLARED_GROUP } from "@/features/terminal/sky";
 import { MODE_INTRO_KEYS } from "@/features/observatory-boot/boot-state";
 import {
   isBuiltInCommand,
@@ -177,5 +178,15 @@ describe("actions shared by the Palette and the Terminal", () => {
         (item) => item.id.startsWith("chaos.") && item.terminal,
       ),
     ).toEqual([]);
+  });
+
+  it("gives every declared action a place on the sky chart", async () => {
+    await openTerminal();
+    // Not the stand-in another test registered in this same store.
+    const names = registered().flatMap((item) =>
+      item.terminal && !item.id.startsWith("test.") ? [item.terminal.name] : [],
+    );
+    expect(names.length).toBeGreaterThan(3);
+    for (const name of names) expect(DECLARED_GROUP[name], name).toBeTruthy();
   });
 });
