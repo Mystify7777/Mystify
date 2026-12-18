@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  isBuiltInCommand,
   runTerminalCommand,
   type TerminalContext,
 } from "@/features/terminal/terminal-commands";
@@ -36,6 +37,7 @@ const CONTEXT: TerminalContext = {
     },
   ],
   featured: ["cybershield", "halotask"],
+  actions: [],
   commandIds: new Set([
     "lab.open",
     "projects.open",
@@ -377,5 +379,145 @@ describe("mode-dependent responses", () => {
         "projects.open.halotask",
       );
     }
+  });
+});
+
+describe("actions the shell declares", () => {
+  const live = (id: string, ...arguments_: string[]) => ({
+    id: `live.open.${id}`,
+    binding: {
+      name: "live",
+      arguments: arguments_,
+      usage: "live <project>",
+      description: "open a hosted project",
+    },
+  });
+  const palette = {
+    id: "shell.open-palette",
+    binding: {
+      name: "palette",
+      aliases: ["cmd"],
+      usage: "palette",
+      description: "open the command palette",
+    },
+  };
+  const entrance = {
+    id: "shell.replay-explorer-boot",
+    binding: {
+      name: "replay",
+      arguments: ["entrance"],
+      usage: "replay <intro|entrance>",
+      description: "play the intro again",
+      modes: ["explorer"] as const,
+    },
+  };
+  const withActions = (
+    actions: TerminalContext["actions"],
+    mode: TerminalContext["mode"] = "engineer",
+  ): TerminalContext => ({ ...CONTEXT, mode, actions });
+  const actions = [
+    palette,
+    live("halotask", "halotask", "halotask pro"),
+    live("devlens", "devlens"),
+    entrance,
+  ];
+
+  it("runs the declared action by name or alias", () => {
+    for (const input of ["palette", "PALETTE", "cmd"]) {
+      expect(runTerminalCommand(input, withActions(actions))).toEqual({
+        lines: ["open the command palette"],
+        execute: "shell.open-palette",
+      });
+    }
+  });
+
+  it("picks the target by id or by name, ignoring case", () => {
+    const context = withActions(actions);
+    expect(runTerminalCommand("live devlens", context).execute).toBe(
+      "live.open.devlens",
+    );
+    expect(runTerminalCommand("live HaloTask Pro", context).execute).toBe(
+      "live.open.halotask",
+    );
+  });
+
+  it("explains a missing or unknown target", () => {
+    const context = withActions(actions);
+    expect(runTerminalCommand("live", context).lines).toEqual([
+      "[ERROR] usage: live <project>",
+    ]);
+    expect(runTerminalCommand("live nope", context).lines).toEqual([
+      '[ERROR] no "nope" for live',
+      "live: halotask, devlens",
+    ]);
+    expect(runTerminalCommand("palette now", context).execute).toBeUndefined();
+  });
+
+  it("offers an action only in the modes its binding names", () => {
+    expect(
+      runTerminalCommand("replay entrance", withActions(actions)).lines[0],
+    ).toMatch(/unknown command: replay/);
+    expect(
+      runTerminalCommand("replay entrance", withActions(actions, "explorer"))
+        .execute,
+    ).toBe("shell.replay-explorer-boot");
+  });
+
+  it("keeps Recruiter's terminal to the actions bound for it", () => {
+    const intro = {
+      id: "shell.replay-intro",
+      binding: {
+        name: "replay",
+        arguments: ["intro"],
+        usage: "replay <intro|entrance>",
+        description: "play the intro again",
+        modes: ["explorer", "engineer"] as const,
+      },
+    };
+    const context = withActions([palette, intro], "recruiter");
+    expect(runTerminalCommand("palette", context).execute).toBe(
+      "shell.open-palette",
+    );
+    expect(runTerminalCommand("replay intro", context).lines[0]).toMatch(
+      /unknown command: replay/,
+    );
+    expect(runTerminalCommand("help", context).lines.join("\n")).not.toContain(
+      "replay",
+    );
+  });
+
+  it("does not run an action that is unavailable", () => {
+    const result = runTerminalCommand(
+      "palette",
+      withActions([{ ...palette, unavailable: "disabled" }]),
+    );
+    expect(result.execute).toBeUndefined();
+    expect(result.lines[0]).toMatch(/palette is not available/);
+  });
+
+  it("lists each name once in help, only where it can be typed", () => {
+    const help = (context: TerminalContext) =>
+      runTerminalCommand("help", context).lines.join("\n");
+    const engineer = help(withActions(actions));
+    expect(engineer.match(/live <project>/g)).toHaveLength(1);
+    expect(engineer).toContain("open the command palette");
+    expect(engineer).not.toContain("replay <intro|entrance>");
+    expect(help(withActions(actions, "explorer"))).toContain(
+      "replay <intro|entrance>",
+    );
+  });
+
+  it("keeps the built-in commands first, and chaos read-only", () => {
+    const shadow = {
+      ...palette,
+      binding: { ...palette.binding, name: "status" },
+    };
+    expect(
+      runTerminalCommand("status", withActions([shadow])).execute,
+    ).toBeUndefined();
+    expect(isBuiltInCommand("STATUS")).toBe(true);
+    expect(runTerminalCommand("chaos", withActions(actions)).execute).toBe(
+      undefined,
+    );
   });
 });
