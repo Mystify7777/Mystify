@@ -2,10 +2,10 @@ import React, { useId, useState } from "react";
 import { MODE_ACCENT } from "@/features/projects/accent";
 import { ProjectActionBar } from "@/features/projects/project-action-bar";
 import type { ProjectActions } from "@/features/projects/project-actions";
+import { EvidenceLinks } from "@/features/projects/evidence-links";
 import {
   getCaseStudy,
   type CaseStudyPoint,
-  type EvidenceLink,
 } from "@/features/projects/case-studies";
 import type {
   DecisionsLayer,
@@ -22,40 +22,8 @@ interface RecruiterCompositionProps {
   onInspect?: () => void;
 }
 
-const KIND_LABEL: Record<EvidenceLink["kind"], string> = {
-  story: "Story",
-  source: "Source",
-  issue: "Issue",
-  pr: "PR",
-  commit: "Commit",
-  ci: "CI",
-};
-
 const SECTION_TITLE =
   "font-mono text-[11px] uppercase tracking-[0.16em] text-observatory-muted";
-
-function Links({ links }: { links: EvidenceLink[] }) {
-  if (links.length === 0) return null;
-  return (
-    <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
-      {links.map((link) => (
-        <li key={link.url}>
-          <a
-            href={link.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-observatory-muted underline-offset-2 hover:text-observatory-ink hover:underline"
-          >
-            <span className="font-mono text-[10px] uppercase tracking-wider">
-              {KIND_LABEL[link.kind]}
-            </span>{" "}
-            {link.label} <span aria-hidden="true">↗</span>
-          </a>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 function Points({ points }: { points: CaseStudyPoint[] }) {
   return (
@@ -73,7 +41,7 @@ function Points({ points }: { points: CaseStudyPoint[] }) {
               {point.qualifier}
             </p>
           ) : null}
-          <Links links={point.evidence} />
+          <EvidenceLinks links={point.evidence} />
         </li>
       ))}
     </ul>
@@ -187,7 +155,7 @@ export function RecruiterProjectComposition({
           {study?.proof ? (
             <div className="flex flex-wrap items-baseline gap-x-2">
               <span className={SECTION_TITLE}>Proof</span>
-              <Links links={[study.proof]} />
+              <EvidenceLinks links={[study.proof]} />
             </div>
           ) : null}
         </div>
@@ -303,7 +271,7 @@ export function RecruiterProjectComposition({
                         {item.summary}
                       </p>
                       {item.sources.length > 0 ? (
-                        <Links links={item.sources} />
+                        <EvidenceLinks links={item.sources} />
                       ) : (
                         <p className="font-mono text-[11px] text-observatory-muted">
                           No source linked yet.
@@ -328,7 +296,7 @@ export function RecruiterProjectComposition({
             {hasEvidence ? (
               <div className="space-y-2">
                 <h4 className={SECTION_TITLE}>Evidence</h4>
-                <Links links={links} />
+                <EvidenceLinks links={links} />
                 {study?.evidenceNotes?.map((note) => (
                   <p
                     key={note}

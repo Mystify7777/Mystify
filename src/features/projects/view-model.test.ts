@@ -535,3 +535,33 @@ describe("link safety", () => {
     ]);
   });
 });
+
+describe("Decision sources", () => {
+  const decisions = (id: string, mode: ObservatoryMode) => {
+    const record = getProjects().find((item) => item.id === id)!;
+    const layer = buildProjectView(record, mode).layers.find(
+      (item) => item.kind === "decisions",
+    );
+    return layer?.kind === "decisions" ? layer.items : [];
+  };
+
+  it("moves URLs written into a rationale into the decision's sources", () => {
+    for (const id of ["cybershield", "devlens", "aquaveda-v2"]) {
+      for (const item of decisions(id, "engineer")) {
+        expect(item.rationale).not.toMatch(/https?:\/\//);
+        expect(item.sources.length).toBeGreaterThan(0);
+        const urls = item.sources.map((link) => link.url);
+        expect(new Set(urls).size).toBe(urls.length);
+      }
+    }
+  });
+
+  it("does not list one file twice at two commits", () => {
+    const files = decisions("aquaveda-v2", "engineer").flatMap((item) =>
+      item.sources
+        .filter((link) => link.url.includes("ADR-0014"))
+        .map((link) => link.url),
+    );
+    expect(files).toHaveLength(1);
+  });
+});
