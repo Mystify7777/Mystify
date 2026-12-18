@@ -5,11 +5,18 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useSessionLog } from "@/components/shell/session-log";
 import { TerminalApp } from "@/features/terminal/terminal-app";
-import { useObservatoryStore } from "@/state/use-observatory-store";
+import {
+  useObservatoryStore,
+  type ObservatoryMode,
+} from "@/state/use-observatory-store";
 
 const open = vi.fn();
-const mountApp = () =>
-  render(<TerminalApp mode="engineer" intent={null} navigate={() => {}} />);
+// The Terminal reads the shell's mode each time a command runs, so a test sets
+// the store as well as the prop the window was opened with.
+const mountApp = (mode: ObservatoryMode = "engineer") => {
+  act(() => useObservatoryStore.setState({ mode }));
+  return render(<TerminalApp mode={mode} intent={null} navigate={() => {}} />);
+};
 const input = () => screen.getByRole("textbox", { name: "Terminal input" });
 
 afterEach(() => {
@@ -17,14 +24,14 @@ afterEach(() => {
   open.mockReset();
   act(() => {
     useSessionLog.setState({ entries: [] });
-    useObservatoryStore.setState({ commands: [] });
+    useObservatoryStore.setState({ commands: [], mode: null });
   });
 });
 
 describe("TerminalApp in Explorer", () => {
   it("answers a hidden command in the signal voice, and keeps it out of help", async () => {
     const user = userEvent.setup();
-    render(<TerminalApp mode="explorer" intent={null} navigate={() => {}} />);
+    mountApp("explorer");
 
     await user.type(input(), "trace{Enter}");
     expect(screen.getByRole("log").textContent).toMatch(
@@ -40,7 +47,7 @@ describe("TerminalApp in Explorer", () => {
 
   it("does not know Engineer's commands", async () => {
     const user = userEvent.setup();
-    render(<TerminalApp mode="explorer" intent={null} navigate={() => {}} />);
+    mountApp("explorer");
 
     await user.type(input(), "storage{Enter}");
 
@@ -107,5 +114,64 @@ describe("TerminalApp", () => {
     await user.type(input(), "frobnicate{Enter}");
 
     expect(screen.getByText(/\[ERROR\] unknown command/)).toBeTruthy();
+  });
+});
+
+describe("TerminalApp in Recruiter", () => {
+  it("opens short, without the session log, and lists search", async () => {
+    const user = userEvent.setup();
+    act(() => useSessionLog.getState().record("Lab opened."));
+    mountApp("recruiter");
+
+    expect(screen.getByRole("log").textContent).not.toContain("session log");
+    await user.type(input(), "help{Enter}");
+    const text = screen.getByRole("log").textContent ?? "";
+    expect(text).toContain("search <term>");
+    expect(text).not.toMatch(/\b(status|history|windows)\b/);
+  });
+
+  it("answers search and a curated project list", async () => {
+    const user = userEvent.setup();
+    mountApp("recruiter");
+
+    await user.type(input(), "projects{Enter}");
+    expect(screen.getByRole("log").textContent).toContain(
+      "featured work. search <term> finds the rest.",
+    );
+    await user.type(input(), "search offline{Enter}");
+    expect(screen.getByRole("log").textContent).toContain("halotask");
+  });
+
+  it("will not run a command typed from another mode's tier", async () => {
+    const user = userEvent.setup();
+    mountApp("recruiter");
+
+    for (const name of ["status", "windows", "log", "history"]) {
+      await user.type(input(), `${name}{Enter}`);
+    }
+    expect(screen.getAllByText(/\[ERROR\] unknown command/)).toHaveLength(4);
+  });
+});
+
+describe("switching modes with the Terminal open", () => {
+  it("keeps the window and its output, and applies the new mode's commands", async () => {
+    const user = userEvent.setup();
+    mountApp("engineer");
+
+    await user.type(input(), "windows{Enter}");
+    const before = screen.getByRole("log").textContent;
+    expect(before).toContain("› windows");
+
+    act(() => useObservatoryStore.setState({ mode: "recruiter" }));
+    await user.type(input(), "windows{Enter}");
+
+    const after = screen.getByRole("log").textContent ?? "";
+    // What was already printed stays; the same words are now unknown.
+    expect(after.startsWith(before ?? "")).toBe(true);
+    expect(screen.getByText(/\[ERROR\] unknown command: windows/)).toBeTruthy();
+
+    act(() => useObservatoryStore.setState({ mode: "engineer" }));
+    await user.type(input(), "windows{Enter}");
+    expect(screen.getAllByText(/\[ERROR\] unknown command/)).toHaveLength(1);
   });
 });

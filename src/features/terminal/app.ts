@@ -1,16 +1,17 @@
-import { defineApp } from "@/components/shell/apps/contract";
+import { SHARED_APP_ACCESS, defineApp } from "@/components/shell/apps/contract";
 import { TerminalApp } from "@/features/terminal/terminal-app";
 
 /**
- * Explorer and Engineer: a command line over what the session actually holds.
- * Recruiter is a bounded, guided view, so it has none.
+ * A command line over what the session actually holds, in every mode. The
+ * window is shared; which commands it answers to depends on the mode it is
+ * run in (see terminal-commands.ts): Recruiter gets navigation, projects and
+ * search, Explorer adds discovery and session readings, Engineer the full set.
  */
 export const terminalApp = defineApp({
   id: "terminal",
   title: "Terminal",
-  description:
-    "Read the session log and status, list projects, and open apps from a command line.",
+  description: "List and search projects, and open apps from a command line.",
   keywords: ["log", "console", "command line", "shell", "status"],
-  access: { explorer: "connected", engineer: "anatomy" },
+  access: SHARED_APP_ACCESS,
   component: TerminalApp,
 });

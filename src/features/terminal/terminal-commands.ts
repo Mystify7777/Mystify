@@ -8,7 +8,15 @@ export interface TerminalContext {
   windowStates: readonly { title: string; state: string }[];
   notifications: number;
   log: readonly { at: string; text: string }[];
-  projects: readonly { id: string; name: string; status: string }[];
+  projects: readonly {
+    id: string;
+    name: string;
+    status: string;
+    summary: string;
+    technologies: readonly string[];
+  }[];
+  /** The featured projects, in the order Recruiter presents them. */
+  featured: readonly string[];
   /** IDs of the commands currently registered with the shell. */
   commandIds: ReadonlySet<string>;
   online: boolean;
@@ -47,7 +55,11 @@ type Run = (args: string[], context: TerminalContext) => TerminalResult;
 
 interface Command {
   run: Run;
-  /** Modes that can run it. Omitted: every mode the Terminal exists in. */
+  /**
+   * Modes that can run it, and that `help` lists it in. Omitted: every mode.
+   * Checked when the command runs, against the mode the shell is in then, so
+   * a restricted command is simply unknown anywhere else.
+   */
   modes?: readonly ObservatoryMode[];
   /** One line for `help`. Omitted: the command is not listed. */
   help?: [usage: string, description: string];
@@ -83,21 +95,54 @@ export function formatLog(
 
 const EXPLORER = ["explorer"] as const;
 const ENGINEER = ["engineer"] as const;
+/**
+ * Recruiter's Terminal is a short, guided one: navigation, projects and search.
+ * Anything that reads the running session (status, log, history) or is only a
+ * convenience (date, version, echo) starts at Explorer.
+ */
+const EXPLORING = ["explorer", "engineer"] as const;
+
+const inMode = (command: Command, mode: ObservatoryMode) =>
+  !command.modes || command.modes.includes(mode);
+
+const projectLine = (project: { id: string; name: string; status: string }) =>
+  `${pad(project.id, 16)}${pad(project.name, 20)}${project.status}`;
+
+/** Which part of a project matched a search, or null when none did. */
+function matchOf(
+  project: TerminalContext["projects"][number],
+  words: readonly string[],
+) {
+  const fields: [string, string][] = [
+    ["name", `${project.id} ${project.name}`],
+    ["summary", project.summary],
+    ["technology", project.technologies.join(" ")],
+  ];
+  const all = fields
+    .map(([, text]) => text)
+    .join(" ")
+    .toLowerCase();
+  if (!words.every((word) => all.includes(word))) return null;
+  const first = fields.find(([, text]) =>
+    words.some((word) => text.toLowerCase().includes(word)),
+  );
+  return first?.[0] ?? null;
+}
 
 const COMMANDS: Record<string, Command> = {
   // Everyone ------------------------------------------------------------
   help: {
     run: (_args, context) => {
-      const lines = listed()
-        .filter(([, command]) => !command.group)
-        .map(([, command]) => helpLine(command));
-      const engineer = listed().filter(
-        ([, command]) =>
-          command.group === "engineer" &&
-          (command.modes ?? []).includes(context.mode),
+      const here = listed().filter(([, command]) =>
+        inMode(command, context.mode),
+      );
+      const engineer = here.filter(
+        ([, command]) => command.group === "engineer",
       );
       return say(
-        ...lines,
+        ...here
+          .filter(([, command]) => !command.group)
+          .map(([, command]) => helpLine(command)),
         ...(engineer.length
           ? ["", "engineer tools", ...engineer.map(([, c]) => helpLine(c))]
           : []),
@@ -113,6 +158,7 @@ const COMMANDS: Record<string, Command> = {
     help: ["clear", "clear the screen"],
   },
   status: {
+    modes: EXPLORING,
     run: (_args, context) =>
       say(
         `${pad("mode", 14)}${context.mode}`,
@@ -129,6 +175,7 @@ const COMMANDS: Record<string, Command> = {
     help: ["status", "mode, windows, notifications, connection"],
   },
   log: {
+    modes: EXPLORING,
     run: (args, context) => {
       const requested =
         args[0] === undefined ? DEFAULT_LOG_LINES : Number(args[0]);
@@ -141,14 +188,47 @@ const COMMANDS: Record<string, Command> = {
     help: ["log [n]", "last n session events (default 10, max 50)"],
   },
   projects: {
-    run: (_args, context) =>
-      say(
-        ...context.projects.map(
-          (project) =>
-            `${pad(project.id, 16)}${pad(project.name, 20)}${project.status}`,
+    run: (_args, context) => {
+      // Recruiter sees the featured work, in the order it is presented there.
+      if (context.mode === "recruiter") {
+        const featured = context.featured.flatMap((id) => {
+          const project = context.projects.find((item) => item.id === id);
+          return project ? [project] : [];
+        });
+        return say(
+          ...featured.map(projectLine),
+          "",
+          "featured work. search <term> finds the rest.",
+        );
+      }
+      return say(...context.projects.map(projectLine));
+    },
+    help: [
+      "projects",
+      "featured projects (Recruiter) or every project in the registry",
+    ],
+  },
+  search: {
+    run: (args, context) => {
+      const words = args.join(" ").toLowerCase().split(/\s+/).filter(Boolean);
+      if (words.length === 0) return say(`${ERROR} usage: search <term>`);
+      const hits = context.projects.flatMap((project) => {
+        const matched = matchOf(project, words);
+        return matched ? [{ project, matched }] : [];
+      });
+      if (hits.length === 0) {
+        return say(`no projects match "${args.join(" ")}"`);
+      }
+      // Recruiter gets the short answer; the other modes also see why it matched.
+      return say(
+        ...hits.map(({ project, matched }) =>
+          context.mode === "recruiter"
+            ? projectLine(project)
+            : `${projectLine(project)}  matched ${matched}`,
         ),
-      ),
-    help: ["projects", "every project in the registry"],
+      );
+    },
+    help: ["search <term>", "find projects by name, summary or technology"],
   },
   open: {
     run: (args, context) => {
@@ -187,6 +267,7 @@ const COMMANDS: Record<string, Command> = {
     help: ["ls", "the apps open can reach"],
   },
   whoami: {
+    modes: EXPLORING,
     run: (_args, context) => say(`visitor (${context.mode} perspective)`),
     help: ["whoami", "your perspective, as the shell sees it"],
   },
@@ -196,15 +277,18 @@ const COMMANDS: Record<string, Command> = {
     help: ["about", "whose portfolio this is"],
   },
   date: {
+    modes: EXPLORING,
     run: (_args, context) => say(context.now.toString()),
     help: ["date", "your local date and time"],
   },
   session: {
+    modes: EXPLORING,
     run: (_args, context) =>
       say(`${pad("session", 10)}${duration(context.secondsSinceLoad)}`),
     help: ["session", "time since this page loaded"],
   },
   history: {
+    modes: EXPLORING,
     run: (_args, context) =>
       say(
         ...context.history.map(
@@ -214,10 +298,12 @@ const COMMANDS: Record<string, Command> = {
     help: ["history", "what you have typed here"],
   },
   version: {
+    modes: EXPLORING,
     run: (_args, context) => say(`Mystify Observatory v${context.version}`),
     help: ["version", "the portfolio version"],
   },
   echo: {
+    modes: EXPLORING,
     run: (args) => say(args.join(" ")),
     help: ["echo <text>", "print text back"],
   },

@@ -1,12 +1,13 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import type { AppProps } from "@/components/shell/apps/contract";
+import { FALLBACK_MODE, type AppProps } from "@/components/shell/apps/contract";
 import { MODE_TEXT } from "@/components/shell/mode-accent";
 import { useSessionLog } from "@/components/shell/session-log";
 import { profileData } from "@/data/profile/data";
 import { getProjects, getRegistryCounts } from "@/data/registry/store";
 import { CHAOS_COMPONENTS, useChaos } from "@/components/shell/chaos";
+import { RECRUITER_SEQUENCE } from "@/features/recruiter/flagship-content";
 import { RECRUITER_IDENTITY } from "@/features/recruiter/recruiter-content";
 import {
   ERROR,
@@ -94,7 +95,10 @@ function readContext(
       id: project.id,
       name: project.name,
       status: project.status,
+      summary: project.summary,
+      technologies: project.technologies ?? [],
     })),
+    featured: RECRUITER_SEQUENCE,
     commandIds: new Set(state.commands.map((command) => command.id)),
     online: navigator.onLine,
     secure: window.location.protocol === "https:",
@@ -102,16 +106,21 @@ function readContext(
 }
 
 /**
- * Engineer's command line. It only reads what the session holds (the shell
- * log, open windows, the registry) and opens things through the same shell
- * commands the palette uses. Nothing here is simulated.
+ * The command line, shared by every mode. It only reads what the session holds
+ * (the shell log, open windows, the registry) and opens things through the same
+ * shell commands the palette uses. Nothing here is simulated. Which commands
+ * answer is decided when one runs, from the mode the shell is in at that
+ * moment, so switching modes with this window open takes effect on the next
+ * line typed.
  */
 export function TerminalApp({ mode }: AppProps) {
   const [blocks, setBlocks] = useState<Block[]>(() => {
-    const recent = formatLog(
-      useSessionLog.getState().entries,
-      BANNER_LOG_LINES,
-    );
+    // The session log is a reading of the running session, so Recruiter's
+    // short Terminal does not open on it.
+    const recent =
+      mode === "recruiter"
+        ? []
+        : formatLog(useSessionLog.getState().entries, BANNER_LOG_LINES);
     return [
       {
         lines: [
@@ -140,9 +149,11 @@ export function TerminalApp({ mode }: AppProps) {
     if (!input) return;
     history.current.push(input);
 
+    // The mode now, not the one this window was opened in.
+    const current = useObservatoryStore.getState().mode ?? FALLBACK_MODE;
     const result = runTerminalCommand(
       input,
-      readContext(mode, history.current),
+      readContext(current, history.current),
     );
     setBlocks((current) => [
       ...(result.clear ? [] : current),

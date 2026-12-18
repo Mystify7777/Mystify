@@ -73,22 +73,34 @@ describe("dock", () => {
     expect(useObservatoryStore.getState().windows).toEqual([]);
   });
 
-  it("locks the Terminal in Recruiter, with a way to switch", async () => {
+  it("opens the Terminal from the dock in Recruiter too", async () => {
     const user = renderShell("recruiter");
 
-    expect(dockButton("Terminal").getAttribute("data-state")).toBe(
-      "restricted",
-    );
-    await user.click(dockButton("Terminal"));
-    expect(
-      screen.getByText("Terminal is available in Explorer and Engineer modes."),
-    ).toBeTruthy();
-    expect(useObservatoryStore.getState().windows).toEqual([]);
-
-    await user.click(screen.getByRole("button", { name: "Switch Mode" }));
-
-    expect(useObservatoryStore.getState().mode).toBe("engineer");
     expect(dockButton("Terminal").getAttribute("data-state")).toBe("idle");
+    await user.click(dockButton("Terminal"));
+
+    expect(document.querySelector('[data-window="terminal"]')).not.toBeNull();
+    expect(dockButton("Terminal").getAttribute("data-state")).toBe("active");
+  });
+
+  it("keeps the Terminal window, and what it printed, across a mode change", async () => {
+    const user = renderShell("explorer");
+    await user.click(dockButton("Terminal"));
+    await user.type(
+      screen.getByRole("textbox", { name: "Terminal input" }),
+      "status{Enter}",
+    );
+
+    act(() => useObservatoryStore.getState().setMode("recruiter"));
+
+    const open = useObservatoryStore
+      .getState()
+      .windows.filter((item) => item.isOpen)
+      .map((item) => item.id);
+    expect(open).toContain("terminal");
+    expect(
+      screen.getByRole("log", { name: "Terminal output" }).textContent,
+    ).toContain("› status");
   });
 
   it("opens the Terminal from the dock in Explorer", async () => {
