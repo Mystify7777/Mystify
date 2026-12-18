@@ -1,3 +1,5 @@
+import type { ObservatoryMode } from "@/lib/observatory-mode";
+
 export type WindowId = string;
 
 export interface ShellWindow {
@@ -43,6 +45,27 @@ export interface ShellNotification {
 /** The badge a command wears in the palette. */
 export type CommandType = "NAV" | "ACT" | "LAY" | "DIS" | "SYS" | "ENT";
 
+/**
+ * How the Terminal reaches an action: the words a visitor types. The action's
+ * own `execute` is what runs, so the Palette and the Terminal cannot drift.
+ */
+export interface TerminalBinding {
+  /** The word typed first. Must not be the name of a built-in command. */
+  name: string;
+  /** Other spellings of the first word. */
+  aliases?: readonly string[];
+  /**
+   * For an action that exists once per target, such as `live <project>`: the
+   * lower-case words that pick this one. The first is listed on a bad guess.
+   */
+  arguments?: readonly string[];
+  usage: string;
+  /** The `help` line, and what is printed when the action runs. */
+  description: string;
+  /** Modes where it can be typed. Omitted: wherever the Terminal exists. */
+  modes?: readonly ObservatoryMode[];
+}
+
 export interface CommandAction {
   id: string;
   label: string;
@@ -57,6 +80,10 @@ export interface CommandAction {
    * unavailable command is shown as such and never executes.
    */
   unavailable?: "locked" | "disabled";
+  /** `false` keeps it out of the Palette. Omitted: the Palette lists it. */
+  palette?: false;
+  /** Omitted: the Terminal does not offer it. */
+  terminal?: TerminalBinding;
   /** Shift+Enter. Omit when the command has no separate window to open. */
   executeInNewWindow?: () => void;
   /** Ctrl+Enter. Omit when the command cannot open in the background. */

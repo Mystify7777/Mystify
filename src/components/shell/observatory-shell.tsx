@@ -341,6 +341,12 @@ export function ObservatoryShell() {
           description: "Open the hosted project in a window.",
           keywords: ["live", "demo", "hosted", "site", project.title],
           type: "NAV" as const,
+          terminal: {
+            name: "live",
+            arguments: [project.projectId, project.title.toLowerCase()],
+            usage: "live <project>",
+            description: "open a hosted project",
+          },
           // Shift+Enter in the palette: the site in its own browser tab.
           executeInNewWindow: () =>
             window.open(project.url, "_blank", "noopener,noreferrer"),
@@ -466,6 +472,14 @@ export function ObservatoryShell() {
       label: "Open Command Palette",
       description: "Search registered Observatory actions.",
       keywords: ["command", "palette", "search"],
+      // Opening the palette from inside itself would just close it again.
+      palette: false as const,
+      terminal: {
+        name: "palette",
+        aliases: ["cmd"],
+        usage: "palette",
+        description: "open the command palette",
+      },
       execute: openPalette,
     }),
     [openPalette],
@@ -486,6 +500,13 @@ export function ObservatoryShell() {
         label: "Replay Observatory intro",
         description: "Play the startup animation again.",
         keywords: ["intro", "boot", "animation", "greeting", "startup"],
+        terminal: {
+          name: "replay",
+          arguments: ["intro"],
+          usage: "replay <intro|entrance>",
+          description: "play the intro, or this mode's entrance, again",
+          modes: ["explorer", "engineer"] as const,
+        },
         execute: () => setIntro("playing"),
       },
       {
@@ -500,6 +521,13 @@ export function ObservatoryShell() {
         label: "Replay Explorer entrance",
         description: "Switch to Explorer mode and show its entrance again.",
         keywords: ["intro", "boot", "entrance", "explorer"],
+        terminal: {
+          name: "replay",
+          arguments: ["entrance"],
+          usage: "replay <intro|entrance>",
+          description: "play the intro, or this mode's entrance, again",
+          modes: ["explorer"] as const,
+        },
         execute: () => replayModeBoot("explorer"),
       },
       {
@@ -507,6 +535,13 @@ export function ObservatoryShell() {
         label: "Replay Engineer entrance",
         description: "Switch to Engineer mode and show its entrance again.",
         keywords: ["intro", "boot", "entrance", "engineer"],
+        terminal: {
+          name: "replay",
+          arguments: ["entrance"],
+          usage: "replay <intro|entrance>",
+          description: "play the intro, or this mode's entrance, again",
+          modes: ["engineer"] as const,
+        },
         execute: () => replayModeBoot("engineer"),
       },
       {
@@ -514,6 +549,12 @@ export function ObservatoryShell() {
         label: "Reset intro skip",
         description: "Show every intro again on your next visit.",
         keywords: ["intro", "skip", "reset", "first visit"],
+        terminal: {
+          name: "reset-intro",
+          usage: "reset-intro",
+          description: "show every intro again on your next visit",
+          modes: ["explorer", "engineer"] as const,
+        },
         execute: () => {
           clearIntroSeen(INTRO_SEEN_KEY);
           for (const key of Object.values(MODE_INTRO_KEYS)) clearIntroSeen(key);

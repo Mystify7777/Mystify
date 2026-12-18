@@ -100,6 +100,17 @@ function readContext(
     })),
     featured: RECRUITER_SEQUENCE,
     commandIds: new Set(state.commands.map((command) => command.id)),
+    actions: state.commands.flatMap((command) =>
+      command.terminal
+        ? [
+            {
+              id: command.id,
+              binding: command.terminal,
+              unavailable: command.unavailable,
+            },
+          ]
+        : [],
+    ),
     online: navigator.onLine,
     secure: window.location.protocol === "https:",
   };
