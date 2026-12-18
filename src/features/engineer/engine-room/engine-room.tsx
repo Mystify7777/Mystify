@@ -43,9 +43,11 @@ export function EngineRoom({
   onOpenProject,
 }: EngineRoomProps) {
   const projects = sources.getProjects();
-  const firstWithInvestigation = projects.find(
-    (item) => investigationsFor(item.id).length > 0,
-  );
+  // The landing follows the authored order of investigations, not the order
+  // of the registry, so adding one never changes where the room opens.
+  const firstWithInvestigation = INVESTIGATIONS.map((item) =>
+    projects.find((project) => project.id === item.projectId),
+  ).find((project) => project !== undefined);
   const [landedByDefault] = useState(
     () => !initialProjectId && !placeForIntent(intent, sources),
   );
