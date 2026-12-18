@@ -1,4 +1,5 @@
 import React from "react";
+import { EvidenceLinks } from "@/features/projects/evidence-links";
 import type {
   ArchitectureLayer,
   ConstraintsLayer,
@@ -57,6 +58,11 @@ export function DecisionsBody({ layer }: { layer: DecisionsLayer }) {
                 <span className="font-mono">Why: </span>
                 {item.rationale}
               </p>
+            ) : null}
+            {item.sources.length > 0 ? (
+              <div className="mt-2">
+                <EvidenceLinks links={item.sources} />
+              </div>
             ) : null}
             {item.identifier ? (
               <p className="mt-1 font-mono text-[10px] text-observatory-muted">

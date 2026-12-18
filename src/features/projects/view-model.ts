@@ -235,6 +235,40 @@ function buildArchitecture(
   };
 }
 
+// Some registry rationales end in "Source(s): <url>; <url>". Those are links,
+// not reasoning, so they are shown with the decision's other sources.
+const SOURCE_TAIL = /\s*Sources?:\s+((?:https?:\/\/[^\s;]+;?\s*)+)$/;
+
+/** The same file at another commit counts as the same source. */
+const sourceKey = (url: string) => url.replace(/\/blob\/[^/]+\//, "/blob/*/");
+
+function sourceFromUrl(url: string): EvidenceLink {
+  const name = url.split("/").pop() ?? url;
+  if (/\/pull\/\d+$/.test(url)) return { label: `#${name}`, url, kind: "pr" };
+  return {
+    label: name,
+    url,
+    kind: url.includes("/stories/") ? "story" : "source",
+  };
+}
+
+function reasoning(
+  recorded: string | null,
+  curated: readonly EvidenceLink[],
+): { rationale: string | null; sources: EvidenceLink[] } {
+  const tail = recorded?.match(SOURCE_TAIL);
+  if (!recorded || !tail) return { rationale: recorded, sources: [...curated] };
+
+  const seen = new Set(curated.map((link) => sourceKey(link.url)));
+  const extra = (tail[1]?.match(/https?:\/\/[^\s;]+/g) ?? []).filter(
+    (url) => !seen.has(sourceKey(url)),
+  );
+  return {
+    rationale: recorded.slice(0, tail.index).trim() || null,
+    sources: [...curated, ...extra.map(sourceFromUrl)],
+  };
+}
+
 function buildDecisions(
   tradeoffs: readonly TradeoffRecord[],
   depth: ModeDepth,
@@ -254,7 +288,11 @@ function buildDecisions(
     emptyMessage: tradeoffs.length === 0 ? EMPTY_MESSAGES.decisions : null,
     items: shown.map((tradeoff) => ({
       identifier: depth.anatomy ? tradeoff.id : null,
-      sources: getDecisionEvidence(tradeoff.id),
+      // Depth without rationale (Recruiter) keeps the curated links only.
+      ...reasoning(
+        rationale ? (tradeoff.rationale ?? null) : null,
+        getDecisionEvidence(tradeoff.id),
+      ),
       name: tradeoff.name,
       summary: tradeoff.summary,
       gained: tradeoff.exchange
@@ -267,7 +305,6 @@ function buildDecisions(
         status && tradeoff.status
           ? TRADEOFF_STATUS_LABELS[tradeoff.status]
           : null,
-      rationale: rationale ? (tradeoff.rationale ?? null) : null,
     })),
     hiddenCount: tradeoffs.length - shown.length,
   };
