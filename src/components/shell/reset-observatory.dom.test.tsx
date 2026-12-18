@@ -6,6 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ObservatoryShell } from "@/components/shell/observatory-shell";
 import { returnToEntry } from "@/components/shell/return-to-entry";
 import { useSessionLog } from "@/components/shell/session-log";
+import {
+  COMMAND_RECENTS_KEY,
+  loadRecents,
+} from "@/components/shell/command-recents";
 import { VISITOR_STORAGE_KEYS } from "@/components/shell/visitor-data";
 import { useObservatoryStore } from "@/state/use-observatory-store";
 
@@ -38,6 +42,10 @@ function seedReturningVisitor() {
   window.localStorage.setItem("mystify-observatory:explorer-intro-seen", "1");
   window.localStorage.setItem("mystify-observatory:engineer-intro-seen", "1");
   window.localStorage.setItem("mystify-observatory:visits", "4");
+  window.localStorage.setItem(
+    COMMAND_RECENTS_KEY,
+    JSON.stringify({ recruiter: [{ id: "projects.open", at: 1 }] }),
+  );
   window.sessionStorage.setItem("mystify-observatory:visit-counted", "1");
   // Not the visitor's Observatory state:
   window.localStorage.setItem("unrelated-site-pref", "keep");
@@ -58,6 +66,21 @@ const snapshot = () => ({
     ]),
   ),
 });
+
+/**
+ * Choosing a command from the palette records it under Recent, which is the
+ * palette's intended behaviour. That write is not a reset, so comparisons
+ * that mean "nothing was reset" leave this one key out.
+ */
+const withoutRecents = (snap: ReturnType<typeof snapshot>) => ({
+  ...snap,
+  local: Object.fromEntries(
+    Object.entries(snap.local).filter(([key]) => key !== COMMAND_RECENTS_KEY),
+  ),
+});
+
+const recentIds = (mode: "recruiter" | "explorer" | "engineer" = "recruiter") =>
+  loadRecents(mode).map((entry) => entry.id);
 
 function start() {
   seedReturningVisitor();
@@ -129,7 +152,7 @@ describe("Reset Observatory: the command", () => {
     expect(confirmation()).not.toBeNull();
   });
 
-  it("only asks: choosing it from the palette changes nothing yet", async () => {
+  it("only asks: choosing it from the palette does not execute the reset", async () => {
     const user = start();
     await screen.findByRole("navigation", { name: "Applications" });
     const before = snapshot();
@@ -137,7 +160,10 @@ describe("Reset Observatory: the command", () => {
     await chooseResetFromPalette(user);
 
     expect(confirmation()).not.toBeNull();
-    expect(snapshot()).toEqual(before);
+    // The one expected change: the palette records the choice under Recent.
+    expect(recentIds()).toEqual(["shell.reset-observatory", "projects.open"]);
+    // Everything else, in storage and in memory, is as it was.
+    expect(withoutRecents(snapshot())).toEqual(withoutRecents(before));
     expect(store().mode).toBe("recruiter");
     expect(returnToEntry).not.toHaveBeenCalled();
   });
@@ -163,9 +189,9 @@ describe("Reset Observatory: the confirmation", () => {
   it("puts focus on Cancel, so a stray Enter cannot reset anything", async () => {
     const user = start();
     await screen.findByRole("navigation", { name: "Applications" });
-    const before = snapshot();
 
     await chooseResetFromPalette(user);
+    const before = snapshot(); // dialog open: the recents write is already in
     expect(document.activeElement).toBe(
       within(confirmation()!).getByRole("button", { name: "Cancel" }),
     );
@@ -183,10 +209,10 @@ describe("Reset Observatory: the confirmation", () => {
         await screen.findByRole("navigation", { name: "Applications" })
       ).querySelector("button[aria-label='Projects'], button") as HTMLElement,
     );
-    const before = snapshot();
-    const windowsBefore = store().windows.map((w) => w.id);
 
     await chooseResetFromPalette(user);
+    const before = snapshot(); // dialog open: the recents write is already in
+    const windowsBefore = store().windows.map((w) => w.id);
     await user.click(
       within(confirmation()!).getByRole("button", { name: "Cancel" }),
     );
@@ -195,15 +221,17 @@ describe("Reset Observatory: the confirmation", () => {
     expect(snapshot()).toEqual(before);
     expect(store().mode).toBe("recruiter");
     expect(store().windows.map((w) => w.id)).toEqual(windowsBefore);
+    // Cancelling forgets nothing, command history included.
+    expect(recentIds()).toEqual(["shell.reset-observatory", "projects.open"]);
     expect(returnToEntry).not.toHaveBeenCalled();
   });
 
   it("Escape cancels in the same way", async () => {
     const user = start();
     await screen.findByRole("navigation", { name: "Applications" });
-    const before = snapshot();
 
     await chooseResetFromPalette(user);
+    const before = snapshot(); // dialog open: the recents write is already in
     await user.keyboard("{Escape}");
 
     expect(confirmation()).toBeNull();
@@ -213,6 +241,32 @@ describe("Reset Observatory: the confirmation", () => {
 });
 
 describe("Reset Observatory: confirming", () => {
+  it("clears the command history: the stored list and its in-memory copy", async () => {
+    const user = start();
+    await screen.findByRole("navigation", { name: "Applications" });
+    // A returning visitor's earlier history is there, and choosing the
+    // command adds to it, before anything has been confirmed.
+    await chooseResetFromPalette(user);
+    expect(
+      JSON.parse(
+        window.localStorage.getItem(COMMAND_RECENTS_KEY)!,
+      ).recruiter.map((entry: { id: string }) => entry.id),
+    ).toEqual(["shell.reset-observatory", "projects.open"]);
+    expect(recentIds()).toHaveLength(2);
+
+    await user.click(
+      within(confirmation()!).getByRole("button", {
+        name: "Reset Observatory",
+      }),
+    );
+
+    expect(window.localStorage.getItem(COMMAND_RECENTS_KEY)).toBeNull();
+    for (const mode of ["recruiter", "explorer", "engineer"] as const) {
+      expect(recentIds(mode), mode).toEqual([]);
+    }
+    expect(returnToEntry).toHaveBeenCalledTimes(1);
+  });
+
   it("clears every owned key, in memory too, then returns to the entry once", async () => {
     const user = start();
     await screen.findByRole("navigation", { name: "Applications" });

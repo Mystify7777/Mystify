@@ -1,9 +1,21 @@
 // @vitest-environment jsdom
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { act } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  BACKGROUND_STORAGE_KEY,
+  setBackground,
+  useChosenBackground,
+} from "@/components/shell/background-choice";
 import { useChaos } from "@/components/shell/chaos";
+import { BACKGROUNDS } from "@/components/shell/context-menu-model";
+import {
+  COMMAND_RECENTS_KEY,
+  loadRecents,
+  recordRecent,
+  resetRecentsMemory,
+} from "@/components/shell/command-recents";
 import { useSessionLog } from "@/components/shell/session-log";
 import {
   KEPT_STORAGE_KEYS,
@@ -27,6 +39,7 @@ import { useObservatoryStore } from "@/state/use-observatory-store";
 const PREFIXES = ["observatory.", "mystify-observatory:"];
 
 beforeEach(() => {
+  resetRecentsMemory();
   window.localStorage.clear();
   window.sessionStorage.clear();
 });
@@ -51,7 +64,13 @@ function seedVisitor() {
   for (const { key, area } of VISITOR_STORAGE_KEYS) {
     (area === "local" ? window.localStorage : window.sessionStorage).setItem(
       key,
-      key.includes("quickAccess") ? '{"dismissed":true}' : "1",
+      key === COMMAND_RECENTS_KEY
+        ? '{"recruiter":[{"id":"projects.open","at":1}]}'
+        : key === BACKGROUND_STORAGE_KEY
+          ? JSON.stringify({ recruiter: BACKGROUNDS.recruiter[0] })
+          : key.includes("quickAccess")
+            ? '{"dismissed":true}'
+            : "1",
     );
   }
 }
@@ -76,6 +95,8 @@ describe("the registry of visitor-owned keys", () => {
         "observatory.motion",
         "observatory.quickAccess",
         "observatory.dockOrder",
+        "observatory.commandRecents",
+        "observatory.background",
         INTRO_SEEN_KEY,
         RECRUITER_INTRO_SEEN_KEY,
         EXPLORER_INTRO_SEEN_KEY,
@@ -92,7 +113,7 @@ describe("the registry of visitor-owned keys", () => {
     );
     expect(describeVisitorData()).toEqual([...new Set(listed)]);
     // Grouped, not one line per intro flag, and no internal bookkeeping.
-    expect(describeVisitorData()).toHaveLength(6);
+    expect(describeVisitorData()).toHaveLength(8);
     expect(describeVisitorData().join(" ")).not.toMatch(/this tab/i);
     for (const text of describeVisitorData())
       expect(text.length).toBeGreaterThan(8);
@@ -252,6 +273,46 @@ describe("resetVisitorMemory", () => {
     expect(useChaos.getState().panelOpen).toBe(false);
   });
 
+  it("forgets command history, including the copy kept in memory when storage refuses writes", () => {
+    // Storage blocked: the only copy of the history is the one in memory.
+    const refuse = vi
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(() => {
+        throw new Error("blocked");
+      });
+    recordRecent("recruiter", "projects.open", 1);
+    refuse.mockRestore();
+    expect(window.localStorage.getItem(COMMAND_RECENTS_KEY)).toBeNull();
+    expect(loadRecents("recruiter").map((e) => e.id)).toEqual([
+      "projects.open",
+    ]);
+
+    act(() => resetVisitorMemory());
+
+    // read() falls back to memory when the key is absent, so this is the
+    // case a storage clear alone would miss.
+    expect(loadRecents("recruiter")).toEqual([]);
+  });
+
+  it("forgets a chosen background, and tells a screen that is showing it", () => {
+    const url = BACKGROUNDS.recruiter[0];
+    // Session storage blocked: the choice lives only in memory.
+    const refuse = vi
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(() => {
+        throw new Error("blocked");
+      });
+    const { result } = renderHook(() => useChosenBackground("recruiter"));
+    act(() => setBackground("recruiter", url));
+    refuse.mockRestore();
+    expect(result.current).toBe(url);
+
+    act(() => resetVisitorMemory());
+
+    // Back to the default without a reload, because subscribers were told.
+    expect(result.current).toBeNull();
+  });
+
   it("forgets the dock order a storage scan cannot see: Explorer's lives only in module memory", () => {
     saveDockOrder("explorer", ["projects", "profile"]);
     expect(loadDockOrder("explorer")).toEqual(["projects", "profile"]);
@@ -274,6 +335,37 @@ describe("resetVisitorMemory", () => {
 });
 
 describe("a first visit after the reset", () => {
+  it("finds no chosen background: the stored choice is cleared and screens show their default", () => {
+    window.sessionStorage.setItem(
+      BACKGROUND_STORAGE_KEY,
+      JSON.stringify({ recruiter: BACKGROUNDS.recruiter[0] }),
+    );
+    const { result } = renderHook(() => useChosenBackground("recruiter"));
+    expect(result.current).toBe(BACKGROUNDS.recruiter[0]);
+
+    act(() => resetVisitorMemory());
+    clearVisitorStorage();
+
+    expect(window.sessionStorage.getItem(BACKGROUND_STORAGE_KEY)).toBeNull();
+    // Re-read, as a fresh page would.
+    const fresh = renderHook(() => useChosenBackground("recruiter"));
+    expect(fresh.result.current).toBeNull();
+  });
+
+  it("finds an empty command history: cleared from storage, nothing left in memory", () => {
+    recordRecent("recruiter", "projects.open", 1);
+    recordRecent("engineer", "shell.open-palette", 2);
+    expect(window.localStorage.getItem(COMMAND_RECENTS_KEY)).not.toBeNull();
+
+    act(() => resetVisitorMemory());
+    clearVisitorStorage();
+
+    expect(window.localStorage.getItem(COMMAND_RECENTS_KEY)).toBeNull();
+    for (const mode of ["recruiter", "explorer", "engineer"] as const) {
+      expect(loadRecents(mode), mode).toEqual([]);
+    }
+  });
+
   it("finds nothing remembered: no mode, every intro due, Quick Access open, visit 1", () => {
     seedVisitor();
     act(() => useObservatoryStore.getState().setMode("recruiter"));

@@ -4,7 +4,8 @@ import { useSyncExternalStore } from "react";
 import { BACKGROUNDS, type Environment } from "./context-menu-model";
 
 // Kept for this tab only: closing it returns to each screen's default.
-const KEY = "observatory.background";
+export const BACKGROUND_STORAGE_KEY = "observatory.background";
+const KEY = BACKGROUND_STORAGE_KEY;
 const listeners = new Set<() => void>();
 // Used only when session storage is blocked.
 const memory: Partial<Record<Environment, string>> = {};
@@ -33,6 +34,18 @@ export function setBackground(environment: Environment, url: string) {
   } catch {
     // Storage can be blocked; this still lasts until the next reload.
     memory[environment] = url;
+  }
+  listeners.forEach((listener) => listener());
+}
+
+/**
+ * Forgets every background the visitor picked: the in-memory fallback here,
+ * and screens already showing a choice are told to go back to their default.
+ * The stored copy is cleared with the other visitor keys (Reset Observatory).
+ */
+export function forgetBackgroundChoices(): void {
+  for (const environment of Object.keys(memory) as Environment[]) {
+    delete memory[environment];
   }
   listeners.forEach((listener) => listener());
 }

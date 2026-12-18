@@ -1,4 +1,12 @@
 import { useChaos } from "@/components/shell/chaos";
+import {
+  BACKGROUND_STORAGE_KEY,
+  forgetBackgroundChoices,
+} from "@/components/shell/background-choice";
+import {
+  COMMAND_RECENTS_KEY,
+  resetRecentsMemory,
+} from "@/components/shell/command-recents";
 import { DOCK_ORDER_KEY, forgetDockOrder } from "@/components/shell/dock-order";
 import { MOTION_STORAGE_KEY } from "@/components/shell/motion-preference";
 import { useSessionLog } from "@/components/shell/session-log";
@@ -60,6 +68,11 @@ export const VISITOR_STORAGE_KEYS: readonly OwnedKey[] = [
     remembers: "how you arranged the dock's icons",
   },
   {
+    key: COMMAND_RECENTS_KEY,
+    area: "local",
+    remembers: "the commands you ran recently in the command palette",
+  },
+  {
     key: QUICK_ACCESS_STORAGE_KEY,
     area: "local",
     remembers: "that you dismissed the Recruiter Quick Access panel",
@@ -78,6 +91,12 @@ export const VISITOR_STORAGE_KEYS: readonly OwnedKey[] = [
     key: VISIT_COUNT_KEY,
     area: "local",
     remembers: "how many visits you have made",
+  },
+  {
+    key: BACKGROUND_STORAGE_KEY,
+    area: "session",
+    remembers:
+      "the background you picked for a screen (until you close the tab)",
   },
   {
     key: VISIT_COUNTED_SESSION_KEY,
@@ -160,4 +179,9 @@ export function resetVisitorMemory(): void {
   // Module memory, invisible to a storage scan: Explorer's dock order lives
   // only here, and Engineer's falls back to it when storage is blocked.
   forgetDockOrder();
+  // Recent commands keep a copy in module memory too, which read() falls back
+  // to once the stored key is gone, so it is forgotten explicitly.
+  resetRecentsMemory();
+  // Chosen backgrounds: a stored copy plus a fallback and subscribers here.
+  forgetBackgroundChoices();
 }
