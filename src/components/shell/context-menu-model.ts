@@ -31,10 +31,26 @@ export function viewSourceUrl(environment: Environment): string {
  * image in `public/images/backgrounds/` and list it here.
  */
 export const BACKGROUNDS: Record<Environment, readonly string[]> = {
-  gateway: ["/images/backgrounds/gateway.webp"],
-  recruiter: ["/images/backgrounds/recruiter.webp"],
-  explorer: ["/images/backgrounds/explorer.webp"],
-  engineer: ["/images/backgrounds/engineer.webp"],
+  gateway: [
+    "/images/backgrounds/gateway.webp",
+    "/images/backgrounds/gateway-02-threshold-at-dusk.webp",
+    "/images/backgrounds/gateway-03-storm-on-the-glass.webp",
+  ],
+  recruiter: [
+    "/images/backgrounds/recruiter.webp",
+    "/images/backgrounds/recruiter-02-dawn-terrace.webp",
+    "/images/backgrounds/recruiter-04-orrery-hall.webp",
+  ],
+  explorer: [
+    "/images/backgrounds/explorer.webp",
+    "/images/backgrounds/explorer-02-aurora-overlook.webp",
+    "/images/backgrounds/explorer-04-nebula-vista.webp",
+  ],
+  engineer: [
+    "/images/backgrounds/engineer.webp",
+    "/images/backgrounds/engineer-02-machine-hall.webp",
+    "/images/backgrounds/engineer-04-signal-ridge.webp",
+  ],
 };
 
 /**

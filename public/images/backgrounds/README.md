@@ -1,11 +1,18 @@
 # Mode backgrounds
 
-Add `gateway.webp`, `recruiter.webp`, `explorer.webp` and `engineer.webp` here.
+Right-click or long-press an empty area and choose **Change background**. Each screen randomly picks a different image from its own list. Choices survive a reload in the same tab.
 
-- About 2560×1440, WebP, aim for under 300 KB each.
+| Default          | Alternatives                          |
+| ---------------- | ------------------------------------- |
+| `gateway.webp`   | Threshold at Dusk, Storm on the Glass |
+| `recruiter.webp` | Dawn Terrace, Orrery Hall             |
+| `explorer.webp`  | Aurora Overlook, Nebula Vista         |
+| `engineer.webp`  | Machine Hall, Signal Ridge            |
+
+## Adding a background
+
+Save the WebP here and add its URL to the screen's list in `BACKGROUNDS` (`src/components/shell/context-menu-model.ts`). Keep the CSS default first. With a single image listed, the menu item stays disabled.
+
+- Use 2560×1440 WebP under 300 KB, named `<screen>-<nn>-<slug>.webp`.
 - Dark, with a quiet centre. No text, logos, UI, borders or widgets.
-- After adding them, check desktop and phone crops, and adjust `--env-focus` in `src/app/globals.css`.
-
-## Extra backgrounds
-
-The right-click menu's "Change background" picks at random from the images listed for the current screen in `BACKGROUNDS` (`src/components/shell/context-menu-model.ts`). Keep each screen's default first. With a single image listed, the menu item stays disabled. Add a file here, then add its path to the list.
+- Check the desktop and phone crops. At 390×844 only the middle 26% of the image is visible.
