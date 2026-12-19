@@ -185,7 +185,16 @@ export function buildShowcase(
           projectName: projectLabel(project),
           points: points.map(({ title, detail }) => ({ title, detail })),
           proof: study?.proof ?? null,
-          media: projectMedia?.features?.[0] ?? null,
+          // The shot for a capability actually shown here, whatever order the
+          // manifest lists them in; none if the shown ones have no screenshot.
+          media:
+            points
+              .map((point) =>
+                projectMedia?.features?.find(
+                  (feature) => feature.capability === point.title,
+                ),
+              )
+              .find((feature) => feature !== undefined) ?? null,
         });
       }
     }

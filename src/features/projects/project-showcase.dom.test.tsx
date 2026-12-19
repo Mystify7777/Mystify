@@ -6,6 +6,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -247,5 +248,100 @@ describe("Projects showcase media", () => {
         name: "The clip's first frame",
       }),
     ).toBeTruthy();
+  });
+
+  describe("while the preference changes", () => {
+    const clip = () => {
+      const title = getCaseStudy("halotask")!.capabilities![0].title;
+      return {
+        halotask: {
+          clip: {
+            sources: [
+              {
+                src: "/projects/halotask/demo.mp4",
+                type: "video/mp4" as const,
+              },
+            ],
+            poster: image("/projects/halotask/demo-poster.webp", {
+              alt: "The clip's first frame",
+            }),
+            capability: title,
+          },
+        },
+      };
+    };
+    const playing = () => beat("halotask:feature-1").querySelector("video");
+    const still = () =>
+      within(beat("halotask:feature-1")).queryByRole("img", {
+        name: "The clip's first frame",
+      });
+
+    it("stops a playing clip when the Observatory's motion toggle is switched to reduced, and resumes it", async () => {
+      render(
+        <ProjectShowcase mode="explorer" {...handlers()} media={clip()} />,
+      );
+      await waitFor(() => expect(playing()).not.toBeNull());
+
+      act(() => {
+        document.documentElement.dataset.motion = "reduced";
+      });
+      await waitFor(() => expect(playing()).toBeNull());
+      expect(still()).not.toBeNull();
+
+      act(() => {
+        delete document.documentElement.dataset.motion;
+      });
+      await waitFor(() => expect(playing()).not.toBeNull());
+      expect(still()).toBeNull();
+    });
+
+    it("follows the system setting when it changes", async () => {
+      let handler: (() => void) | undefined;
+      const query = {
+        matches: false,
+        addEventListener: (_: string, fn: () => void) => (handler = fn),
+        removeEventListener: vi.fn(),
+      };
+      vi.stubGlobal("matchMedia", () => query);
+      render(
+        <ProjectShowcase mode="explorer" {...handlers()} media={clip()} />,
+      );
+      await waitFor(() => expect(playing()).not.toBeNull());
+
+      query.matches = true;
+      act(() => handler?.());
+      await waitFor(() => expect(playing()).toBeNull());
+      vi.unstubAllGlobals();
+    });
+
+    it("follows a data saver being switched on", async () => {
+      const link = Object.assign(new EventTarget(), { saveData: false });
+      Object.defineProperty(navigator, "connection", {
+        value: link,
+        configurable: true,
+      });
+      render(
+        <ProjectShowcase mode="explorer" {...handlers()} media={clip()} />,
+      );
+      await waitFor(() => expect(playing()).not.toBeNull());
+
+      link.saveData = true;
+      act(() => {
+        link.dispatchEvent(new Event("change"));
+      });
+      await waitFor(() => expect(playing()).toBeNull());
+      Reflect.deleteProperty(navigator, "connection");
+    });
+
+    it("stops listening when the clip goes away", async () => {
+      const disconnect = vi.spyOn(MutationObserver.prototype, "disconnect");
+      const view = render(
+        <ProjectShowcase mode="explorer" {...handlers()} media={clip()} />,
+      );
+      await waitFor(() => expect(playing()).not.toBeNull());
+      view.unmount();
+      expect(disconnect).toHaveBeenCalled();
+      disconnect.mockRestore();
+    });
   });
 });

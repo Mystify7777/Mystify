@@ -53,21 +53,48 @@ function Pending({
   );
 }
 
+type SaveDataConnection = EventTarget & { saveData?: boolean };
+const connection = () =>
+  (navigator as Navigator & { connection?: SaveDataConnection }).connection;
+
+/** Motion is fine unless the visitor or their connection asks for less. */
+function readPlayable() {
+  const reduced =
+    document.documentElement.dataset.motion === "reduced" ||
+    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+  return !reduced && connection()?.saveData !== true;
+}
+
 /**
- * Whether to play motion at all: not with reduced motion (system or the
- * shell's toggle), not on a data saver. Decided after mount, so the first
+ * Whether to play motion at all, kept current: the Observatory's own toggle
+ * (which sets `data-motion` on <html>), the system setting and a data saver can
+ * each change while a clip is on screen. Decided after mount, so the first
  * paint, and any server render, is the still poster.
  */
 function usePlayableMotion() {
   const [playable, setPlayable] = useState(false);
   useEffect(() => {
-    const reduced =
-      document.documentElement.dataset.motion === "reduced" ||
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
-    const saver =
-      (navigator as Navigator & { connection?: { saveData?: boolean } })
-        .connection?.saveData === true;
-    setPlayable(!reduced && !saver);
+    const update = () => setPlayable(readPlayable());
+    update();
+
+    const observer =
+      typeof MutationObserver === "undefined"
+        ? null
+        : new MutationObserver(update);
+    observer?.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-motion"],
+    });
+    const query = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    query?.addEventListener?.("change", update);
+    const link = connection();
+    link?.addEventListener?.("change", update);
+
+    return () => {
+      observer?.disconnect();
+      query?.removeEventListener?.("change", update);
+      link?.removeEventListener?.("change", update);
+    };
   }, []);
   return playable;
 }

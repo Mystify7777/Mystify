@@ -115,4 +115,30 @@ describe("showcase model", () => {
     );
     expect(history?.kind === "history" && history.versions[1].media).toBeNull();
   });
+
+  it("gives Recruiter's proof beat the screenshot of a capability it shows, in any manifest order", () => {
+    const capabilities = getCaseStudy("halotask")!.capabilities!;
+    expect(capabilities.length).toBeGreaterThanOrEqual(3);
+    const shot = (n: number) => ({
+      src: `/projects/halotask/f${n}.webp`,
+      alt: "x",
+      width: 1600,
+      height: 1000,
+      capability: capabilities[n].title,
+    });
+    const proofMedia = (features: ReturnType<typeof shot>[]) => {
+      const beat = buildShowcase(getProjects(), "recruiter", {
+        halotask: { features },
+      }).find((b) => b.id === "halotask:proof");
+      return beat?.kind === "proof" ? beat.media?.src : undefined;
+    };
+
+    // Listed out of order: the second shown capability's shot is not "first".
+    expect(proofMedia([shot(2), shot(1)])).toBe("/projects/halotask/f1.webp");
+    // Both shown capabilities have one: the first shown wins.
+    expect(proofMedia([shot(1), shot(0)])).toBe("/projects/halotask/f0.webp");
+    // Only a capability that is not shown has a screenshot: none is borrowed.
+    expect(proofMedia([shot(2)])).toBeUndefined();
+    expect(proofMedia([])).toBeUndefined();
+  });
 });

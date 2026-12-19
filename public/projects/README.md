@@ -44,7 +44,7 @@ A clip earns its place only where the story is something **happening over time**
 
 Specs: 1280×800, 30 fps, **5–10 seconds**, no audio, loops cleanly (start and end on a similar state), **MP4 (H.264) and WebM (VP9)**, each **under 2.5 MB**. Export a poster frame (the clearest moment) as `demo-poster.webp`, 1600×1000. No narration, no captions burned in, no cursor trails.
 
-Clips play muted, only while on screen, and only for visitors without reduced motion or a data saver; everyone else sees the poster.
+Clips play muted, only while on screen, and only for visitors without reduced motion or a data saver; everyone else sees the poster. This follows the setting live: switching reduced motion on (the Observatory's toggle or the system's) while a clip is playing swaps it for the poster, and switching it off brings the clip back.
 
 ## Then
 
