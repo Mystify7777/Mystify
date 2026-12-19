@@ -1,7 +1,13 @@
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
 import { it, expect } from "vitest";
-import { METRICS_SQL, STATUS_SQL, NOTES_SQL, type Metric } from "./dashboard";
+import {
+  WEEKS_SQL,
+  METRICS_SQL,
+  STATUS_SQL,
+  NOTES_SQL,
+  type Metric,
+} from "./dashboard";
 
 it("keeps small cohorts and feedback out of the public projection while measuring private periods", async () => {
   const db = new PGlite();
@@ -133,6 +139,62 @@ it("counts each returning browser once using retained visits before the selected
     expect(daily(3)).toMatchObject({ browsers: 1, returningBrowsers: 1 });
     expect(daily(2)).toMatchObject({ browsers: 1, returningBrowsers: 0 });
     expect(daily(1)).toMatchObject({ browsers: 4, returningBrowsers: 2 });
+  } finally {
+    await db.close();
+  }
+}, 30000);
+
+it("compares complete UTC weeks without mixing feedback and activity", async () => {
+  const db = new PGlite();
+  try {
+    for (const file of ["001-foundation.sql", "003-feedback-status.sql"])
+      await db.exec(readFileSync(new URL(file, import.meta.url), "utf8"));
+    await db.exec("SET TIME ZONE 'America/New_York'");
+    const now = new Date();
+    const today = Date.UTC(
+      now.getUTCFullYear(),
+      now.getUTCMonth(),
+      now.getUTCDate(),
+    );
+    const date = (days: number) =>
+      new Date(today - days * 86400000).toISOString();
+    const read = async () =>
+      (await db.query(WEEKS_SQL, [now.toISOString()])).rows;
+    expect(await read()).toMatchObject([
+      { visits: 0, browsers: 0, ms: 0, feedback: 0 },
+      { visits: 0, browsers: 0, ms: 0, feedback: 0 },
+    ]);
+    const id = crypto.randomUUID();
+    for (const n of [15, 14, 7, 1, 0]) {
+      await db.query(
+        "insert into insights.activity values(gen_random_uuid(),$1,$2,'engineer','desktop',null,5000)",
+        [id, date(n)],
+      );
+      await db.query(
+        "insert into insights.feedback values(gen_random_uuid(),$1,'explorer','other','test','archived')",
+        [date(n)],
+      );
+    }
+    expect(await read()).toEqual([
+      {
+        start: date(7).slice(0, 10),
+        end: date(1).slice(0, 10),
+        visits: 2,
+        browsers: 1,
+        returningBrowsers: 1,
+        ms: 10000,
+        feedback: 2,
+      },
+      {
+        start: date(14).slice(0, 10),
+        end: date(8).slice(0, 10),
+        visits: 1,
+        browsers: 1,
+        returningBrowsers: 1,
+        ms: 5000,
+        feedback: 1,
+      },
+    ]);
   } finally {
     await db.close();
   }

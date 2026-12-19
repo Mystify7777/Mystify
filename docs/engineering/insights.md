@@ -32,6 +32,12 @@ For the selected UTC period, each opted-in browser counts once. A browser is ret
 
 The 30-minute visit gap still applies across midnight. Earlier visits outside the selected period count toward visit order while retained. Visits beyond 30 days, cleared storage and different devices can make a returning person appear new. This is a repeat-visit measure. It cannot establish how many first-time visitors came back after a particular number of days.
 
+### Week over week
+
+The owner comparison uses two consecutive seven-day periods ending at midnight UTC today. The 7/14/30-day selector and inbox filters leave these windows unchanged. Each week counts distinct visits and browsers independently. Average active time uses total milliseconds divided by visits. Return rate uses the retained visit order described above, so earlier weeks have less prior history available. Feedback includes every category and status, even without analytics consent.
+
+Changes use the raw values before rounding. Return rates use percentage points. Other metrics show the relative change from the previous week. “From zero” marks a positive value with no prior count. A dash marks unavailable averages or rates. Incomplete tracking and gaps in collection can make a week appear quieter.
+
 ## Limited visitor summary
 
 When `INSIGHTS_ENABLED=true` and `INSIGHTS_SUMMARY_URL` is set, rebuild for the command to appear. Choose **Visitor insights** in the command palette or enter `insights` in the terminal in Explorer or Engineer. Recruiter has no command. Anyone can switch modes or call `GET /api/insights/summary` directly. This endpoint is public and has no filters. It uses a separate connection and reads only `insights.public_summary`.

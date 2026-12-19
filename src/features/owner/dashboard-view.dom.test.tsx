@@ -16,6 +16,7 @@ vi.mock("next-auth/react", () => ({ signOut: vi.fn(), signIn: vi.fn() }));
 afterEach(cleanup);
 const empty: Dashboard = {
   metrics: [],
+  weeks: [],
   notes: [],
   unread: 0,
   totalNotes: 0,
@@ -127,4 +128,40 @@ it("keeps filters, retries failed changes and restores archived feedback", async
   await user.click(restore);
   expect(updateFeedback).toHaveBeenCalledWith("test", "unread");
   expect(refresh).toHaveBeenCalledOnce();
+});
+
+it("shows relative changes, percentage points and zero baselines", () => {
+  const report = {
+    ...empty,
+    weeks: [
+      {
+        start: "2026-01-08",
+        end: "2026-01-14",
+        visits: 6,
+        browsers: 4,
+        returningBrowsers: 3,
+        ms: 30000,
+        feedback: 1,
+      },
+      {
+        start: "2026-01-01",
+        end: "2026-01-07",
+        visits: 4,
+        browsers: 4,
+        returningBrowsers: 2,
+        ms: 40000,
+        feedback: 0,
+      },
+    ],
+  };
+  render(<DashboardView report={report} selection={filters({ days: "30" })} />);
+  for (const label of [
+    "↑ 50.0%",
+    "No change",
+    "↓ 50.0%",
+    "↑ 25.0 pp",
+    "From zero",
+    "Jan 8 – Jan 14",
+  ])
+    expect(screen.getByText(label)).toBeTruthy();
 });

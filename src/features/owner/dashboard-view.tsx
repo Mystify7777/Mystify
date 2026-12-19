@@ -25,6 +25,7 @@ import {
   prettyDay,
 } from "./model";
 import { Rankings, Traffic, Returns } from "./charts";
+import { WeeklyComparison } from "./weekly-comparison";
 import { NoteControls } from "./note-controls";
 import { Refresh } from "./actions";
 import s from "./owner.module.css";
@@ -272,6 +273,7 @@ export function DashboardView({
         browsers={overview?.browsers ?? 0}
         returning={overview?.returningBrowsers ?? 0}
       />
+      <WeeklyComparison weeks={report.weeks} />
       <div className={s.bottom}>
         <Rankings rows={rankings} />
         <Inbox report={report} selection={selection} />

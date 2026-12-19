@@ -26,7 +26,16 @@ export interface Note {
   category: string;
   message: string;
 }
+export interface Week extends Pick<
+  Metric,
+  "visits" | "browsers" | "returningBrowsers" | "ms"
+> {
+  feedback: number;
+  start: string;
+  end: string;
+}
 export interface Dashboard {
+  weeks: Week[];
   metrics: Metric[];
   notes: Note[];
   unread: number;
@@ -83,6 +92,25 @@ FROM activity CROSS JOIN LATERAL (VALUES
 WHERE label IS NOT NULL
 GROUP BY dimension,label ORDER BY ms DESC,label`;
 
+// Use two complete UTC weeks ending at today's midnight, independent of the overview.
+export const WEEKS_SQL = `
+WITH bounds AS (
+ SELECT ($1::timestamptz AT TIME ZONE 'UTC')::date AS today
+), windows AS (
+ SELECT (today - n)::timestamp AT TIME ZONE 'UTC' AS lo,
+        (today - n + 7)::timestamp AT TIME ZONE 'UTC' AS hi
+ FROM bounds CROSS JOIN (VALUES (7),(14)) AS offsets(n)
+)
+SELECT to_char(lo AT TIME ZONE 'UTC','YYYY-MM-DD') AS start,
+       to_char((hi AT TIME ZONE 'UTC') - interval '1 day','YYYY-MM-DD') AS "end",
+       count(DISTINCT (visitor_id,visit)) FILTER (WHERE visitor_id IS NOT NULL)::int AS visits,
+       count(DISTINCT visitor_id)::int AS browsers,
+       count(DISTINCT visitor_id) FILTER (WHERE visit > 1)::int AS "returningBrowsers",
+       coalesce(sum(active_ms),0)::float8 AS ms,
+       (SELECT count(*)::int FROM insights.feedback f WHERE f.received_at >= lo AND f.received_at < hi) AS feedback
+FROM windows LEFT JOIN insights.sessions s ON s.received_at >= lo AND s.received_at < hi
+GROUP BY lo,hi ORDER BY lo DESC`;
+
 export const NOTES_SQL = `
 WITH recent AS (
  SELECT received_at, submission_id, status, mode, category, message
@@ -110,7 +138,7 @@ export async function ownerReport(
   from.setUTCDate(from.getUTCDate() - days + 1);
   const start = from.toISOString(),
     end = now.toISOString();
-  const [metrics, feedback] = await Promise.all([
+  const [metrics, feedback, weeks] = await Promise.all([
     db.query<Metric>(METRICS_SQL, [start, end]),
     db.query<
       Pick<Dashboard, "notes" | "unread" | "totalNotes" | "periodNotes">
@@ -122,8 +150,15 @@ export async function ownerReport(
       (page - 1) * PAGE_SIZE,
       status,
     ]),
+    db.query<Week>(WEEKS_SQL, [end]),
   ]);
-  return { start, end, metrics: metrics.rows, ...feedback.rows[0] };
+  return {
+    start,
+    end,
+    metrics: metrics.rows,
+    weeks: weeks.rows,
+    ...feedback.rows[0],
+  };
 }
 
 // Fixed query and explicit output fields are a second boundary after the DB view.

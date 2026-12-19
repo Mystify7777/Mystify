@@ -714,3 +714,51 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.weekly {
+  margin-bottom: 16px;
+}
+.weekly table {
+  width: 100%;
+  table-layout: fixed;
+  text-align: right;
+  margin: 12px 0;
+  font-size: 14px;
+  border-collapse: collapse;
+}
+.weekly th:first-child {
+  text-align: left;
+  width: 30%;
+}
+.weekly td,
+.weekly th {
+  padding: 11px 0 11px 6px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.weekly th:first-child {
+  padding-left: 0;
+}
+.weekly thead,
+.weekly td:nth-child(2),
+.weekly td:last-child {
+  color: var(--sub);
+}
+.weekly td[data-direction="↑"] {
+  color: #7eddb6;
+}
+.weekly td[data-direction="↓"] {
+  color: #f5bb71;
+}
+.weekly p {
+  line-height: 1.6;
+}
+@media (max-width: 590px) {
+  .weekly table {
+    font-size: 12px;
+  }
+  .weekly th:first-child {
+    width: 26%;
+  }
+}
