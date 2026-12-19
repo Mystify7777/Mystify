@@ -1,6 +1,6 @@
 # Operating visitor insights
 
-The Next.js application at the repository root and the private `@mystify/insights` npm workspace share a lockfile and build. The app owns the shell and the POST handlers. The workspace owns validation, PostgreSQL persistence, schema and reports. Portfolio facts remain in the typed registry. There is no public endpoint for reading reports or submissions.
+The Next.js application at the repository root and the private `@mystify/insights` npm workspace share a lockfile and build. The app owns the shell and the POST handlers. The workspace owns validation, PostgreSQL persistence, schema and reports. Portfolio facts remain in the typed registry. Only a limited aggregate summary is public. The full report and feedback require owner access.
 
 ## Local start
 
@@ -10,14 +10,29 @@ Use Node 24 with npm. Run `npm ci` from the root. Without configuration the app 
 INSIGHTS_ENABLED=true
 INSIGHTS_DATABASE_URL=postgresql://postgres@127.0.0.1:55432/postgres
 INSIGHTS_ADMIN_URL=postgresql://postgres@127.0.0.1:55432/postgres
+INSIGHTS_READER_URL=postgresql://postgres@127.0.0.1:55432/postgres
+INSIGHTS_SUMMARY_URL=postgresql://postgres@127.0.0.1:55432/postgres
 ```
 
 1. Run `npm run db:local` in one terminal. Leave it running while using the app. This starts [PGlite](https://pglite.dev/docs/pglite-socket) on loopback only, storing local records in ignored `.cache/insights`. Use synthetic data in development. The local socket does not require credentials.
-2. In another terminal run `npm run db:migrate` and then `npm run dev`. For a release rehearsal, run `npm run build` and `npm start` instead. The build embeds only a boolean controlling the UI. Rebuild after changing enablement. Each API also checks runtime configuration.
+2. In another terminal run `npm run db:migrate` and then `npm run dev`. For a release rehearsal, run `npm run build` and `npm start` instead. The build embeds only boolean flags controlling the UI. Rebuild after changing enablement. Each API also checks runtime configuration.
 3. Enter any mode. Open **Feedback & privacy**, submit a test note without sharing statistics and verify it with `npm run db:feedback`. Enable statistics, close the dialog, browse, change modes and inspect a project. After 15 seconds run `npm run db:report`. Turn statistics back off. Verify the totals stop increasing. Stop the app and database with Ctrl+C.
 4. For a failure test stop the database first. A feedback attempt must keep its draft and show failure. Restart the database, then retry without editing. Only one copy of that submission should exist. Contact delivery uses a separate webhook under #73.
 
-## How to read the report
+## Private dashboard
+
+1. [Create a GitHub OAuth app](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app) with homepage `http://localhost:3000` and callback `http://localhost:3000/api/auth/callback/github`. Use a separate app for each stable deployment origin, with HTTPS outside loopback. Leave untrusted preview branches unconfigured.
+2. Set `NEXTAUTH_URL` to the exact homepage origin, `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` from that app, and `NEXTAUTH_SECRET` to a fresh random secret. Generate it locally with `node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"`. Keep these in ignored `.env.local` or the environment secret manager. Never paste secrets in chat or commit them.
+3. Restart the server. Open [/owner](http://localhost:3000/owner) and sign in as **Mystify7777**. The server checks GitHub account ID `80870997` at [sign-in](https://next-auth.js.org/configuration/callbacks) and verifies the [session](https://next-auth.js.org/configuration/nextjs) before each private report. It requests no additional GitHub scopes. The owner session lasts at most one hour. Sign out before leaving a shared device. Visitor Reset is separate. Missing credentials keep the page locked.
+4. Compare 7, 14 or 30 UTC calendar days including today. Visits crossing midnight count on each active day and once in the period. Apps can be filtered by mode. Projects span all modes. The feedback card counts all categories in the selected period. The inbox covers the last 90 days independently, with six messages per page. Feedback is untrusted plain text.
+
+## Limited visitor summary
+
+When `INSIGHTS_ENABLED=true` and `INSIGHTS_SUMMARY_URL` is set, rebuild for the command to appear. Choose **Visitor insights** in the command palette or enter `insights` in the terminal in Explorer or Engineer. Recruiter has no command. Anyone can switch modes or call `GET /api/insights/summary` directly. This endpoint is public and has no filters. It uses a separate connection and reads only `insights.public_summary`.
+
+The last 30 days must include at least ten opted-in browser IDs. Until then the response is `{"summary":null}`. Visits round to tens and average active time per visit to 15 seconds. The leading mode by active time appears only with a single winner and at least five browsers using it. Counts can lag by up to an hour due to shared caching. No messages, browser IDs, project rankings or individual histories are returned. These thresholds reduce small-group exposure but cannot guarantee anonymity. Remove the summary connection and redeploy to disable sharing, then purge shared caches.
+
+## How to read the CLI report
 
 The report covers the last 30 days of accepted samples. Dimensions are sorted by **total active seconds** within each group. The first mode is the one with the most observed time. Compare average seconds per participating visit to distinguish popularity from depth. Recruiter is the default, so raw totals alone cannot establish preference.
 
@@ -25,7 +40,7 @@ The report covers the last 30 days of accepted samples. Dimensions are sorted by
 | --- | --- |
 | Visits | A sequence of samples from one browser. A gap of at least 30 minutes between server receipts starts a new visit. Reloads and tab changes reuse the browser ID. |
 | Unique browsers | Distinct opted-in random IDs in the selected group. Clearing storage, changing devices or opting in again creates a new ID. Several people can share a browser. |
-| Active seconds | Sum of measured foreground time after entry and consent. Pauses on blur, hidden tab, feedback dialog and after 60 seconds without input. The clock resumes on input or focus. |
+| Active seconds | Sum of measured foreground time after entry and consent. Pauses on blur, hidden tab, feedback or summary dialog and after 60 seconds without input. The clock resumes on input or focus. |
 | Average | Active seconds divided by distinct visits with time in that group. A single visit can contribute to several groups. Never sum the group visit counts. |
 | Share | Percent of all measured time. Mode and surface are separate views of the same time. Projects are a subset. |
 | Surface and project | Active shell window, palette or desktop. Project IDs are attached only to a known shared detail or live window. No keystrokes, URLs, cursor paths, inspection inside embeds or private form data. |
@@ -44,12 +59,14 @@ This is a sample of consenting visitors. Very short visits, rejected requests, s
 ## Preview and production handoff
 
 1. Provision separate databases for development, preview and production. Use a managed Postgres endpoint with provider-required TLS and pooling. Keep preview test traffic isolated. Never point local tooling at production by default.
-2. Set `INSIGHTS_ADMIN_URL` in a trusted operator shell only. Check the host and intended database before running commands. Apply the repeatable `001-foundation.sql` via `npm run db:migrate` from the release commit. Do not migrate in a build or request handler. Add subsequent migrations explicitly and keep changes backward compatible.
-3. Provision a separate runtime role with only schema usage and insert access to the two tables. For an existing role named `observatory_writer` use the grants below. Confirm writes succeed and reads fail using that role. Set only its pooled connection as `INSIGHTS_DATABASE_URL` on Vercel. Enable `INSIGHTS_ENABLED=true` at build and runtime for accepted environments. Keep operator credentials out of Vercel. Use independent webhook destinations for contact tests and production.
+2. Set `INSIGHTS_ADMIN_URL` in a trusted operator shell only. Check the host and intended database before running commands. Apply the repeatable `001-foundation.sql` and `002-public-summary.sql` via `npm run db:migrate` from the release commit. Do not migrate in a build or request handler. Add subsequent migrations explicitly and keep changes backward compatible.
+3. Provision three separate runtime roles without inherited privileges and apply the grants below. Set their pooled URLs as `INSIGHTS_DATABASE_URL` (writer), `INSIGHTS_READER_URL` (owner) and `INSIGHTS_SUMMARY_URL` (optional public summary). Confirm the writer cannot read and the summary role cannot read feedback, raw activity or sessions. Verify neither reader can write. Configure GitHub and the session secret as above. Enable `INSIGHTS_ENABLED=true` at build and runtime for accepted environments. Keep operator credentials out of Vercel. Use independent webhook destinations for contact tests and production.
 4. Schedule `npm run db:prune` daily from a trusted runner before launch. The command deletes activity older than 30 days and feedback older than 90 days. It has no effect until invoked. Monitor success and align backup retention and the visitor notice with the approved policy. No live schedule or managed database is configured by this change.
-5. Run the [release checklist](../deployment-roadmap.md) on preview and again after promotion. Verify a broken database cannot prevent opening the portfolio. To stop collection disable the flag and redeploy. The CLI reads the environment first, then `.env.local`. Reports and pruning use the operator connection exclusively.
+5. Run the [release checklist](../deployment-roadmap.md) on preview and again after promotion. Verify a broken database cannot prevent opening the portfolio. To stop collection disable the flag and redeploy. The CLI reads the environment first, then `.env.local`. CLI reports and pruning use the operator connection exclusively.
 
 ```sql
-GRANT USAGE ON SCHEMA insights TO observatory_writer;
+GRANT USAGE ON SCHEMA insights TO observatory_writer, observatory_reader, observatory_summary;
 GRANT INSERT ON insights.activity, insights.feedback TO observatory_writer;
+GRANT SELECT ON insights.sessions, insights.feedback TO observatory_reader;
+GRANT SELECT ON insights.public_summary TO observatory_summary;
 ```

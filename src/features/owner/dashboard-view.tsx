@@ -1,0 +1,262 @@
+import {
+  ArrowDownRight,
+  ChevronLeft,
+  ChevronRight,
+  Clock3,
+  MessageSquareText,
+  MousePointerClick,
+  UsersRound,
+} from "lucide-react";
+import {
+  PAGE_SIZE,
+  type Dashboard,
+  type Filters,
+  type Metric,
+} from "@mystify/insights/dashboard";
+import { getProject } from "@/data/registry/store";
+import { projectLabel } from "@/features/projects/portfolio";
+import {
+  average,
+  colors,
+  daily,
+  duration,
+  link,
+  modes,
+  prettyDay,
+} from "./model";
+import { Rankings, Traffic } from "./charts";
+import { Refresh } from "./actions";
+import s from "./owner.module.css";
+
+function ModeTime({ metrics, total }: { metrics: Metric[]; total: number }) {
+  const rows = modes
+    .map((mode) => ({
+      mode,
+      row: metrics.find((m) => m.dimension === "mode" && m.label === mode),
+    }))
+    .sort((a, b) => (b.row?.ms ?? 0) - (a.row?.ms ?? 0));
+  let offset = 0;
+  return (
+    <section className={s.card}>
+      <div className={s.row}>
+        <h2>Time by mode</h2>
+        <span className={s.muted}>Active time</span>
+      </div>
+      <div className={s.donut}>
+        <svg aria-hidden="true" viewBox="0 0 120 120">
+          <circle
+            cx="60"
+            cy="60"
+            r="53"
+            stroke="#292d3b"
+            strokeWidth="10"
+            fill="none"
+          />
+          {rows.map(({ mode, row }) => {
+            if (!row || !total) return null;
+            const fraction = (100 * row.ms) / total;
+            const start = offset;
+            offset += fraction;
+            return (
+              <circle
+                key={mode}
+                cx="60"
+                cy="60"
+                r="53"
+                pathLength="100"
+                fill="none"
+                stroke={colors[mode]}
+                strokeWidth="10"
+                strokeDasharray={
+                  Math.max(0, fraction - (fraction < 100 ? 0.7 : 0)) + " 100"
+                }
+                strokeDashoffset={-start}
+              />
+            );
+          })}
+        </svg>
+        <div>
+          <strong>{total ? duration(total) : "—"}</strong>
+          <span>Total time</span>
+        </div>
+      </div>
+      {rows.map(({ mode, row }) => (
+        <div className={s.mode} key={mode}>
+          <span>
+            <i style={{ background: colors[mode] }} />
+            {mode}
+          </span>
+          <span>{row ? duration(row.ms) : "—"}</span>
+          <strong>
+            {row && total ? ((100 * row.ms) / total).toFixed(1) + "%" : "—"}
+          </strong>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function Inbox({
+  report,
+  selection,
+}: {
+  report: Dashboard;
+  selection: Filters;
+}) {
+  const { page, category } = selection;
+  const pages = Math.ceil(report.totalNotes / PAGE_SIZE);
+  const categories = ["all", "suggestion", "problem", "other"] as const;
+  return (
+    <section className={s.card} id="inbox">
+      <div className={s.row}>
+        <h2>Visitor feedback</h2>
+        <span className={s.muted}>{report.totalNotes} · Last 90 days</span>
+      </div>
+      <nav className={s.chips} aria-label="Feedback category">
+        {categories.map((c) => (
+          <a
+            key={c}
+            href={link({ ...selection, category: c, page: 1 }) + "#inbox"}
+            aria-current={category === c ? "true" : undefined}
+          >
+            {c === "all" ? "All" : c}
+          </a>
+        ))}
+      </nav>
+      {report.notes.length ? (
+        report.notes.map((note, i) => (
+          <article key={i} className={s.note}>
+            <div>
+              <span data-kind={note.category}>{note.category}</span>
+              <span>{note.mode}</span>
+              <time dateTime={note.at}>
+                {prettyDay(note.at)} ·{" "}
+                {new Date(note.at).toISOString().slice(11, 16)} UTC
+              </time>
+            </div>
+            <p dir="auto">{note.message}</p>
+          </article>
+        ))
+      ) : (
+        <div className={s.empty}>
+          {page > 1 ? "No more messages." : "No feedback in this category yet."}
+        </div>
+      )}
+      {pages > 1 || page > 1 ? (
+        <nav className={s.pager} aria-label="Feedback pages">
+          {page > 1 ? (
+            <a
+              href={
+                link({
+                  ...selection,
+                  page: Math.min(page - 1, Math.max(1, pages)),
+                }) + "#inbox"
+              }
+            >
+              <ChevronLeft size={15} /> Newer
+            </a>
+          ) : (
+            <span />
+          )}
+          {page <= pages && (
+            <span>
+              {page} of {pages}
+            </span>
+          )}
+          {page < pages ? (
+            <a href={link({ ...selection, page: page + 1 }) + "#inbox"}>
+              Older <ChevronRight size={15} />
+            </a>
+          ) : (
+            <span />
+          )}
+        </nav>
+      ) : null}
+    </section>
+  );
+}
+
+export function DashboardView({
+  report,
+  selection,
+}: {
+  report: Dashboard;
+  selection: Filters;
+}) {
+  const overview = report.metrics.find((m) => m.dimension === "overview");
+  const cards = [
+    { title: "Visits", value: overview?.visits ?? 0, icon: MousePointerClick },
+    {
+      title: "Unique browsers",
+      value: overview?.browsers ?? 0,
+      icon: UsersRound,
+    },
+    { title: "Avg. active time", value: average(overview), icon: Clock3 },
+    { title: "Feedback", value: report.periodNotes, icon: MessageSquareText },
+  ];
+  const rankings = report.metrics
+    .filter((m) => ["surface", "mode_surface", "project"].includes(m.dimension))
+    .map((row) => {
+      const project = row.dimension === "project" && getProject(row.label);
+      return project ? { ...row, label: projectLabel(project) } : row;
+    });
+  return (
+    <div className={s.wrap}>
+      <div className={s.heading}>
+        <div>
+          <h1>Visitor overview</h1>
+          <p>
+            {prettyDay(report.start)} – {prettyDay(report.end)} · UTC · Opted-in
+            activity
+          </p>
+        </div>
+        <div className={s.tools}>
+          <nav aria-label="Analytics period" className={s.tabs}>
+            {([7, 14, 30] as const).map((days) => (
+              <a
+                key={days}
+                href={link({ ...selection, days })}
+                aria-current={selection.days === days ? "true" : undefined}
+              >
+                {days}D
+              </a>
+            ))}
+          </nav>
+          <Refresh />
+        </div>
+      </div>
+      <div className={s.stats}>
+        {cards.map(({ title, value, icon: Icon }, index) => (
+          <div className={s.card} key={title}>
+            <div>
+              <Icon size={17} />
+              {title}
+            </div>
+            <strong>
+              {typeof value === "number"
+                ? value.toLocaleString("en-US")
+                : value}
+            </strong>
+            {index === 3 && (
+              <a href="#inbox" aria-label="View feedback inbox">
+                <ArrowDownRight size={19} />
+              </a>
+            )}
+          </div>
+        ))}
+      </div>
+      <div className={s.chartGrid}>
+        <Traffic points={daily(report, selection.days)} />
+        <ModeTime metrics={report.metrics} total={overview?.ms ?? 0} />
+      </div>
+      <div className={s.bottom}>
+        <Rankings rows={rankings} />
+        <Inbox report={report} selection={selection} />
+      </div>
+      <footer>
+        Visits restart after 30 minutes of inactivity. A browser may appear on
+        multiple days. Feedback works without analytics consent.
+      </footer>
+    </div>
+  );
+}

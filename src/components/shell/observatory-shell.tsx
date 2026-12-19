@@ -19,6 +19,7 @@ import {
   type DesktopIcon,
 } from "@/components/shell/desktop-icons";
 import { useWindowBudget } from "@/components/shell/use-window-budget";
+import { SummaryCommand } from "@/features/insights/summary-overlay";
 import { VisitorTools } from "@/features/insights/visitor-tools";
 import { ModalOverlay } from "@/components/shell/modal-overlay";
 import { resetObservatory } from "@/components/shell/reset-observatory";
@@ -114,6 +115,13 @@ export function ObservatoryShell() {
   const { openWithinLimit, notice, dismissNotice } = useWindowBudget();
   const windows = useObservatoryStore((state) => state.windows);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const showSummary =
+    process.env.NEXT_PUBLIC_SUMMARY_ENABLED === "true" &&
+    (mode === "engineer" || mode === "explorer");
+  useEffect(() => {
+    if (!showSummary) setSummaryOpen(false);
+  }, [showSummary]);
   // Reset Observatory asks first; nothing is cleared until this is confirmed.
   const [resetPending, setResetPending] = useState(false);
   // "checking" keeps the intro out of the server markup, so a returning
@@ -705,7 +713,9 @@ export function ObservatoryShell() {
                           mode={mode}
                           project={requestedProjectId}
                           palette={paletteOpen}
-                          paused={resetPending || Boolean(notice)}
+                          paused={
+                            resetPending || summaryOpen || Boolean(notice)
+                          }
                           buttonClass={SHELL_BUTTON}
                         />
                       )}
@@ -877,6 +887,9 @@ export function ObservatoryShell() {
               }
             />
           ) : null}
+          {showSummary && (
+            <SummaryCommand open={summaryOpen} onChange={setSummaryOpen} />
+          )}
           {resetPending ? (
             <ResetObservatoryDialog
               onCancel={() => setResetPending(false)}

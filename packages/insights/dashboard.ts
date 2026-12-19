@@ -1,0 +1,130 @@
+import { Pool } from "pg";
+
+export type Days = 7 | 14 | 30;
+export type Category = "all" | "suggestion" | "problem" | "other";
+export interface Filters {
+  days: Days;
+  category: Category;
+  page: number;
+}
+export interface Metric {
+  dimension:
+    "overview" | "mode" | "surface" | "project" | "daily" | "mode_surface";
+  label: string;
+  visits: number;
+  browsers: number;
+  ms: number;
+}
+export interface Note {
+  at: string;
+  mode: string;
+  category: string;
+  message: string;
+}
+export interface Dashboard {
+  metrics: Metric[];
+  notes: Note[];
+  totalNotes: number;
+  periodNotes: number;
+  start: string;
+  end: string;
+}
+export interface PublicSummary {
+  visits: number;
+  seconds: number;
+  leadingMode: "explorer" | "engineer" | "recruiter" | null;
+}
+export const PAGE_SIZE = 6;
+
+const pools = new Map<string, Pool>();
+function connection(role: "reader" | "summary") {
+  const url =
+    role === "reader"
+      ? process.env.INSIGHTS_READER_URL
+      : process.env.INSIGHTS_SUMMARY_URL;
+  if (!url) throw new Error("Missing insights connection");
+  const existing = pools.get(role);
+  if (existing) return existing;
+  const pool = new Pool({
+    connectionString: url,
+    max: 2,
+    connectionTimeoutMillis: 3000,
+    idleTimeoutMillis: 10000,
+    query_timeout: 8000,
+  });
+  pool.on("error", () => console.error("Insights reader disconnected."));
+  pools.set(role, pool);
+  return pool;
+}
+
+// The existing sessions view owns the 30-minute gap rule. Group active visits
+// per UTC day independently. A visit crossing midnight contributes to both days.
+export const METRICS_SQL = `
+WITH activity AS (
+ SELECT visitor_id, visit, active_ms, mode, surface, project_id,
+        to_char(received_at AT TIME ZONE 'UTC','YYYY-MM-DD') AS day
+ FROM insights.sessions WHERE received_at >= $1::timestamptz AND received_at <= $2::timestamptz
+)
+SELECT dimension, label,
+ count(DISTINCT (visitor_id,visit))::int AS visits,
+ count(DISTINCT visitor_id)::int AS browsers,
+ sum(active_ms)::float8 AS ms
+FROM activity CROSS JOIN LATERAL (VALUES
+ ('overview','all'), ('mode',mode), ('project',project_id), ('surface',surface),
+ ('mode_surface',mode || '/' || surface), ('daily',day)
+) groups(dimension,label)
+WHERE label IS NOT NULL
+GROUP BY dimension,label ORDER BY ms DESC,label`;
+
+export const NOTES_SQL = `
+WITH recent AS (
+ SELECT received_at, submission_id, mode, category, message
+ FROM insights.feedback
+ WHERE received_at > $2::timestamptz - interval '90 days' AND received_at <= $2::timestamptz
+), filtered AS (
+ SELECT * FROM recent WHERE $3::text = 'all' OR category=$3
+), page AS (
+ SELECT received_at AS at,mode,category,message FROM filtered
+ ORDER BY received_at DESC,submission_id DESC LIMIT $4 OFFSET $5
+)
+SELECT (SELECT count(*)::int FROM recent WHERE received_at >= $1::timestamptz) AS "periodNotes",
+       (SELECT count(*)::int FROM filtered) AS "totalNotes",
+       coalesce((SELECT json_agg(page) FROM page),'[]') AS notes`;
+
+export async function ownerReport(
+  { days, category, page }: Filters,
+  now = new Date(),
+): Promise<Dashboard> {
+  const db = connection("reader");
+  const from = new Date(now);
+  from.setUTCHours(0, 0, 0, 0);
+  from.setUTCDate(from.getUTCDate() - days + 1);
+  const start = from.toISOString(),
+    end = now.toISOString();
+  const [metrics, feedback] = await Promise.all([
+    db.query<Metric>(METRICS_SQL, [start, end]),
+    db.query<Pick<Dashboard, "notes" | "totalNotes" | "periodNotes">>(
+      NOTES_SQL,
+      [start, end, category, PAGE_SIZE, (page - 1) * PAGE_SIZE],
+    ),
+  ]);
+  return { start, end, metrics: metrics.rows, ...feedback.rows[0] };
+}
+
+// Fixed query and explicit output fields are a second boundary after the DB view.
+export async function publicSummary(): Promise<PublicSummary | null> {
+  const { rows } = await connection("summary").query(
+    "SELECT approx_visits,approx_seconds,leading_mode FROM insights.public_summary",
+  );
+  const row = rows[0];
+  if (!row) return null;
+  const mode = row.leading_mode;
+  return {
+    visits: Number(row.approx_visits),
+    seconds: Number(row.approx_seconds),
+    leadingMode:
+      mode === "recruiter" || mode === "explorer" || mode === "engineer"
+        ? mode
+        : null,
+  };
+}

@@ -222,7 +222,8 @@ export function VisitorTools({
               Optional. A random browser ID helps count visits and active time
               by mode, app and project. The ID expires after 90 days. Turn this
               off or reset to forget it. Previously saved data stays separate
-              from your feedback.
+              from your feedback. Visitors can see rounded totals for groups of
+              at least 10 browsers.
             </p>
             {privacyRequested() && (
               <p>Your browser has requested no tracking.</p>

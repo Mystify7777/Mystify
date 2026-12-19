@@ -14,7 +14,8 @@ try {
   switch (action) {
     case "migrate":
       await db.query(await sql("001-foundation.sql"));
-      console.log("Applied insights schema 001.");
+      await db.query(await sql("002-public-summary.sql"));
+      console.log("Applied insights schemas 001 and 002.");
       break;
     case "report": {
       const { rows } = await db.query(await sql("report.sql"));

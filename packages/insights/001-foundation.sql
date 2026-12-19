@@ -36,7 +36,7 @@ WITH gaps AS (
 )
 SELECT visitor_id, mode, surface, project_id, active_ms,
   count(*) FILTER (WHERE gap IS NULL OR gap >= interval '30 minutes')
-    OVER (PARTITION BY visitor_id ORDER BY received_at, event_id) AS visit
+    OVER (PARTITION BY visitor_id ORDER BY received_at, event_id) AS visit, received_at
 FROM gaps;
 
 COMMIT;

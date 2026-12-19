@@ -43,7 +43,7 @@ The first visit also begins with the "Best in full screen" prompt. It is part of
 
 - **Index and Explorer discovery progress.** `DiscoveryState` exists as a type in `features/observatory-index` (#126 will persist it) but nothing stores it yet. When it does, its key goes in the list (below). The guard test makes sure that cannot be forgotten.
 - Dismissed notifications, contact form drafts, window positions and sizes: all held in memory only (component state or the stores above), never in storage. The full page load that ends the reset clears them.
-- IndexedDB, caches, service workers, cookies: the Observatory uses none.
+- The portfolio stores no visitor preferences in cookies, IndexedDB, caches or service workers. GitHub sign-in uses authentication cookies. Use **Sign out** on `/owner` to end that session separately.
 
 ## Related, and not the same thing
 

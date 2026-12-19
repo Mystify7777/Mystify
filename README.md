@@ -6,7 +6,7 @@ The implementation repository for Mystify Observatory, a portfolio experience bu
 
 Use Node 24 and npm from the repository root. The Next.js app and the private
 `@mystify/insights` backend workspace build together. For local PostgreSQL,
-feedback and opt-in analytics see the [backend runbook](docs/engineering/insights.md).
+opt-in analytics, the private `/owner` dashboard and the limited visitor summary, see the [backend runbook](docs/engineering/insights.md).
 See the [deployment roadmap](docs/deployment-roadmap.md) for release gates.
 
 ```bash
