@@ -142,4 +142,22 @@ describe("Engine Room", () => {
     press("Close investigation");
     expect(container.querySelector("[data-module][data-cited]")).toBeNull();
   });
+
+  it("names the cited files that are on the map and scrolls the map into view", () => {
+    const scrolled: Element[] = [];
+    Element.prototype.scrollIntoView = function () {
+      scrolled.push(this);
+    };
+    const { container } = render(<EngineRoom initialProjectId="cybershield" />);
+    press("Open investigation");
+    const shown = container.querySelector("[data-step]:not([hidden])")!;
+    expect(shown.textContent).toMatch(
+      /On the module map: (reportBuilder, networkUtils|networkUtils, reportBuilder)\./,
+    );
+    fireEvent.click(shown.querySelector("button")!);
+    expect(scrolled).toHaveLength(1);
+    expect(
+      scrolled[0]!.contains(container.querySelector("[data-module-map]")),
+    ).toBe(true);
+  });
 });

@@ -70,6 +70,14 @@ export function EngineRoom({
     landedByDefault ? "questions" : "project",
   );
   // A remembered question that no longer exists falls back to the list.
+  const mapRef = useRef<HTMLDivElement>(null);
+  const showMap = () =>
+    mapRef.current?.scrollIntoView({
+      block: "start",
+      behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+    });
   const [cited, setCited] = useState<Record<string, string[]>>({});
   const [themeId, setThemeId] = useState<string | null>(
     () => getTheme(intent?.view ?? "")?.id ?? null,
@@ -397,10 +405,12 @@ export function EngineRoom({
       )}
 
       {moduleMap && (
-        <ModuleMapView
-          map={moduleMap}
-          citedHrefs={Object.values(cited).flat()}
-        />
+        <div ref={mapRef}>
+          <ModuleMapView
+            map={moduleMap}
+            citedHrefs={Object.values(cited).flat()}
+          />
+        </div>
       )}
 
       <nav aria-label="Inspection ladder">
@@ -500,6 +510,8 @@ export function EngineRoom({
               investigation={item}
               projectName={projectLabel(project)}
               defaultOpen={item.id === defaultOpenId}
+              moduleMap={moduleMap}
+              onShowMap={showMap}
               onCitedChange={(hrefs) =>
                 setCited((before) =>
                   before[item.id]?.join() === hrefs.join()

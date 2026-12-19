@@ -3,7 +3,44 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { choice, focus } from "../styles";
 import { investigationRecord, jsonForScript } from "./machine";
+import { citedModuleIds } from "../module-map/registry";
+import type { ModuleMap } from "../module-map/types";
 import type { ClaimBasis, Investigation } from "./types";
+
+function OnTheMap({
+  map,
+  hrefs,
+  onShow,
+}: {
+  map: ModuleMap;
+  hrefs: string[];
+  onShow: () => void;
+}) {
+  const ids = citedModuleIds(map, hrefs);
+  if (ids.size === 0) return null;
+  const names = map.modules
+    .filter((item) => ids.has(item.id))
+    .map(
+      (item) =>
+        item.label ??
+        item.file
+          .split("/")
+          .pop()!
+          .replace(/\.[^.]+$/, ""),
+    );
+  return (
+    <p className="flex flex-wrap items-center gap-2 text-xs text-observatory-muted">
+      <span>On the module map: {names.join(", ")}.</span>
+      <button
+        type="button"
+        onClick={onShow}
+        className={`${choice(false)} text-xs`}
+      >
+        Show on map
+      </button>
+    </p>
+  );
+}
 
 type View = "walkthrough" | "model" | "evidence";
 
@@ -43,12 +80,18 @@ export function InvestigationPanel({
   projectName,
   defaultOpen = false,
   onCitedChange,
+  moduleMap,
+  onShowMap,
 }: {
   investigation: Investigation;
   projectName: string;
   defaultOpen?: boolean;
   /** Told which links the shown step cites, and [] when none is shown. */
   onCitedChange?: (hrefs: string[]) => void;
+  /** The project's module map, to name the cited files that are on it. */
+  moduleMap?: ModuleMap;
+  /** Brings the map into view; offered only for a step that cites a mapped file. */
+  onShowMap?: () => void;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const [view, setView] = useState<View>("walkthrough");
@@ -172,6 +215,13 @@ export function InvestigationPanel({
                   </li>
                 ))}
               </ul>
+              {moduleMap && onShowMap && (
+                <OnTheMap
+                  map={moduleMap}
+                  hrefs={item.evidence.map((link) => link.href)}
+                  onShow={onShowMap}
+                />
+              )}
             </div>
           ))}
           <div className="flex justify-between">
