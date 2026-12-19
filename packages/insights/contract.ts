@@ -8,6 +8,7 @@ const surfaces = [
   "lab",
   "certifications",
   "terminal",
+  "assistant",
   "engine-room",
   "discover",
   "journey",

@@ -1,4 +1,5 @@
 import { createAppRegistry } from "@/components/shell/apps/registry";
+import { assistantApp } from "@/features/assistant/app";
 import { certificationsApp } from "@/features/certifications/app";
 import { labApp } from "@/features/lab/app";
 import { profileApp } from "@/features/profile/app";
@@ -22,4 +23,5 @@ export const appRegistry = createAppRegistry([
   discoverApp,
   journeyApp,
   trashApp,
+  assistantApp,
 ]);

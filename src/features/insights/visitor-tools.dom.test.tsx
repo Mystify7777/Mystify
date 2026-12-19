@@ -48,6 +48,9 @@ it("only counts the foreground surface and labels project windows", () => {
     isMinimized: false,
     zIndex: 1,
   };
+  expect(
+    locationFor("explorer", { ...win, id: "assistant" }, "cybershield", false),
+  ).toEqual({ mode: "explorer", surface: "assistant", projectId: null });
   expect(locationFor("recruiter", win, "cybershield", false).surface).toBe(
     "project-detail",
   );

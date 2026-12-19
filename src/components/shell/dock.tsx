@@ -104,8 +104,9 @@ const ACCENT: Record<
 };
 
 // In the locked design but not built. Listed so the gap is visible, never
-// presented as working.
-const NOT_BUILT = [{ id: "assistant", title: "Assistant" }] as const;
+// presented as working. Empty now that the Assistant is a registered app; add a
+// launcher here again for any future placeholder.
+const NOT_BUILT: readonly { id: IconName; title: string }[] = [];
 
 export const ICON_FOR: Record<string, IconName> = {
   "engine-room": "engine",
@@ -116,6 +117,7 @@ export const ICON_FOR: Record<string, IconName> = {
   lab: "lab",
   certifications: "credentials",
   terminal: "terminal",
+  assistant: "assistant",
   trash: "trash",
 };
 

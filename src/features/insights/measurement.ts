@@ -39,6 +39,7 @@ export function locationFor(
         case "journey":
         case "trash":
         case "contact":
+        case "assistant":
         case "terminal":
           surface = id;
           break;
