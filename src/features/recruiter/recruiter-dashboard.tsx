@@ -147,7 +147,7 @@ export function RecruiterDashboard({
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-[8%] -inset-y-4 bg-[radial-gradient(ellipse_at_30%_40%,rgba(201,146,74,0.22),transparent_55%),radial-gradient(ellipse_at_75%_60%,rgba(90,120,200,0.16),transparent_55%)] blur-2xl"
         />
-        <div className="relative grid gap-4 md:grid-cols-[1fr_1.5fr_1fr] lg:gap-1 lg:[perspective:1400px]">
+        <div className="relative grid gap-4 lg:grid-cols-[1fr_1.5fr_1fr] lg:gap-1 lg:[perspective:1400px]">
           <Module
             id="profile"
             title="Profile Overview"
