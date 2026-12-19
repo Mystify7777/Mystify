@@ -138,11 +138,12 @@ describe("floating windows (Explorer and Engineer)", () => {
     await user.click(dock().getByRole("button", { name: "Projects" }));
     const before = box(win("projects"));
 
-    drag(moveHandle(), [400, 300], [450, 330]);
+    // Short of the snap distance from every edge, so only the drag is seen.
+    drag(moveHandle(), [400, 300], [420, 310]);
 
     expect(box(win("projects"))).toMatchObject({
-      x: before.x + 50,
-      y: before.y + 30,
+      x: before.x + 20,
+      y: before.y + 10,
     });
   });
 
@@ -261,7 +262,7 @@ describe("edge snap", () => {
     // Resizing does not snap, so a window can be left 6px short of the right
     // edge: inside the snap distance, though nothing has snapped it there.
     const corner = screen.getByRole("button", { name: /^Resize Projects/ });
-    drag(corner, [500, 400], [686, 400]);
+    drag(corner, [500, 400], [622, 400]);
     const parked = box(win("projects"));
     expect(window.innerWidth - (parked.x + parked.width)).toBe(6);
 

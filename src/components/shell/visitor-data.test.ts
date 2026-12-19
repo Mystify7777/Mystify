@@ -113,7 +113,7 @@ describe("the registry of visitor-owned keys", () => {
     );
     expect(describeVisitorData()).toEqual([...new Set(listed)]);
     // Grouped, not one line per intro flag, and no internal bookkeeping.
-    expect(describeVisitorData()).toHaveLength(8);
+    expect(describeVisitorData()).toHaveLength(9);
     expect(describeVisitorData().join(" ")).not.toMatch(/this tab/i);
     for (const text of describeVisitorData())
       expect(text.length).toBeGreaterThan(8);

@@ -7,6 +7,10 @@ import {
   COMMAND_RECENTS_KEY,
   resetRecentsMemory,
 } from "@/components/shell/command-recents";
+import {
+  CHROME_STORAGE_KEY,
+  forgetChromePreference,
+} from "@/components/shell/chrome-visibility";
 import { DOCK_ORDER_KEY, forgetDockOrder } from "@/components/shell/dock-order";
 import { MOTION_STORAGE_KEY } from "@/components/shell/motion-preference";
 import { useSessionLog } from "@/components/shell/session-log";
@@ -61,6 +65,11 @@ export const VISITOR_STORAGE_KEYS: readonly OwnedKey[] = [
     key: MOTION_STORAGE_KEY,
     area: "local",
     remembers: "your reduced-motion choice",
+  },
+  {
+    key: CHROME_STORAGE_KEY,
+    area: "local",
+    remembers: "whether the status bar and dock hide to give windows room",
   },
   {
     key: DOCK_ORDER_KEY,
@@ -179,6 +188,8 @@ export function resetVisitorMemory(): void {
   // Module memory, invisible to a storage scan: Explorer's dock order lives
   // only here, and Engineer's falls back to it when storage is blocked.
   forgetDockOrder();
+  // The auto-hide choice and every window's claim on the whole screen.
+  forgetChromePreference();
   // Recent commands keep a copy in module memory too, which read() falls back
   // to once the stored key is gone, so it is forgotten explicitly.
   resetRecentsMemory();

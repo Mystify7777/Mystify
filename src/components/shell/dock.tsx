@@ -792,6 +792,7 @@ export function Dock({
       ) : null}
 
       <div
+        data-chrome-zone="bottom"
         className={`${accent.rgb} group fixed bottom-[var(--dock-offset,0.5rem)] left-1/2 z-[1000] flex w-max max-w-[calc(100vw-0.5rem)] -translate-x-1/2 rounded-2xl border border-white/[0.07] bg-gradient-to-b from-observatory-panel to-observatory-surface shadow-[0_14px_28px_-10px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.04)] after:pointer-events-none after:absolute after:inset-x-8 after:-bottom-2 after:-z-10 after:h-3 after:rounded-full after:bg-[rgb(var(--dock-accent)/0.14)] after:blur-xl after:content-['']`}
       >
         {/* Floor reflection: a faint, fading echo of the dock in the gap below
