@@ -14,18 +14,26 @@ import { buildJourney } from "@/features/journey/journey-model";
 export function JourneyStory({
   tone = "violet",
   height,
+  evidence = false,
+  request,
+  onActiveChange,
 }: {
   tone?: StoryTone;
   height?: string;
+  /** Offer each chapter's investigations. Explorer's app does; Recruiter's view does not. */
+  evidence?: boolean;
+  /** A chapter to open on, or to scroll to (see ScrollStory). */
+  request?: { id: string };
+  onActiveChange?: (chapterId: string) => void;
 }) {
   const chapters = useMemo(
     () =>
       buildJourney().map((chapter) => ({
         id: chapter.id,
         navLabel: chapter.eyebrow,
-        content: <JourneyChapterView chapter={chapter} />,
+        content: <JourneyChapterView chapter={chapter} evidence={evidence} />,
       })),
-    [],
+    [evidence],
   );
 
   return (
@@ -34,6 +42,8 @@ export function JourneyStory({
       chapters={chapters}
       tone={tone}
       height={height}
+      request={request}
+      onActiveChange={onActiveChange}
     />
   );
 }
