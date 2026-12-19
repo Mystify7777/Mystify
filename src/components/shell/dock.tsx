@@ -24,6 +24,7 @@ import { arcRise } from "@/components/shell/dock-arc";
 import { useDockReorder } from "@/components/shell/use-dock-reorder";
 import { MODE_GATEWAY_CONTENT } from "@/components/modes/mode-gateway";
 import { Icon, type IconName } from "@/components/shell/icons";
+import { TRASH_NAMES } from "@/features/trash/model";
 import type { WindowId } from "@/components/shell/types";
 import type { ObservatoryMode } from "@/lib/observatory-mode";
 import { useObservatoryStore } from "@/state/use-observatory-store";
@@ -107,7 +108,6 @@ const ACCENT: Record<
 const NOT_BUILT = [
   { id: "terminal", title: "Terminal" },
   { id: "assistant", title: "Assistant" },
-  { id: "trash", title: "Trash" },
 ] as const;
 
 export const ICON_FOR: Record<string, IconName> = {
@@ -119,6 +119,7 @@ export const ICON_FOR: Record<string, IconName> = {
   lab: "lab",
   certifications: "credentials",
   terminal: "terminal",
+  trash: "trash",
 };
 
 // Dock order from the wireframe.
@@ -141,14 +142,16 @@ type Notice = "engine-room" | (typeof NOT_BUILT)[number]["title"];
 const ENGINEER_ONLY = new Set<Notice>(["engine-room", "Terminal"]);
 
 // Hover names. Only the name changes with the mode; no counts or statuses
-// are shown, because the dock has no live data to back them.
+// are shown, because the dock has no live data to back them. Trash's names come
+// from the app itself (TRASH_NAMES), the same list its window title uses, so
+// the dock and the window it opens cannot disagree.
 const TIP_NAMES: Record<ObservatoryMode, Record<string, string>> = {
   recruiter: {
     profile: "About Me",
     projects: "My Work",
     certifications: "Credentials",
     assistant: "Get Help",
-    trash: "Recycle Bin",
+    trash: TRASH_NAMES.recruiter,
   },
   explorer: {
     profile: "Identity Archive",
@@ -158,12 +161,12 @@ const TIP_NAMES: Record<ObservatoryMode, Record<string, string>> = {
     lab: "Experiment Lab",
     certifications: "Certification Log",
     assistant: "Observatory Guide",
-    trash: "Archive Vault",
+    trash: TRASH_NAMES.explorer,
   },
   engineer: {
     certifications: "Certifications",
     assistant: "System Assistant",
-    trash: "Null Container",
+    trash: TRASH_NAMES.engineer,
   },
 };
 // Hover delay per mode, in ms.
