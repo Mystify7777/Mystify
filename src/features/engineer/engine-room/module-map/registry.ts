@@ -1,5 +1,6 @@
 import { getProject } from "@/data/registry/store";
 import type { RegistryId } from "@/data/registry/types";
+import { aquavedaGovernanceMap } from "./content/aquaveda-governance";
 import { cybershieldTrustscanMap } from "./content/cybershield-trustscan";
 import { halotaskOfflineMap } from "./content/halotask-offline";
 import { stocksphereBackendMap } from "./content/stocksphere-backend";
@@ -9,6 +10,7 @@ export const MODULE_MAPS: readonly ModuleMap[] = [
   cybershieldTrustscanMap,
   halotaskOfflineMap,
   stocksphereBackendMap,
+  aquavedaGovernanceMap,
 ];
 
 export const moduleMapFor = (projectId: RegistryId): ModuleMap | undefined =>
