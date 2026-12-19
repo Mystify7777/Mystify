@@ -6,7 +6,9 @@ import type { ModuleMap } from "../types";
  *
  *   node scripts/module-imports.mjs <checkout> halotasks-client/src/offline
  *
- * The script follows runtime imports between files of this folder. Type-only
+ * The script follows runtime imports and re-exports between files of this
+ * folder (named, default, namespace, side-effect and `export *`), and stops
+ * with an error on anything it cannot follow. Type-only
  * imports (`import type`) are left out: they are erased when the code is
  * built, and counting them would make some modules appear to depend on each
  * other in both directions.
@@ -28,7 +30,7 @@ export const halotaskOfflineMap: ModuleMap = {
       id: "queueProcessor",
       file: "queueProcessor.ts",
       description:
-        "Walks the saved queue and sends each change to the server, keeping entries that failed for a retry.",
+        "Walks the saved queue and sends each change to the server. Failures that may pass are kept for a retry; a permanent refusal (most 4xx) is dropped and reported.",
     },
     {
       id: "cache",
