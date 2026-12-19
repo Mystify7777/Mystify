@@ -629,3 +629,34 @@
     padding: 30px 20px;
   }
 }
+
+.note .controls {
+  margin-top: 12px;
+  text-transform: none;
+}
+.controls strong {
+  color: var(--sub);
+  text-transform: capitalize;
+  margin-right: auto;
+}
+.controls strong[data-status="unread"] {
+  color: #55d8eb;
+}
+.controls button {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 7px 10px;
+  cursor: pointer;
+}
+.controls button:hover {
+  background: #292d3b;
+}
+.controls button:disabled {
+  opacity: 0.55;
+}
+.controls [role="alert"] {
+  color: #ffb69e;
+}
+.chips {
+  flex-wrap: wrap;
+}

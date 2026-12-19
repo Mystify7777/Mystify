@@ -2,7 +2,9 @@ import { Pool } from "pg";
 
 export type Days = 7 | 14 | 30;
 export type Category = "all" | "suggestion" | "problem" | "other";
+export type Status = "unread" | "reviewed" | "archived";
 export interface Filters {
+  status: Status | "inbox";
   days: Days;
   category: Category;
   page: number;
@@ -16,6 +18,8 @@ export interface Metric {
   ms: number;
 }
 export interface Note {
+  id: string;
+  status: Status;
   at: string;
   mode: string;
   category: string;
@@ -24,6 +28,7 @@ export interface Note {
 export interface Dashboard {
   metrics: Metric[];
   notes: Note[];
+  unread: number;
   totalNotes: number;
   periodNotes: number;
   start: string;
@@ -78,21 +83,23 @@ GROUP BY dimension,label ORDER BY ms DESC,label`;
 
 export const NOTES_SQL = `
 WITH recent AS (
- SELECT received_at, submission_id, mode, category, message
+ SELECT received_at, submission_id, status, mode, category, message
  FROM insights.feedback
  WHERE received_at > $2::timestamptz - interval '90 days' AND received_at <= $2::timestamptz
 ), filtered AS (
- SELECT * FROM recent WHERE $3::text = 'all' OR category=$3
+ SELECT * FROM recent WHERE ($3::text = 'all' OR category=$3)
+ AND (CASE WHEN $6::text='inbox' THEN status <> 'archived' ELSE status=$6 END)
 ), page AS (
- SELECT received_at AS at,mode,category,message FROM filtered
+ SELECT received_at AS at,submission_id AS id,status,mode,category,message FROM filtered
  ORDER BY received_at DESC,submission_id DESC LIMIT $4 OFFSET $5
 )
 SELECT (SELECT count(*)::int FROM recent WHERE received_at >= $1::timestamptz) AS "periodNotes",
+       (SELECT count(*)::int FROM recent WHERE status='unread') AS unread,
        (SELECT count(*)::int FROM filtered) AS "totalNotes",
        coalesce((SELECT json_agg(page) FROM page),'[]') AS notes`;
 
 export async function ownerReport(
-  { days, category, page }: Filters,
+  { days, category, page, status }: Filters,
   now = new Date(),
 ): Promise<Dashboard> {
   const db = connection("reader");
@@ -103,10 +110,16 @@ export async function ownerReport(
     end = now.toISOString();
   const [metrics, feedback] = await Promise.all([
     db.query<Metric>(METRICS_SQL, [start, end]),
-    db.query<Pick<Dashboard, "notes" | "totalNotes" | "periodNotes">>(
-      NOTES_SQL,
-      [start, end, category, PAGE_SIZE, (page - 1) * PAGE_SIZE],
-    ),
+    db.query<
+      Pick<Dashboard, "notes" | "unread" | "totalNotes" | "periodNotes">
+    >(NOTES_SQL, [
+      start,
+      end,
+      category,
+      PAGE_SIZE,
+      (page - 1) * PAGE_SIZE,
+      status,
+    ]),
   ]);
   return { start, end, metrics: metrics.rows, ...feedback.rows[0] };
 }
@@ -127,4 +140,11 @@ export async function publicSummary(): Promise<PublicSummary | null> {
         ? mode
         : null,
   };
+}
+
+export const STATUS_SQL =
+  "UPDATE insights.feedback SET status=$2 WHERE submission_id=$1 AND received_at > now() - interval '90 days'";
+export async function setFeedbackStatus(id: string, status: Status) {
+  const result = await connection("reader").query(STATUS_SQL, [id, status]);
+  return result.rowCount === 1;
 }

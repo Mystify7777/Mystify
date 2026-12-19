@@ -1,7 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
 import { it, expect } from "vitest";
-import { METRICS_SQL, NOTES_SQL, type Metric } from "./dashboard";
+import { METRICS_SQL, STATUS_SQL, NOTES_SQL, type Metric } from "./dashboard";
 
 it("keeps small cohorts and feedback out of the public projection while measuring private periods", async () => {
   const db = new PGlite();
@@ -9,8 +9,10 @@ it("keeps small cohorts and feedback out of the public projection while measurin
     for (const file of [
       "001-foundation.sql",
       "002-public-summary.sql",
+      "003-feedback-status.sql",
       "001-foundation.sql",
       "002-public-summary.sql",
+      "003-feedback-status.sql",
     ]) {
       await db.exec(readFileSync(new URL(file, import.meta.url), "utf8"));
     }
@@ -56,9 +58,11 @@ it("keeps small cohorts and feedback out of the public projection while measurin
           m.label === "engineer/project-detail",
       )?.visits,
     ).toBe(5);
-    const notes = async (category: string, offset: number) =>
-      (await db.query(NOTES_SQL, [start, end, category, 1, offset])).rows[0];
+    const notes = async (category: string, offset: number, status = "inbox") =>
+      (await db.query(NOTES_SQL, [start, end, category, 1, offset, status]))
+        .rows[0];
     expect(await notes("all", 0)).toMatchObject({
+      unread: 2,
       totalNotes: 2,
       periodNotes: 1,
       notes: [{ message: "private" }],
@@ -71,6 +75,24 @@ it("keeps small cohorts and feedback out of the public projection while measurin
       notes: [{ message: "private" }],
     });
     expect(await notes("other", 1)).toMatchObject({ totalNotes: 1, notes: [] });
+    const first = (await notes("all", 0)) as { notes: { id: string }[] };
+    const id = first.notes[0].id;
+    await db.query(STATUS_SQL, [id, "reviewed"]);
+    expect(await notes("problem", 0, "reviewed")).toMatchObject({
+      unread: 1,
+      totalNotes: 1,
+    });
+    await db.query(STATUS_SQL, [id, "archived"]);
+    expect(await notes("all", 0)).toMatchObject({
+      totalNotes: 1,
+      periodNotes: 1,
+    });
+    expect(await notes("all", 0, "archived")).toMatchObject({ totalNotes: 1 });
+    await db.query(STATUS_SQL, [id, "unread"]);
+    expect(await notes("all", 0, "unread")).toMatchObject({
+      unread: 2,
+      totalNotes: 2,
+    });
   } finally {
     await db.close();
   }

@@ -1,13 +1,17 @@
 import { afterEach, beforeEach, it, expect, vi } from "vitest";
 import { getServerSession } from "next-auth";
-import { ownerReport } from "@mystify/insights/dashboard";
+import { updateFeedback } from "./update";
+import { ownerReport, setFeedbackStatus } from "@mystify/insights/dashboard";
 import { readDashboard } from "./access";
 import { ownerAuth, ownerSession } from "./auth";
 import { filters } from "./model";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next-auth", () => ({ getServerSession: vi.fn() }));
-vi.mock("@mystify/insights/dashboard", () => ({ ownerReport: vi.fn() }));
+vi.mock("@mystify/insights/dashboard", () => ({
+  ownerReport: vi.fn(),
+  setFeedbackStatus: vi.fn(),
+}));
 const query = filters({});
 beforeEach(() => {
   vi.stubEnv("NEXTAUTH_URL", "https://portfolio.test");
@@ -83,11 +87,28 @@ it("accepts only fixed periods, categories and bounded page numbers", () => {
   expect(filters({ days: "99", category: ["all"], page: "-1" })).toEqual({
     days: 7,
     category: "all",
+    status: "inbox",
     page: 1,
   });
   expect(filters({ days: "30", category: "problem", page: "2" })).toEqual({
     days: 30,
     category: "problem",
+    status: "inbox",
     page: 2,
   });
+});
+
+it("only permits owner updates to valid feedback statuses", async () => {
+  const id = crypto.randomUUID();
+  for (const session of [null, { ownerId: "123" }]) {
+    vi.mocked(getServerSession).mockResolvedValueOnce(session);
+    expect(await updateFeedback(id, "archived")).toBe(false);
+  }
+  vi.mocked(getServerSession).mockResolvedValue({ ownerId: "80870997" });
+  expect(await updateFeedback("oops", "reviewed")).toBe(false);
+  expect(await updateFeedback(id, "delete")).toBe(false);
+  expect(setFeedbackStatus).not.toHaveBeenCalled();
+  vi.mocked(setFeedbackStatus).mockResolvedValueOnce(true);
+  expect(await updateFeedback(id, "reviewed")).toBe(true);
+  expect(setFeedbackStatus).toHaveBeenCalledExactlyOnceWith(id, "reviewed");
 });

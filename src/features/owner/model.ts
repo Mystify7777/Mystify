@@ -2,8 +2,12 @@ import type { Dashboard, Filters, Metric } from "@mystify/insights/dashboard";
 
 type Search = Record<string, string | string[] | undefined>;
 export function filters(query: Search): Filters {
-  const { days, category, page } = query;
+  const { days, category, page, status } = query;
   return {
+    status:
+      status === "unread" || status === "reviewed" || status === "archived"
+        ? status
+        : "inbox",
     days: days === "30" ? 30 : days === "14" ? 14 : 7,
     category:
       category === "suggestion" ||
@@ -18,8 +22,11 @@ export function filters(query: Search): Filters {
   };
 }
 
-export function link({ days, category, page }: Filters) {
-  return `/owner?days=${days}&category=${category}&page=${page}`;
+export function link({ days, category, page, status }: Filters) {
+  return (
+    `/owner?days=${days}&category=${category}&page=${page}` +
+    (status === "inbox" ? "" : "&status=" + status)
+  );
 }
 
 export function duration(ms: number) {

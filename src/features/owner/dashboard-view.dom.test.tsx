@@ -6,6 +6,10 @@ import type { Dashboard } from "@mystify/insights/dashboard";
 import { DashboardView } from "./dashboard-view";
 import { filters } from "./model";
 
+import { updateFeedback } from "./update";
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+vi.mock("./update", () => ({ updateFeedback: vi.fn() }));
 vi.mock("@mystify/insights/dashboard", () => ({ PAGE_SIZE: 6 }));
 vi.mock("next-auth/react", () => ({ signOut: vi.fn(), signIn: vi.fn() }));
 
@@ -13,6 +17,7 @@ afterEach(cleanup);
 const empty: Dashboard = {
   metrics: [],
   notes: [],
+  unread: 0,
   totalNotes: 0,
   periodNotes: 0,
   start: "2026-01-01T00:00:00Z",
@@ -22,7 +27,7 @@ const empty: Dashboard = {
 it("distinguishes no activity and no feedback", () => {
   render(<DashboardView report={empty} selection={filters({})} />);
   expect(screen.getByText("No opted-in visits in this period.")).toBeTruthy();
-  expect(screen.getByText("No feedback in this category yet.")).toBeTruthy();
+  expect(screen.getByText("No feedback matches these filters.")).toBeTruthy();
 });
 
 it("keeps feedback plain text and resets pagination when switching category", () => {
@@ -30,7 +35,16 @@ it("keeps feedback plain text and resets pagination when switching category", ()
   const report = {
     ...empty,
     totalNotes: 13,
-    notes: [{ at: empty.end, mode: "engineer", category: "problem", message }],
+    notes: [
+      {
+        id: "test",
+        status: "unread" as const,
+        at: empty.end,
+        mode: "engineer",
+        category: "problem",
+        message,
+      },
+    ],
   };
   const selection = filters({ category: "problem", page: "2" });
   render(<DashboardView report={report} selection={selection} />);
@@ -69,4 +83,43 @@ it("shows daily counts and separates app, per-mode and project time", async () =
   await user.click(screen.getByRole("button", { name: "Projects" }));
   expect(screen.getByRole("rowheader", { name: "test-project" })).toBeTruthy();
   expect(screen.queryByRole("combobox")).toBeNull();
+});
+
+it("keeps filters, retries failed changes and restores archived feedback", async () => {
+  const user = userEvent.setup();
+  const report: Dashboard = {
+    ...empty,
+    unread: 3,
+    totalNotes: 1,
+    notes: [
+      {
+        id: "test",
+        status: "archived",
+        at: empty.end,
+        mode: "engineer",
+        category: "problem",
+        message: "Test",
+      },
+    ],
+  };
+  render(
+    <DashboardView
+      report={report}
+      selection={filters({ status: "archived", category: "problem" })}
+    />,
+  );
+  expect(screen.getByText(/3 unread/)).toBeTruthy();
+  expect(
+    screen.getByRole("link", { name: "unread" }).getAttribute("href"),
+  ).toBe("/owner?days=7&category=problem&page=1&status=unread#inbox");
+  vi.mocked(updateFeedback)
+    .mockResolvedValueOnce(false)
+    .mockResolvedValueOnce(true);
+  const restore = screen.getByRole("button", { name: "Restore as unread" });
+  await user.click(restore);
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(refresh).not.toHaveBeenCalled();
+  await user.click(restore);
+  expect(updateFeedback).toHaveBeenCalledWith("test", "unread");
+  expect(refresh).toHaveBeenCalledOnce();
 });

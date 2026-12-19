@@ -25,6 +25,7 @@ import {
   prettyDay,
 } from "./model";
 import { Rankings, Traffic } from "./charts";
+import { NoteControls } from "./note-controls";
 import { Refresh } from "./actions";
 import s from "./owner.module.css";
 
@@ -109,9 +110,22 @@ function Inbox({
   return (
     <section className={s.card} id="inbox">
       <div className={s.row}>
-        <h2>Visitor feedback</h2>
+        <h2>Visitor feedback · {report.unread} unread</h2>
         <span className={s.muted}>{report.totalNotes} · Last 90 days</span>
       </div>
+      <nav className={s.chips} aria-label="Feedback status">
+        {(["inbox", "unread", "reviewed", "archived"] as const).map(
+          (status) => (
+            <a
+              key={status}
+              href={link({ ...selection, status, page: 1 }) + "#inbox"}
+              aria-current={selection.status === status ? "true" : undefined}
+            >
+              {status}
+            </a>
+          ),
+        )}
+      </nav>
       <nav className={s.chips} aria-label="Feedback category">
         {categories.map((c) => (
           <a
@@ -124,8 +138,8 @@ function Inbox({
         ))}
       </nav>
       {report.notes.length ? (
-        report.notes.map((note, i) => (
-          <article key={i} className={s.note}>
+        report.notes.map((note) => (
+          <article key={note.id} className={s.note}>
             <div>
               <span data-kind={note.category}>{note.category}</span>
               <span>{note.mode}</span>
@@ -135,11 +149,14 @@ function Inbox({
               </time>
             </div>
             <p dir="auto">{note.message}</p>
+            <NoteControls id={note.id} status={note.status} />
           </article>
         ))
       ) : (
         <div className={s.empty}>
-          {page > 1 ? "No more messages." : "No feedback in this category yet."}
+          {page > 1
+            ? "No more messages."
+            : "No feedback matches these filters."}
         </div>
       )}
       {pages > 1 || page > 1 ? (
