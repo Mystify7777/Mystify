@@ -19,6 +19,7 @@ import {
   type DesktopIcon,
 } from "@/components/shell/desktop-icons";
 import { useWindowBudget } from "@/components/shell/use-window-budget";
+import { VisitorTools } from "@/features/insights/visitor-tools";
 import { ModalOverlay } from "@/components/shell/modal-overlay";
 import { resetObservatory } from "@/components/shell/reset-observatory";
 import { ResetObservatoryDialog } from "@/components/shell/reset-observatory-dialog";
@@ -695,7 +696,19 @@ export function ObservatoryShell() {
                   />
                 ) : (
                   <div className="space-y-4">
-                    <nav aria-label="Portfolio" className="flex justify-end">
+                    <nav
+                      aria-label="Portfolio"
+                      className={`flex flex-wrap gap-2 ${mode === "recruiter" ? "justify-center" : "justify-end pl-32"}`}
+                    >
+                      {process.env.NEXT_PUBLIC_INSIGHTS_ENABLED === "true" && (
+                        <VisitorTools
+                          mode={mode}
+                          project={requestedProjectId}
+                          palette={paletteOpen}
+                          paused={resetPending || Boolean(notice)}
+                          buttonClass={SHELL_BUTTON}
+                        />
+                      )}
                       <button
                         type="button"
                         className={SHELL_BUTTON}

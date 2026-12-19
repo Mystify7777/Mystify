@@ -2,7 +2,7 @@
 
 The Observatory remembers a few things about the visitor in their own browser. **Reset Observatory** is the command that forgets all of them, so the next screen is a genuine first visit. It is run only by the visitor, from the command palette, after a confirmation. Nothing else triggers it: not a mode switch, not navigation, not a reload.
 
-There is no backend. Everything below lives in the visitor's browser.
+Reset clears browser state only. When a visitor opts in, `observatory.analytics` holds a random browser ID and expiry in local storage. Reset clears that key and stops further collection. Existing server samples and separately submitted feedback follow the [insights retention policy](engineering/insights.md).
 
 ## What is visitor-owned
 

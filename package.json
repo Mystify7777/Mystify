@@ -10,9 +10,15 @@
     "type-check": "tsc --noEmit",
     "test": "vitest run",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "db:local": "pglite-server --host=127.0.0.1 --port=55432 --db=.cache/insights --max-connections=8",
+    "db:migrate": "node --env-file-if-exists=.env.local packages/insights/manage.mjs migrate",
+    "db:report": "node --env-file-if-exists=.env.local packages/insights/manage.mjs report",
+    "db:feedback": "node --env-file-if-exists=.env.local packages/insights/manage.mjs feedback",
+    "db:prune": "node --env-file-if-exists=.env.local packages/insights/manage.mjs prune"
   },
   "dependencies": {
+    "@mystify/insights": "0.1.0",
     "framer-motion": "^12.23.12",
     "next": "^15.5.0",
     "react": "^19.1.0",
@@ -20,11 +26,14 @@
     "zustand": "^5.0.8"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@electric-sql/pglite-socket": "^0.3.4",
     "@eslint/eslintrc": "^3.3.1",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.14",
     "@types/node": "^22.15.21",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
     "autoprefixer": "^10.4.21",
@@ -38,6 +47,9 @@
     "vitest": "^3.2.4"
   },
   "engines": {
-    "node": ">=20.9.0"
-  }
+    "node": "24.x"
+  },
+  "workspaces": [
+    "packages/*"
+  ]
 }

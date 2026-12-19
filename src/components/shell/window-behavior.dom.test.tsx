@@ -182,7 +182,10 @@ describe("floating windows (Explorer and Engineer)", () => {
     await user.keyboard("{ArrowRight}");
     expect(box(win("projects")).width).toBe(before.width + 16);
 
-    await user.keyboard("{ArrowLeft>200/}{ArrowUp>200/}");
+    // Cross each limit by one step without queuing hundreds of redundant key events.
+    const left = Math.ceil((before.width + 16 - 320) / 16) + 1;
+    const up = Math.ceil((before.height - 240) / 16) + 1;
+    await user.keyboard(`{ArrowLeft>${left}/}{ArrowUp>${up}/}`);
     expect(box(win("projects"))).toMatchObject({ width: 320, height: 240 });
   });
 

@@ -3,7 +3,6 @@ import React from "react";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { CertificationsApp } from "@/features/certifications/certifications-app";
-import { UNVERIFIED_NOTE } from "@/features/certifications/view-model";
 import type { ObservatoryMode } from "@/lib/observatory-mode";
 
 afterEach(cleanup);

@@ -22,7 +22,8 @@ export function ResetObservatoryDialog({
       <div className="space-y-3 text-left text-observatory-muted">
         <p>
           This clears what this site remembers about you in this browser. It
-          cannot be undone.
+          cannot be undone. Previously submitted feedback and usage statistics
+          stay on the server.
         </p>
         <ul
           aria-label="What will be forgotten"
