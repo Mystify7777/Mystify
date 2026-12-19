@@ -25,6 +25,8 @@ export interface ModuleLink {
  */
 export interface ModuleMap {
   projectId: RegistryId;
+  /** Names this map when a project has more than one (the first is the overview). */
+  tab?: string;
   /** What each module is, for the caption. Defaults to "file". */
   unit?: string;
   /** What the folder is, for the caption. */

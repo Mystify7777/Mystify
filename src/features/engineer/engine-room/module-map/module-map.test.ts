@@ -5,6 +5,7 @@ import {
   MODULE_MAPS,
   citedModuleIds,
   moduleMapFor,
+  moduleMapsFor,
   moduleUrl,
 } from "./registry";
 
@@ -78,6 +79,25 @@ describe("module maps", () => {
     expect(
       map.links.some((l) => l.from === "service" && l.to === "event-repo"),
     ).toBe(false); // the repository is handed to the service, not imported
+  });
+
+  it("DevLens has a workspace overview and a drill-down into @devlens/panel", () => {
+    const maps = moduleMapsFor("devlens");
+    expect(maps.map((m) => m.tab)).toEqual(["Workspace", "@devlens/panel"]);
+    expect(moduleMapFor("devlens")).toBe(maps[0]);
+    const panel = maps[1];
+    expect(panel.modules.length).toBe(18);
+    expect(panel.links.length).toBe(18);
+    expect(moduleUrl(panel, panel.modules[0])).toContain(
+      "/blob/6b5e2e15b9f1b283b896a670f0c0add57d2c8b5d/packages/panel/src/panel.ts",
+    );
+    expect([
+      ...citedModuleIds(panel, [
+        "https://github.com/Mystify7777/DevLens/blob/main/packages/panel/src/filters.ts#L10",
+      ]),
+    ]).toEqual(["filters"]);
+    // panel.ts is the root: nothing in the package imports it
+    expect(panel.links.some((l) => l.to === "panel")).toBe(false);
   });
 
   it("DevLens: packages shown by their entry files; only the playground uses the libraries", () => {

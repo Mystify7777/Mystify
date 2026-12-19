@@ -2,6 +2,7 @@ import { getProject } from "@/data/registry/store";
 import type { RegistryId } from "@/data/registry/types";
 import { aquavedaGovernanceMap } from "./content/aquaveda-governance";
 import { cybershieldTrustscanMap } from "./content/cybershield-trustscan";
+import { devlensPanelMap } from "./content/devlens-panel";
 import { devlensWorkspaceMap } from "./content/devlens-workspace";
 import { halotaskOfflineMap } from "./content/halotask-offline";
 import { mystifyShellMap } from "./content/mystify-shell";
@@ -15,12 +16,17 @@ export const MODULE_MAPS: readonly ModuleMap[] = [
   stocksphereBackendMap,
   aquavedaGovernanceMap,
   devlensWorkspaceMap,
+  devlensPanelMap,
   mystifyShellMap,
   shopstockStockEventsMap,
 ];
 
+/** A project's maps; the first is its overview, the rest drill into a part. */
+export const moduleMapsFor = (projectId: RegistryId): ModuleMap[] =>
+  MODULE_MAPS.filter((item) => item.projectId === projectId);
+
 export const moduleMapFor = (projectId: RegistryId): ModuleMap | undefined =>
-  MODULE_MAPS.find((item) => item.projectId === projectId);
+  moduleMapsFor(projectId)[0];
 
 /** The module's file on GitHub, at the revision the map was read at. */
 export function moduleUrl(map: ModuleMap, module: ModuleNode): string {
