@@ -5,6 +5,8 @@ export interface ModuleNode {
   id: string;
   /** The file, relative to the map's folder. */
   file: string;
+  /** What to call it when the file name says too little, such as `index.ts` standing for a package. */
+  label?: string;
   /** One sentence on what the module is for, kept to what its code does. */
   description: string;
 }
@@ -23,9 +25,11 @@ export interface ModuleLink {
  */
 export interface ModuleMap {
   projectId: RegistryId;
+  /** What each module is, for the caption. Defaults to "file". */
+  unit?: string;
   /** What the folder is, for the caption. */
   scope: string;
-  /** Repository path of the folder. */
+  /** Repository path of the folder; empty when the files are given from the repository root. */
   folder: string;
   revision: string;
   /** Within a column of the layout, modules keep this order. Group related ones. */
