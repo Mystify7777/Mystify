@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { getProject } from "@/data/registry/store";
 import { layoutColumns } from "./layout";
-import { MODULE_MAPS, moduleMapFor, moduleUrl } from "./registry";
+import {
+  MODULE_MAPS,
+  citedModuleIds,
+  moduleMapFor,
+  moduleUrl,
+} from "./registry";
 
 describe("module maps", () => {
   it.each(MODULE_MAPS.map((map) => [map.projectId, map] as const))(
@@ -175,5 +180,21 @@ describe("module map layout", () => {
       ],
     };
     expect(() => layoutColumns(loop)).toThrow(/cycle/);
+  });
+
+  it("finds the modules a step cites by path, at any revision, and nothing else", () => {
+    const map = moduleMapFor("halotask")!;
+    const repo = "https://github.com/Mystify7777/HaloTask-Pro";
+    const path = "halotasks-client/src/offline/syncQueue.ts";
+    expect([
+      ...citedModuleIds(map, [`${repo}/blob/abc123/${path}#L10-L20`]),
+    ]).toEqual(["syncQueue"]);
+    expect(
+      citedModuleIds(map, [
+        `${repo}/issues/9`,
+        `${repo}/blob/abc123/halotasks-client/src/offline/syncQueue.test.ts`,
+        `${repo}/blob/abc123/other/syncQueue.ts`,
+      ]).size,
+    ).toBe(0);
   });
 });

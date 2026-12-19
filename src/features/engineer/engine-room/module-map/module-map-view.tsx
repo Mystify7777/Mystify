@@ -4,16 +4,27 @@ import React, { useMemo, useState } from "react";
 import { ModalOverlay } from "@/components/shell/modal-overlay";
 import { choice, focus } from "../styles";
 import { layoutColumns } from "./layout";
-import { moduleUrl } from "./registry";
+import { citedModuleIds, moduleUrl } from "./registry";
 import type { ModuleMap, ModuleNode } from "./types";
 
 const plural = (count: number, word: string) =>
   `${count} ${word}${count === 1 ? "" : "s"}`;
 
-export function ModuleMapView({ map }: { map: ModuleMap }) {
+export function ModuleMapView({
+  map,
+  citedHrefs = [],
+}: {
+  map: ModuleMap;
+  /** GitHub links the open investigation step cites; the files among them are outlined. */
+  citedHrefs?: string[];
+}) {
   const [active, setActive] = useState<string | null>(null);
   const [asking, setAsking] = useState<ModuleNode | null>(null);
 
+  const cited = useMemo(
+    () => citedModuleIds(map, citedHrefs),
+    [map, citedHrefs],
+  );
   const { placed, lanes } = useMemo(() => layoutColumns(map), [map]);
   const at = useMemo(
     () => new Map(placed.map((item) => [item.id, item])),
@@ -123,6 +134,7 @@ export function ModuleMapView({ map }: { map: ModuleMap }) {
               key={item.id}
               type="button"
               data-module={item.id}
+              data-cited={cited.has(item.id) ? "true" : undefined}
               data-column={at.get(item.id)!.column}
               aria-label={item.file}
               style={{ left: `${x}%`, top: `${y}%` }}
@@ -132,6 +144,10 @@ export function ModuleMapView({ map }: { map: ModuleMap }) {
               onBlur={() => setActive(null)}
               onClick={() => setAsking(item)}
               className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-md border bg-observatory-elevated px-2 py-1 font-mono text-[11px] transition-opacity duration-observatory ${focus} ${
+                cited.has(item.id)
+                  ? "outline outline-2 outline-offset-2 outline-white/50"
+                  : ""
+              } ${
                 active === item.id
                   ? "border-observatory-cyan text-observatory-ink"
                   : related(item.id)
@@ -146,6 +162,9 @@ export function ModuleMapView({ map }: { map: ModuleMap }) {
                   .split("/")
                   .pop()!
                   .replace(/\.[^.]+$/, "")}
+              {cited.has(item.id) && (
+                <span className="sr-only"> (cited by the open step)</span>
+              )}
             </button>
           );
         })}
@@ -189,6 +208,11 @@ export function ModuleMapView({ map }: { map: ModuleMap }) {
             >
               {item.file}
             </button>
+            {cited.has(item.id) && (
+              <p className="mt-1 text-xs text-observatory-cyan">
+                Cited by the open investigation step.
+              </p>
+            )}
             <p className="mt-1">{item.description}</p>
             <p className="text-xs text-observatory-muted">{summary(item.id)}</p>
           </li>
@@ -196,6 +220,8 @@ export function ModuleMapView({ map }: { map: ModuleMap }) {
       </ul>
 
       <p className="text-xs text-observatory-muted">
+        {cited.size > 0 &&
+          `Outlined: ${plural(cited.size, unit)} the open investigation step cites. `}
         {map.links.some((link) => link.via) &&
           "Dashed lines reach a file through a re-export. "}
         {mostUsed.length === 1 ? "Most used" : "Most used (tied)"}:{" "}

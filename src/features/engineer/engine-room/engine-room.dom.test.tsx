@@ -114,4 +114,32 @@ describe("Engine Room", () => {
     render(<EngineRoom initialProjectId="mystify" />);
     expect(screen.queryByLabelText("Module map")).toBeNull();
   });
+
+  it("outlines the files the open investigation step cites on the module map", () => {
+    const { container } = render(<EngineRoom initialProjectId="cybershield" />);
+    const cited = () =>
+      [...container.querySelectorAll("[data-module][data-cited]")]
+        .map((node) => node.getAttribute("data-module"))
+        .sort();
+    expect(cited()).toEqual([]); // the investigation is closed
+    press("Open investigation");
+    // Step 1 cites reportBuilder and networkUtils.
+    expect(cited()).toEqual(["networkUtils", "reportBuilder"]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Next step" })[0]!);
+    expect(cited()).toEqual([
+      "domainSignal",
+      "headerSignal",
+      "reputationSignal",
+      "sslSignal",
+    ]);
+  });
+
+  it("outlines nothing while the investigation is closed", () => {
+    const { container } = render(<EngineRoom initialProjectId="halotask" />);
+    expect(container.querySelector("[data-module][data-cited]")).toBeNull();
+    press("Open investigation");
+    expect(container.querySelector("[data-module][data-cited]")).not.toBeNull();
+    press("Close investigation");
+    expect(container.querySelector("[data-module][data-cited]")).toBeNull();
+  });
 });

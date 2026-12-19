@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { choice, focus } from "../styles";
 import { investigationRecord, jsonForScript } from "./machine";
 import type { ClaimBasis, Investigation } from "./types";
@@ -42,10 +42,13 @@ export function InvestigationPanel({
   investigation,
   projectName,
   defaultOpen = false,
+  onCitedChange,
 }: {
   investigation: Investigation;
   projectName: string;
   defaultOpen?: boolean;
+  /** Told which links the shown step cites, and [] when none is shown. */
+  onCitedChange?: (hrefs: string[]) => void;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const [view, setView] = useState<View>("walkthrough");
@@ -54,6 +57,14 @@ export function InvestigationPanel({
   const [frameIndex, setFrameIndex] = useState(0);
   const [copied, setCopied] = useState<"idle" | "done" | "unavailable">("idle");
   const id = useId();
+  const report = useRef(onCitedChange);
+  report.current = onCitedChange;
+  const shown = open && view === "walkthrough" ? stepIndex : -1;
+  useEffect(() => {
+    const step = investigation.steps[shown];
+    report.current?.(step ? step.evidence.map((link) => link.href) : []);
+    return () => report.current?.([]);
+  }, [investigation, shown]);
   const { source, steps, model, verification, limits, views } = investigation;
   const evidenceCount = steps.reduce((n, step) => n + step.evidence.length, 0);
 

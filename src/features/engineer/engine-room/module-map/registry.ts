@@ -28,3 +28,23 @@ export function moduleUrl(map: ModuleMap, module: ModuleNode): string {
   }
   return `https://github.com/${repository.owner}/${repository.repo}/blob/${map.revision}/${[map.folder, module.file].filter(Boolean).join("/")}`;
 }
+
+/**
+ * The modules whose files the given GitHub links point at, whatever revision
+ * they name. A link counts only when its path, without the line anchor, is the
+ * module's path; anything else (an issue, a story) cites no module.
+ */
+export function citedModuleIds(map: ModuleMap, hrefs: string[]): Set<string> {
+  const paths = new Set(
+    hrefs
+      .map((href) => href.match(/\/blob\/[^/]+\/([^#?]+)/)?.[1])
+      .filter((path): path is string => !!path),
+  );
+  return new Set(
+    map.modules
+      .filter((item) =>
+        paths.has([map.folder, item.file].filter(Boolean).join("/")),
+      )
+      .map((item) => item.id),
+  );
+}
