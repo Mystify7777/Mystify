@@ -62,16 +62,23 @@ describe("dock", () => {
     expect(dockButton(title).getAttribute("data-state")).toBe("active");
   });
 
-  it("explains an app that is not built, and opens nothing", async () => {
-    const user = renderShell("recruiter");
-    const assistant = dockButton("Assistant");
+  it.each([
+    ["recruiter", "Get Help"],
+    ["explorer", "Observatory Guide"],
+    ["engineer", "System Assistant"],
+  ] as const)(
+    "opens the Assistant in %s mode, named %s",
+    async (mode, name) => {
+      const user = renderShell(mode);
+      const assistant = dockButton("Assistant");
 
-    expect(assistant.getAttribute("aria-disabled")).toBe("true");
-    await user.click(assistant);
+      expect(assistant.getAttribute("aria-disabled")).toBeNull();
+      await user.click(assistant);
 
-    expect(screen.getByText("Assistant isn't built yet.")).toBeTruthy();
-    expect(useObservatoryStore.getState().windows).toEqual([]);
-  });
+      expect(screen.getByRole("region", { name })).toBeTruthy();
+      expect(assistant.getAttribute("data-state")).toBe("active");
+    },
+  );
 
   it("opens the Terminal from the dock in Recruiter too", async () => {
     const user = renderShell("recruiter");
