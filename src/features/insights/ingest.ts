@@ -1,3 +1,5 @@
+import { getServerSession } from "next-auth";
+import { ownerAuth, ownerSession } from "@/features/owner/auth";
 import { parseActivity, parseFeedback } from "@mystify/insights/contract";
 import { saveActivity, saveFeedback } from "@mystify/insights/server";
 import { getProject } from "@/data/registry/store";
@@ -67,6 +69,13 @@ export async function ingest(request: Request, kind: keyof typeof limits) {
     if (kind === "analytics") {
       const entry = parseActivity(data, (id) => Boolean(getProject(id)));
       if (!entry) return fail(422, "invalid_activity");
+      // Decide at receipt so existing tabs follow sign-in and sign-out.
+      // Return the usual response without writing an owner sample.
+      if (headers.has("cookie")) {
+        const options = ownerAuth();
+        if (options && ownerSession(await getServerSession(options)))
+          return Response.json({ ok: true });
+      }
       await saveActivity(entry);
     } else {
       const entry = parseFeedback(data);

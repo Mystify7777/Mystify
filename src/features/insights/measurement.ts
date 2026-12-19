@@ -129,7 +129,7 @@ export function startMeasurement(visitorId: string, initial: Location | null) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(event),
       keepalive: true,
-      credentials: "omit",
+      credentials: "same-origin",
       referrerPolicy: "strict-origin",
     }).catch(() => {
       /* Optional measurement never interrupts the portfolio. */

@@ -1,8 +1,11 @@
+import { getServerSession } from "next-auth";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { POST as activity } from "@/app/api/analytics/route";
 import { POST as feedback } from "@/app/api/feedback/route";
 import { saveActivity, saveFeedback } from "@mystify/insights/server";
 
+vi.mock("server-only", () => ({}));
+vi.mock("next-auth", () => ({ getServerSession: vi.fn() }));
 vi.mock("@mystify/insights/server", () => ({
   saveActivity: vi.fn(),
   saveFeedback: vi.fn(),
@@ -114,4 +117,28 @@ it("uses the original Host when Next normalizes the loopback URL", async () => {
     body: JSON.stringify(hit),
   });
   expect((await activity(req)).status).toBe(200);
+});
+
+it("skips authenticated owner activity while accepting feedback and signed-out visits", async () => {
+  vi.stubEnv("NEXTAUTH_URL", "https://portfolio.test");
+  vi.stubEnv("NEXTAUTH_SECRET", "x".repeat(48));
+  vi.stubEnv("GITHUB_CLIENT_ID", "test");
+  vi.stubEnv("GITHUB_CLIENT_SECRET", "test");
+  const headers = { cookie: "next-auth.session-token=test" };
+  vi.mocked(getServerSession)
+    .mockResolvedValueOnce({ ownerId: "80870997" })
+    .mockResolvedValueOnce(null)
+    .mockResolvedValueOnce({ ownerId: "123" });
+  expect(await (await activity(request(hit, headers))).json()).toEqual({
+    ok: true,
+  });
+  expect(saveActivity).not.toHaveBeenCalled();
+  expect((await feedback(request(note, headers))).status).toBe(200);
+  expect(saveFeedback).toHaveBeenCalledOnce();
+  expect(getServerSession).toHaveBeenCalledOnce();
+  for (let i = 0; i < 2; i++) await activity(request(hit, headers));
+  expect(saveActivity).toHaveBeenCalledTimes(2);
+  await activity(request(hit));
+  expect(getServerSession).toHaveBeenCalledTimes(3);
+  expect(saveActivity).toHaveBeenCalledTimes(3);
 });
