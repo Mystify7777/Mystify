@@ -77,7 +77,7 @@ export function LabApp({ intent, mode, navigate, onOpenProject }: LabAppProps) {
       data-mode={view.mode}
       data-lens={view.lens}
       aria-label="Lab"
-      className="max-h-[min(70vh,640px)] space-y-5 overflow-y-auto pr-1"
+      className="min-h-0 flex-1 space-y-5 overflow-y-auto pr-1"
     >
       <header>
         <p
