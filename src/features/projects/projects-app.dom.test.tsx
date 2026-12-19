@@ -403,6 +403,7 @@ describe("Projects App: evolution", () => {
 
 describe("Projects App: unavailable states", () => {
   it("shows the project index when no project is selected", () => {
+    setMode("recruiter");
     render(<ProjectsApp projectId={null} />);
 
     expect(document.querySelector('[data-view="index"]')).not.toBeNull();
@@ -495,5 +496,99 @@ describe("Projects App: actions", () => {
       screen.getByRole("button", { name: "← Back to Engine Room" }),
     );
     expect(onReturn).toHaveBeenCalledOnce();
+  });
+});
+
+/** Mirrors the shell: it owns the selection, the app only reports requests. */
+function ShellHarness() {
+  const [id, setId] = React.useState<string | null>(null);
+  return (
+    <ProjectsApp
+      projectId={id}
+      onSelectProject={setId}
+      onShowIndex={() => setId(null)}
+    />
+  );
+}
+
+describe("Projects App: showcase", () => {
+  const showcase = () =>
+    screen.queryByRole("region", { name: "Projects showcase" });
+  const index = () => document.querySelector('[data-view="index"]');
+
+  it("opens Explorer on the Showcase, with the index one click away and back", async () => {
+    const user = userEvent.setup();
+    setMode("explorer");
+    render(<ProjectsApp projectId={null} />);
+
+    expect(showcase()).not.toBeNull();
+    expect(index()).toBeNull();
+
+    await user.click(
+      screen.getAllByRole("button", { name: "Browse all projects" })[0],
+    );
+    expect(showcase()).toBeNull();
+    expect(index()).not.toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Back to showcase" }));
+    expect(showcase()).not.toBeNull();
+  });
+
+  it("opens Recruiter on the index, and shows the Showcase only on request", async () => {
+    const user = userEvent.setup();
+    setMode("recruiter");
+    render(<ProjectsApp projectId={null} />);
+
+    expect(index()).not.toBeNull();
+    await user.click(screen.getByRole("button", { name: "Immersive" }));
+    expect(showcase()!.getAttribute("data-tone")).toBe("amber");
+
+    await user.click(screen.getByRole("button", { name: "Exit immersive" }));
+    expect(index()).not.toBeNull();
+  });
+
+  it("gives Engineer the index alone", () => {
+    setMode("engineer");
+    render(<ProjectsApp projectId={null} />);
+
+    expect(index()).not.toBeNull();
+    expect(showcase()).toBeNull();
+    expect(screen.queryByRole("button", { name: "Immersive" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Back to showcase" }),
+    ).toBeNull();
+  });
+
+  it("resets to each mode's own opening view when the mode changes", async () => {
+    const user = userEvent.setup();
+    setMode("recruiter");
+    render(<ProjectsApp projectId={null} />);
+    await user.click(screen.getByRole("button", { name: "Immersive" }));
+    expect(showcase()).not.toBeNull();
+
+    setMode("explorer");
+    expect(showcase()!.getAttribute("data-tone")).toBe("violet");
+    setMode("engineer");
+    expect(showcase()).toBeNull();
+    expect(index()).not.toBeNull();
+    setMode("recruiter");
+    expect(showcase()).toBeNull();
+  });
+
+  it("opens a project's detail from the Showcase, and returns to where it was", async () => {
+    const user = userEvent.setup();
+    setMode("explorer");
+    render(<ShellHarness />);
+
+    await user.click(
+      screen.getAllByRole("button", { name: /View details/ })[0],
+    );
+    expect(
+      document
+        .querySelector("article[data-project]")!
+        .getAttribute("data-project"),
+    ).toBe("aquaveda-v2");
+    await user.click(screen.getByRole("button", { name: "← All projects" }));
+    expect(showcase()).not.toBeNull();
   });
 });

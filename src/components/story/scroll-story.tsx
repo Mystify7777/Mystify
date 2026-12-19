@@ -15,6 +15,8 @@ export interface StoryChapter {
   /** Short name for the chapter index. */
   navLabel: string;
   content: ReactNode;
+  /** Room for a wide layout (media beside text). Default: a narrow column. */
+  wide?: boolean;
 }
 
 /** Seven hues per tone, so neighbouring chapters read as different places. */
@@ -263,7 +265,11 @@ export function ScrollStory({
             }
             className="flex min-h-[var(--story-height)] items-center px-6 py-16 sm:px-12"
           >
-            <div className="story-reveal mx-auto w-full max-w-xl">
+            <div
+              className={`story-reveal mx-auto w-full ${
+                chapter.wide ? "max-w-4xl" : "max-w-xl"
+              }`}
+            >
               {chapter.content}
             </div>
           </li>

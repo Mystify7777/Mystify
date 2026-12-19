@@ -57,8 +57,11 @@ describe.each(MODE_ORDER)("shell entry points in %s mode", (mode) => {
 
     await user.click(dock().getByRole("button", { name: "Projects" }));
 
+    // Explorer opens on the Showcase; the other modes on the index.
     expect(
-      projectsWindow()!.querySelector('[data-view="index"]'),
+      projectsWindow()!.querySelector(
+        mode === "explorer" ? "[data-story]" : '[data-view="index"]',
+      ),
     ).not.toBeNull();
     expect(dock().getAllByRole("button", { name: "Projects" })).toHaveLength(1);
   });
