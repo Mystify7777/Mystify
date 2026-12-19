@@ -22,7 +22,7 @@ describe("ModuleMapView", () => {
     expect(graph().querySelectorAll("[data-module]")).toHaveLength(14);
     expect(graph().querySelectorAll("[data-link]")).toHaveLength(23);
     expect(screen.getByLabelText("Module map").textContent).toMatch(
-      /14 files of the TrustScan service.*23 links, each an import read from the code at a599a1a/,
+      /14 files of the TrustScan service.*23 links, each a reference read from the code at a599a1a/,
     );
     expect(screen.getByLabelText("Module map").textContent).toMatch(
       /Most used: networkUtils\.js, used by 6/,
