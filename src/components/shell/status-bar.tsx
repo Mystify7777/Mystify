@@ -232,16 +232,13 @@ export function StatusBar({ onTogglePalette, onOpenProfile }: StatusBarProps) {
         <div className="flex h-full items-center gap-2">
           <button
             type="button"
-            aria-label="Mystify Observatory: reload"
+            // Starts with the abbreviation shown on a phone, for voice control.
+            aria-label="My, Mystify Observatory: reload"
             className={`whitespace-nowrap rounded px-1 text-sm italic [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:min-w-11  text-observatory-ink/80 motion-safe:transition-transform motion-safe:hover:scale-[1.04] hover:drop-shadow-[0_0_6px_currentColor] focus-visible:outline focus-visible:outline-1 ${LOGO_HOVER[mode ?? "recruiter"]}`}
             onClick={() => window.location.reload()}
           >
-            <span aria-hidden="true" className="min-[500px]:hidden">
-              My
-            </span>
-            <span aria-hidden="true" className="hidden min-[500px]:inline">
-              Mystify
-            </span>
+            <span className="min-[500px]:hidden">My</span>
+            <span className="hidden min-[500px]:inline">Mystify</span>
           </button>
           <ModeSwitch />
         </div>

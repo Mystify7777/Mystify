@@ -205,7 +205,7 @@ describe("StatusStrip mode variants", () => {
           onOpenTerminal={onOpenTerminal}
         />,
       );
-      const button = screen.getByRole("button", { name: "System log" });
+      const button = screen.getByRole("button", { name: /^System log/ });
       await user.click(button);
       return { user, button };
     };
@@ -242,7 +242,7 @@ describe("StatusStrip mode variants", () => {
       await user.click(document.body);
       expect(panel()).toBeNull();
 
-      await user.click(screen.getByRole("button", { name: "System log" }));
+      await user.click(screen.getByRole("button", { name: /^System log/ }));
       await user.click(
         screen.getByRole("button", { name: "Close system log" }),
       );

@@ -48,7 +48,7 @@ describe("Projects showcase", () => {
       const story = screen.getByRole("region", { name: "Projects showcase" });
       expect(story.getAttribute("data-tone")).toBe(tone);
       expect(
-        within(beat("aquaveda-v2:identity")).getByRole("heading", { level: 3 })
+        within(beat("aquaveda-v2:identity")).getByRole("heading", { level: 2 })
           .textContent,
       ).toBe("AquaVeda v2");
       view.unmount();

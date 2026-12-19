@@ -66,9 +66,9 @@ function Identity({
           {beat.statusLabel}
           {beat.identity ? ` · ${beat.identity}` : ""}
         </p>
-        <h3 className="text-3xl font-medium tracking-tight text-observatory-ink">
+        <h2 className="text-3xl font-medium tracking-tight text-observatory-ink">
           {beat.name}
-        </h3>
+        </h2>
         <p className="text-sm leading-6 text-observatory-ink/90">
           {beat.product}
         </p>
@@ -98,6 +98,7 @@ function Identity({
           <ProjectActionBar
             actions={actions}
             mode={mode}
+            name={beat.name}
             onLaunchLive={
               handlers.onLaunchLive
                 ? () => handlers.onLaunchLive?.(beat.projectId)

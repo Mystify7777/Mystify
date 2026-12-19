@@ -13,6 +13,8 @@ interface ProjectActionBarProps {
   onLaunchLive?: () => void;
   /** Opens the project's investigation. Without it that action is omitted. */
   onInspect?: () => void;
+  /** Names the landmark, so two action bars on a page are told apart. */
+  name?: string;
 }
 
 const BUTTON =
@@ -28,6 +30,7 @@ export function ProjectActionBar({
   mode,
   onLaunchLive,
   onInspect,
+  name,
 }: ProjectActionBarProps) {
   const accent = MODE_ACCENT[mode];
   const launch = actions.live && onLaunchLive ? actions.live : null;
@@ -48,7 +51,10 @@ export function ProjectActionBar({
   }
 
   return (
-    <section aria-label="Project actions" className="space-y-2">
+    <section
+      aria-label={name ? `${name} actions` : "Project actions"}
+      className="space-y-2"
+    >
       <div className="flex flex-wrap items-center gap-2">
         {launch ? (
           <button
