@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getProject } from "@/data/registry/store";
+import { investigationsFor } from "../investigation/registry";
 import { layoutColumns } from "./layout";
 import {
   MODULE_MAPS,
@@ -79,6 +80,22 @@ describe("module maps", () => {
     expect(
       map.links.some((l) => l.from === "service" && l.to === "event-repo"),
     ).toBe(false); // the repository is handed to the service, not imported
+  });
+
+  it("ShopStock's investigation steps land on its map where they cite mapped files", () => {
+    const map = moduleMapFor("shopstock")!;
+    const inv = investigationsFor("shopstock")[0];
+    const onMap = inv.steps
+      .filter(
+        (step) =>
+          citedModuleIds(
+            map,
+            step.evidence.map((link) => link.href),
+          ).size > 0,
+      )
+      .map((step) => step.id);
+    // "replay" cites only recomputeQuantityFromEvents.js, which is outside the slice
+    expect(onMap).toEqual(["record", "project", "commit", "undo", "send"]);
   });
 
   it("DevLens has a workspace overview and a drill-down into @devlens/panel", () => {
