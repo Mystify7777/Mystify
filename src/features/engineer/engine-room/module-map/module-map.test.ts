@@ -33,7 +33,7 @@ describe("module maps", () => {
       for (const item of map.modules) {
         expect(item.description.trim().length, item.id).toBeGreaterThan(10);
         expect(moduleUrl(map, item)).toBe(
-          `https://github.com/${repository?.owner}/${repository?.repo}/blob/${map.revision}/${map.folder}/${item.file}`,
+          `https://github.com/${repository?.owner}/${repository?.repo}/blob/${map.revision}/${[map.folder, item.file].filter(Boolean).join("/")}`,
         );
       }
     },
@@ -41,7 +41,76 @@ describe("module maps", () => {
 
   it("exists only where a map was read", () => {
     expect(moduleMapFor("cybershield")?.modules.length).toBe(14);
-    expect(moduleMapFor("stocksphere")).toBeUndefined();
+    expect(moduleMapFor("halotask")?.modules.length).toBe(15);
+    expect(moduleMapFor("stocksphere")?.modules.length).toBe(15);
+    expect(moduleMapFor("aquaveda-v2")?.modules.length).toBe(18);
+    expect(moduleMapFor("devlens")?.modules.length).toBe(7);
+    expect(moduleMapFor("mystify")).toBeUndefined();
+  });
+
+  it("DevLens: packages shown by their entry files; only the playground uses the libraries", () => {
+    const map = moduleMapFor("devlens")!;
+    expect(map.folder).toBe("");
+    expect(map.unit).toBe("package");
+    expect(map.links).toHaveLength(11);
+    const usedBy = (id: string) =>
+      map.links.filter((link) => link.to === id).length;
+    expect(usedBy("core")).toBe(6);
+    expect(usedBy("playground")).toBe(0);
+    for (const id of ["network", "console", "runtime", "react", "panel"]) {
+      expect(map.links.filter((link) => link.to === id)).toEqual([
+        { from: "playground", to: id },
+      ]);
+    }
+    const url = moduleUrl(
+      map,
+      map.modules.find((item) => item.id === "core")!,
+    );
+    expect(url).toMatch(
+      /\/blob\/[0-9a-f]{40}\/packages\/core\/src\/index\.ts$/,
+    );
+  });
+
+  it("AquaVeda v2: a slice across folders, linked by what each file imports", () => {
+    const map = moduleMapFor("aquaveda-v2")!;
+    expect(map.links).toHaveLength(32);
+    const usedBy = (id: string) =>
+      map.links.filter((link) => link.to === id).length;
+    expect(usedBy("auth.service")).toBe(0);
+    expect(usedBy("errors")).toBe(5);
+    expect(usedBy("account-state")).toBe(5);
+    // Files come from several folders under server/src.
+    expect(new Set(map.modules.map((item) => item.file.split("/")[0]))).toEqual(
+      new Set(["services", "models", "domain", "config"]),
+    );
+  });
+
+  it.each(MODULE_MAPS.map((item) => [item.projectId, item] as const))(
+    "%s: nodes of neighbouring columns are never level",
+    (_id, map) => {
+      const { placed, lanes } = layoutColumns(map);
+      for (const a of placed) {
+        expect(a.y).toBeGreaterThan(0);
+        expect(a.y).toBeLessThan(100);
+        for (const b of placed.filter((item) => item.column === a.column + 1)) {
+          expect(Math.abs(a.y - b.y)).toBeGreaterThanOrEqual(88 / lanes - 1e-9);
+        }
+      }
+    },
+  );
+
+  it("StockSphere: the numbers the page states come from the links", () => {
+    const map = moduleMapFor("stocksphere")!;
+    expect(map.links).toHaveLength(21);
+    const usedBy = (id: string) =>
+      map.links.filter((link) => link.to === id).length;
+    expect(usedBy("ProductRepository")).toBe(4);
+    expect(usedBy("ShopRepository")).toBe(4);
+    // Files are listed by path under the folder; controllers, entities, DTOs and enums are not modules.
+    expect(map.modules.every((item) => item.file.endsWith(".java"))).toBe(true);
+    expect(map.modules.map((item) => item.file).join()).not.toMatch(
+      /controller|entity|dto/,
+    );
   });
 
   it("CyberShield: the numbers the page states come from the links", () => {

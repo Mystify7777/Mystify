@@ -147,7 +147,7 @@ export const SnapshotCard = React.forwardRef<HTMLElement>(
         ref={ref}
         role="dialog"
         aria-label="Session snapshot"
-        className="absolute left-1/2 top-8 z-[1150] w-72 max-w-[calc(100vw-1rem)] -translate-x-1/2 space-y-2 rounded-xl border border-observatory-cyan/30 bg-observatory-elevated p-3 text-left shadow-2xl"
+        className="absolute left-1/2 top-8 [@media(pointer:coarse)]:top-10 z-[1150] w-72 max-w-[calc(100vw-1rem)] -translate-x-1/2 space-y-2 rounded-xl border border-observatory-cyan/30 bg-observatory-elevated p-3 text-left shadow-2xl"
       >
         <Rows extended={false} />
         <p className="border-t border-white/10 pt-2 text-[10px]">{NOTE}</p>

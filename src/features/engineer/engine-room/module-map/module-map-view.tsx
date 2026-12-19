@@ -14,7 +14,7 @@ export function ModuleMapView({ map }: { map: ModuleMap }) {
   const [active, setActive] = useState<string | null>(null);
   const [asking, setAsking] = useState<ModuleNode | null>(null);
 
-  const { placed } = useMemo(() => layoutColumns(map), [map]);
+  const { placed, lanes } = useMemo(() => layoutColumns(map), [map]);
   const at = useMemo(
     () => new Map(placed.map((item) => [item.id, item])),
     [placed],
@@ -37,9 +37,14 @@ export function ModuleMapView({ map }: { map: ModuleMap }) {
     return { byId, uses, usedBy, mostUsed };
   }, [map]);
 
-  const fileOf = (id: string) => byId.get(id)?.file ?? id;
+  const unit = map.unit ?? "file";
+  const nameOf = (item: ModuleNode) => item.label ?? item.file;
+  const fileOf = (id: string) => {
+    const item = byId.get(id);
+    return item ? nameOf(item) : id;
+  };
   const files = (ids: string[] | undefined) =>
-    ids?.length ? ids.map(fileOf).join(", ") : "none";
+    ids?.length ? ids.map(fileOf).join(", ") : `none of these ${unit}s`;
 
   const current = active ? byId.get(active) : undefined;
   const related = (id: string) =>
@@ -60,16 +65,18 @@ export function ModuleMapView({ map }: { map: ModuleMap }) {
       <div>
         <h3 className="font-medium">Module map</h3>
         <p className="text-xs text-observatory-muted">
-          The {plural(map.modules.length, "file")} of {map.scope}, and which use
-          which. Read left to right: each file uses files in the columns to its
-          right. {plural(map.links.length, "link")}, each an import read from
-          the code at {map.revision.slice(0, 7)}.
+          The {plural(map.modules.length, unit)} of {map.scope}, and which use
+          which. Read left to right: each {unit} uses the {unit}s in the columns
+          to its right. {plural(map.links.length, "link")}, each a reference
+          read from the code at {map.revision.slice(0, 7)}.
         </p>
       </div>
 
       <div
         data-module-map-graph
-        className="relative hidden h-[30rem] w-full overflow-hidden rounded-xl border border-white/10 bg-white/[0.02] md:block"
+        // 2.75rem a lane keeps neighbouring nodes apart.
+        style={{ height: `${lanes * 2.75}rem` }}
+        className="relative hidden w-full overflow-hidden rounded-xl border border-white/10 bg-white/[0.02] md:block"
       >
         <svg
           aria-hidden="true"
@@ -134,7 +141,11 @@ export function ModuleMapView({ map }: { map: ModuleMap }) {
                       : "border-white/20 text-observatory-ink"
               }`}
             >
-              {item.file.replace(/\.[^.]+$/, "")}
+              {item.label ??
+                item.file
+                  .split("/")
+                  .pop()!
+                  .replace(/\.[^.]+$/, "")}
             </button>
           );
         })}
@@ -185,18 +196,19 @@ export function ModuleMapView({ map }: { map: ModuleMap }) {
       </ul>
 
       <p className="text-xs text-observatory-muted">
-        Dashed lines reach a file through a re-export.{" "}
+        {map.links.some((link) => link.via) &&
+          "Dashed lines reach a file through a re-export. "}
         {mostUsed.length === 1 ? "Most used" : "Most used (tied)"}:{" "}
-        {mostUsed.map((m) => m.file).join(", ")}, used by{" "}
-        {usedBy.get(mostUsed[0]!.id)?.length ?? 0}. Only imports between these
-        files are shown: not calls to other folders, other services, or the
-        database.
+        {mostUsed.map((m) => m.label ?? m.file.split("/").pop()).join(", ")},
+        used by {usedBy.get(mostUsed[0]!.id)?.length ?? 0}. Only references
+        between these {unit}s are shown: not calls to other folders, other
+        services, or the database.
       </p>
 
       {asking && (
         <ModalOverlay title="Open on GitHub?" onClose={() => setAsking(null)}>
           <p className="font-mono text-xs text-observatory-cyan">
-            {map.folder}/{asking.file}
+            {[map.folder, asking.file].filter(Boolean).join("/")}
           </p>
           <p className="mt-2">{asking.description}</p>
           <p className="mt-2 text-xs text-observatory-muted">

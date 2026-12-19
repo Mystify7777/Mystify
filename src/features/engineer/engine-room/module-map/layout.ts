@@ -1,5 +1,10 @@
 import type { ModuleMap } from "./types";
 
+/** Lanes below this leave the map short and the nodes crowded. */
+const MIN_LANES = 12;
+/** Percent kept clear at the top and bottom, for nodes whose label wraps. */
+const EDGE = 6;
+
 export interface Placed {
   id: string;
   /** 0 is left: modules nothing else uses. Each step right is one level deeper. */
@@ -14,11 +19,14 @@ export interface Placed {
 /**
  * Columns by how deep a module sits in the chain of uses: a module goes one
  * column right of the deepest module that uses it. Within a column, modules
- * keep the order the map lists them in. Needs the links to have no cycle.
+ * keep the order the map lists them in, spread over the lanes of their column
+ * parity. Needs the links to have no cycle.
  */
 export function layoutColumns(map: ModuleMap): {
   placed: Placed[];
   columns: number;
+  /** How many evenly spaced rows the map is divided into. */
+  lanes: number;
 } {
   const usersOf = new Map<string, string[]>();
   for (const { from, to } of map.links) {
@@ -45,14 +53,21 @@ export function layoutColumns(map: ModuleMap): {
   const members = Array.from({ length: columns }, (): string[] => []);
   for (const item of map.modules) members[columnOf(item.id)]!.push(item.id);
 
+  // Even columns use the even lanes and odd columns the odd ones, so two
+  // modules in neighbouring columns are never level, however wide their labels.
+  const tallest = Math.max(...members.map((ids) => ids.length));
+  const lanes = Math.max(MIN_LANES, tallest * 2);
   const placed = members.flatMap((ids, column) =>
-    ids.map((id, row) => ({
-      id,
-      column,
-      row,
-      x: columns === 1 ? 50 : 12 + (76 * column) / (columns - 1),
-      y: ((row + 1) / (ids.length + 1)) * 100,
-    })),
+    ids.map((id, row) => {
+      const slot = Math.floor(((row + 0.5) / ids.length) * (lanes / 2));
+      return {
+        id,
+        column,
+        row,
+        x: columns === 1 ? 50 : 12 + (76 * column) / (columns - 1),
+        y: EDGE + ((100 - 2 * EDGE) * (slot * 2 + (column % 2) + 0.5)) / lanes,
+      };
+    }),
   );
-  return { placed, columns };
+  return { placed, columns, lanes };
 }

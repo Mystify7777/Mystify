@@ -42,6 +42,7 @@ import {
   type LaunchRequest,
 } from "@/components/shell/apps/registry";
 import { getProjects } from "@/data/registry/store";
+import { investigationsFor } from "@/features/engineer/engine-room/investigation/registry";
 import {
   LiveProjectFrame,
   OpenInNewTab,
@@ -79,7 +80,7 @@ const CONTACT_WINDOW = {
 };
 
 const SHELL_BUTTON =
-  "rounded-xl border border-white/10 px-4 py-2 font-mono text-xs text-observatory-muted transition duration-observatory hover:bg-white/5 hover:text-observatory-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-observatory-amber";
+  "rounded-xl border border-white/10 px-4 py-2 [@media(pointer:coarse)]:min-h-11 font-mono text-xs text-observatory-muted transition duration-observatory hover:bg-white/5 hover:text-observatory-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-observatory-amber";
 
 // The shell owns which project the shared Projects App shows. Recruiter cards
 // and the evolution chain both request a project through the same callback.
@@ -496,6 +497,24 @@ export function ObservatoryShell() {
     [openProjects, showProjectsIndex],
   );
   useShellCommands(projectCommands);
+
+  // Into a project's investigations, for the Journey's chapters. Not a Palette
+  // entry: the Palette already reaches the Engine Room, and the Journey is
+  // where this one makes sense.
+  const inspectCommands = useMemo(
+    () =>
+      getProjects()
+        .filter((project) => investigationsFor(project.id).length > 0)
+        .map((project) => ({
+          id: `projects.inspect.${project.id}`,
+          label: `Inspect ${projectLabel(project)} in the Engine Room`,
+          description: "Switches to Engineer mode.",
+          palette: false as const,
+          execute: () => inspectInEngineer(project.id),
+        })),
+    [inspectInEngineer],
+  );
+  useShellCommands(inspectCommands);
 
   const command = useMemo(
     () => ({

@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   BACKGROUNDS,
@@ -35,8 +36,7 @@ describe("view source", () => {
     expect(viewSourceUrl("gateway")).toContain("/blob/master/src/");
   });
 
-  it("only links to files that exist in the repository", async () => {
-    const { existsSync } = await import("node:fs");
+  it("only links to files that exist in the repository", () => {
     for (const env of [
       "gateway",
       "recruiter",
@@ -77,9 +77,16 @@ describe("pickBackground", () => {
     expect(pickBackground(three, "/a.webp", () => 0.99)).toBe("/c.webp");
   });
 
-  it("lists each screen's default first, as globals.css uses it", () => {
-    expect(BACKGROUNDS.engineer[0]).toBe("/images/backgrounds/engineer.webp");
-  });
+  it.each(Object.entries(BACKGROUNDS))(
+    "lists the CSS default first and distinct files that exist for %s",
+    (environment, images) => {
+      expect(images[0]).toBe(`/images/backgrounds/${environment}.webp`);
+      expect(new Set(images).size).toBe(images.length);
+      for (const url of images) {
+        expect(existsSync(`public${url}`), url).toBe(true);
+      }
+    },
+  );
 });
 
 describe("resetAnimations", () => {

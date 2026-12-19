@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { investigationsFor } from "@/features/engineer/engine-room/investigation/registry";
 import type {
   JourneyChapter,
   Statement,
@@ -38,8 +39,27 @@ function useRun() {
 }
 
 /** One chapter's words. Layout only: the text all comes from the model. */
-export function JourneyChapterView({ chapter }: { chapter: JourneyChapter }) {
+export function JourneyChapterView({
+  chapter,
+  evidence = false,
+}: {
+  chapter: JourneyChapter;
+  /** Offer the investigations of this chapter's projects. */
+  evidence?: boolean;
+}) {
   const run = useRun();
+  const investigations = evidence
+    ? chapter.projects.flatMap((project) => {
+        const inspect = run(`projects.inspect.${project.id}`);
+        return inspect
+          ? investigationsFor(project.id).map((item) => ({
+              key: `${project.id}/${item.id}`,
+              label: `${project.name}: ${item.title}`,
+              inspect,
+            }))
+          : [];
+      })
+    : [];
   const destinations = chapter.destinations.filter((item) =>
     run(item.commandId),
   );
@@ -143,6 +163,28 @@ export function JourneyChapterView({ chapter }: { chapter: JourneyChapter }) {
               Explore {project.name}
             </button>
           ))}
+        </div>
+      ) : null}
+
+      {investigations.length > 0 ? (
+        <div className="space-y-1 pt-1" data-actions="evidence">
+          <p className={EYEBROW}>The evidence</p>
+          <div className="flex flex-wrap gap-2">
+            {investigations.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                className={ACTION}
+                style={ACTION_STYLE}
+                onClick={item.inspect}
+              >
+                Inspect: {item.label}
+              </button>
+            ))}
+          </div>
+          <p className="font-mono text-[11px] text-observatory-muted">
+            Opens the Engine Room, which is part of Engineer mode.
+          </p>
         </div>
       ) : null}
 

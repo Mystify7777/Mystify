@@ -11,8 +11,9 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { JourneyApp } from "@/features/journey/journey-app";
+import { JourneyStory } from "@/features/journey/journey-story";
 import { ProfileApp } from "@/features/profile/profile-app";
 import { useObservatoryStore } from "@/state/use-observatory-store";
 
@@ -313,5 +314,233 @@ describe("Journey link in the Profile", () => {
 
     expect(document.querySelector('[data-section="journey"]')).toBeNull();
     expect(screen.queryByRole("button", { name: "Immersive" })).toBeNull();
+  });
+});
+
+/**
+ * jsdom has no layout. Chapters are 1000px tall in a 1000px window, stacked
+ * from the top, and the window scrolls them past a middle line.
+ */
+const scrollTo = vi.fn();
+const scrolled = new WeakMap<object, number>();
+function mockLayout() {
+  scrollTo.mockReset();
+  scrollTo.mockImplementation(function (this: HTMLElement, { top }) {
+    scrolled.set(this, top);
+  });
+  HTMLElement.prototype.scrollTo = scrollTo as never;
+  Object.defineProperty(HTMLElement.prototype, "scrollTop", {
+    configurable: true,
+    get(this: HTMLElement) {
+      return scrolled.get(this) ?? 0;
+    },
+    set(this: HTMLElement, value: number) {
+      scrolled.set(this, value);
+    },
+  });
+  Object.defineProperty(HTMLElement.prototype, "clientHeight", {
+    configurable: true,
+    get: () => 1000,
+  });
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: HTMLElement) {
+      const index = [...document.querySelectorAll("[data-chapter]")].indexOf(
+        this,
+      );
+      const top = index < 0 ? 0 : index * 1000 - (scrolled.get(story()) ?? 0);
+      const height = index < 0 ? 0 : 1000;
+      return {
+        top,
+        bottom: top + height,
+        left: 0,
+        right: 0,
+        width: 0,
+        height,
+        x: 0,
+        y: top,
+        toJSON: () => ({}),
+      };
+    },
+  );
+}
+const story = () => screen.getByRole("region", { name: "Journey story" });
+const chapterIds = () =>
+  [...document.querySelectorAll("[data-chapter]")].map((node) =>
+    node.getAttribute("data-chapter")!,
+  );
+const active = () => story().dataset.active;
+const readTo = async (index: number) => {
+  scrolled.set(story(), index * 1000);
+  act(() => {
+    story().dispatchEvent(new Event("scroll"));
+  });
+  await waitFor(() => expect(active()).toBe(String(index)));
+};
+
+describe("JourneyApp keeps the reader's place", () => {
+  it("opens on the chapter it is asked for, with no scrolling to watch", () => {
+    mockLayout();
+    render(<JourneyApp intent={{ view: "business" }} />);
+    const index = chapterIds().indexOf("business");
+
+    expect(index).toBeGreaterThan(0);
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(scrollTo).toHaveBeenCalledWith({
+      top: index * 1000,
+      behavior: "auto",
+    });
+    expect(active()).toBe(String(index));
+  });
+
+  it("opens at the start with no request, or one for a chapter that is gone", () => {
+    mockLayout();
+    render(<JourneyApp intent={{ view: "removed-chapter" }} />);
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(active()).toBe("0");
+  });
+
+  it("says which chapter the reader moved to, and not the one it opened on", async () => {
+    mockLayout();
+    const navigate = vi.fn();
+    render(<JourneyApp intent={{ view: "business" }} navigate={navigate} />);
+    expect(navigate).not.toHaveBeenCalled();
+
+    await readTo(chapterIds().indexOf("community"));
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith({ view: "community" });
+  });
+
+  it("does not scroll the reader back to a chapter it has just reported", async () => {
+    mockLayout();
+    const navigate = vi.fn();
+    const view = render(<JourneyApp navigate={navigate} />);
+    await readTo(2);
+    await readTo(3);
+    scrollTo.mockClear();
+
+    // The shell hands back the earlier report after the reader moved on.
+    view.rerender(
+      <JourneyApp intent={{ view: chapterIds()[2] }} navigate={navigate} />,
+    );
+    view.rerender(
+      <JourneyApp intent={{ view: chapterIds()[3] }} navigate={navigate} />,
+    );
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(active()).toBe("3");
+  });
+
+  it("goes to a chapter another part of the app asks for, even one visited before", async () => {
+    mockLayout();
+    const navigate = vi.fn();
+    const view = render(<JourneyApp navigate={navigate} />);
+    await readTo(2);
+    view.rerender(
+      <JourneyApp intent={{ view: chapterIds()[2] }} navigate={navigate} />,
+    );
+    await readTo(5);
+    view.rerender(
+      <JourneyApp intent={{ view: chapterIds()[5] }} navigate={navigate} />,
+    );
+    scrollTo.mockClear();
+
+    view.rerender(
+      <JourneyApp intent={{ view: chapterIds()[2] }} navigate={navigate} />,
+    );
+    expect(scrollTo).toHaveBeenCalledWith({ top: 2000, behavior: "smooth" });
+  });
+});
+
+describe("JourneyApp while hidden", () => {
+  let resized: () => void;
+  let height = 1000;
+  beforeEach(() => {
+    mockLayout();
+    height = 1000;
+    Object.defineProperty(HTMLElement.prototype, "clientHeight", {
+      configurable: true,
+      get: () => height,
+    });
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          resized = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("neither moves nor reports its chapter while it has no size", async () => {
+    const navigate = vi.fn();
+    render(<JourneyApp navigate={navigate} />);
+    await readTo(3);
+    navigate.mockClear();
+
+    height = 0;
+    scrolled.set(story(), 0); // what a browser does to a hidden element
+    act(() => {
+      story().dispatchEvent(new Event("scroll"));
+      window.dispatchEvent(new Event("resize"));
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(story().dataset.active).toBe("3");
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("puts the reader back on their chapter when it is shown again", async () => {
+    render(<JourneyApp />);
+    await readTo(3);
+    height = 0;
+    act(() => resized());
+    scrolled.set(story(), 0);
+    scrollTo.mockClear();
+
+    height = 1000;
+    act(() => resized());
+    expect(scrollTo).toHaveBeenCalledWith({ top: 3000, behavior: "auto" });
+  });
+});
+
+describe("JourneyApp offers the evidence", () => {
+  const inspect = () => {
+    const run = {
+      halotask: register("projects.inspect.halotask"),
+      cybershield: register("projects.inspect.cybershield"),
+      // A project with no investigation is never given the command.
+    };
+    return run;
+  };
+
+  it("for the projects that have investigations, where the command exists", async () => {
+    const run = inspect();
+    render(<JourneyApp />);
+
+    const buttons = screen.getAllByRole("button", { name: /^Inspect: / });
+    expect(buttons.map((button) => button.textContent)).toEqual([
+      expect.stringMatching(/CyberShield: /),
+      expect.stringMatching(/HaloTask Pro: The queue is a promise/),
+    ]);
+    expect(
+      screen.getAllByText(
+        "Opens the Engine Room, which is part of Engineer mode.",
+      ),
+    ).toHaveLength(2);
+
+    await userEvent.setup().click(buttons[1]);
+    expect(run.halotask).toHaveBeenCalledOnce();
+    expect(run.cybershield).not.toHaveBeenCalled();
+  });
+
+  it("not when the command is missing, or in the Recruiter's Immersive story", () => {
+    render(<JourneyApp />);
+    expect(screen.queryByRole("button", { name: /^Inspect: / })).toBeNull();
+    cleanup();
+
+    inspect();
+    render(<JourneyStory />);
+    expect(screen.queryByRole("button", { name: /^Inspect: / })).toBeNull();
   });
 });

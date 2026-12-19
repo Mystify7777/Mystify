@@ -9,6 +9,8 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ShellContextMenu } from "./context-menu";
+import { BACKGROUNDS } from "./context-menu-model";
+import { EnvironmentBackground } from "./environment-background";
 import { OPEN_MODE_SWITCH_EVENT } from "./mode-switch";
 import {
   INTRO_SEEN_KEY,
@@ -220,15 +222,30 @@ describe("actions", () => {
     expect(screen.queryByRole("menuitem", { name: "Switch mode" })).toBeNull();
   });
 
-  it("leaves Change background disabled while a screen has one image", () => {
-    setup();
-    openMenu();
-    const item = screen.getByRole("menuitem", { name: "Change background" });
-    expect(item.getAttribute("aria-disabled")).toBe("true");
-    fireEvent.click(item);
-    // A disabled item does nothing and keeps the menu open.
-    expect(screen.getByRole("menu")).toBeTruthy();
-  });
+  it.each([null, "recruiter", "explorer", "engineer"] as const)(
+    "changes the visible background without repeating it for mode %s",
+    (mode) => {
+      setup({ mode });
+      const { container } = render(<EnvironmentBackground mode={mode} />);
+      const backdrop =
+        container.querySelector<HTMLElement>(".observatory-env")!;
+      const images = BACKGROUNDS[mode ?? "gateway"].map(
+        (url) => `url("${url}")`,
+      );
+      let current = images[0];
+      for (let i = 0; i < 2; i++) {
+        openMenu();
+        fireEvent.click(
+          screen.getByRole("menuitem", { name: "Change background" }),
+        );
+        expect(screen.queryByRole("menu")).toBeNull();
+        const next = backdrop.style.getPropertyValue("--env-image");
+        expect(images).toContain(next);
+        expect(next).not.toBe(current);
+        current = next;
+      }
+    },
+  );
 
   it("links to source and the new-issue page", () => {
     setup();

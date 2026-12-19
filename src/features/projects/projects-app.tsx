@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { getProject, getProjects } from "@/data/registry/store";
 import { DEFAULT_MODE } from "@/features/projects/depth";
 import { buildProjectIndex } from "@/features/projects/index-model";
 import { projectLabel } from "@/features/projects/portfolio";
 import { buildProjectActions } from "@/features/projects/project-actions";
 import { ProjectIndex } from "@/features/projects/project-index";
+import { ProjectShowcase } from "@/features/projects/project-showcase";
 import { ProjectView } from "@/features/projects/project-view";
 import { buildProjectView } from "@/features/projects/view-model";
 import { useObservatoryStore } from "@/state/use-observatory-store";
@@ -45,6 +46,12 @@ export function ProjectsApp({
   origin,
 }: ProjectsAppProps) {
   const mode = useObservatoryStore((state) => state.mode) ?? DEFAULT_MODE;
+  // Explorer opens on the Showcase and can browse the index; Recruiter opens
+  // on the index and can switch the Showcase on; Engineer has the index only.
+  const showcaseMode = mode === "engineer" ? null : mode;
+  const [wantsShowcase, setWantsShowcase] = useState(mode === "explorer");
+  useEffect(() => setWantsShowcase(mode === "explorer"), [mode]);
+  const showcase = showcaseMode !== null && wantsShowcase;
   const project = projectId ? getProject(projectId) : undefined;
 
   const projectModel = useMemo(
@@ -79,7 +86,9 @@ export function ProjectsApp({
   const regionLabel = project
     ? projectLabel(project)
     : projectId === null
-      ? "Project index"
+      ? showcase
+        ? "Showcase view"
+        : "Project index"
       : "Project not found";
 
   return (
@@ -90,11 +99,49 @@ export function ProjectsApp({
       tabIndex={-1}
       className="max-h-[min(70vh,640px)] overflow-y-auto pr-1 outline-none"
     >
-      {indexModel ? (
-        <ProjectIndex
-          model={indexModel}
-          onOpenProject={(id) => onSelectProject?.(id)}
-        />
+      {indexModel && showcase && showcaseMode ? (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-observatory-muted">
+              {showcaseMode === "explorer" ? "Showcase" : "Immersive"}
+            </p>
+            <button
+              type="button"
+              onClick={() => setWantsShowcase(false)}
+              className={BACK_BUTTON}
+            >
+              {showcaseMode === "explorer"
+                ? "Browse all projects"
+                : "Exit immersive"}
+            </button>
+          </div>
+          <ProjectShowcase
+            mode={showcaseMode}
+            height="min(56dvh, 480px)"
+            onSelectProject={(id) => onSelectProject?.(id)}
+            onLaunchLive={onLaunchLive}
+            onInspect={onInspect}
+            onBrowseAll={() => setWantsShowcase(false)}
+          />
+        </div>
+      ) : indexModel ? (
+        <div className="space-y-3">
+          {showcaseMode ? (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setWantsShowcase(true)}
+                className={BACK_BUTTON}
+              >
+                {showcaseMode === "explorer" ? "Back to showcase" : "Immersive"}
+              </button>
+            </div>
+          ) : null}
+          <ProjectIndex
+            model={indexModel}
+            onOpenProject={(id) => onSelectProject?.(id)}
+          />
+        </div>
       ) : (
         <div className="space-y-5">
           {onShowIndex || origin ? (
