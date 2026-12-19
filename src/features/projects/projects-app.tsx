@@ -9,6 +9,7 @@ import { buildProjectActions } from "@/features/projects/project-actions";
 import { ProjectIndex } from "@/features/projects/project-index";
 import { ProjectShowcase } from "@/features/projects/project-showcase";
 import { ProjectView } from "@/features/projects/project-view";
+import { useFillHeight } from "@/features/projects/use-fill-height";
 import { buildProjectView } from "@/features/projects/view-model";
 import { useObservatoryStore } from "@/state/use-observatory-store";
 
@@ -71,6 +72,12 @@ export function ProjectsApp({
   // into the new view. Skipped on first render so opening the window does not
   // steal focus.
   const regionRef = useRef<HTMLDivElement>(null);
+  const showcaseHeaderRef = useRef<HTMLDivElement>(null);
+  // The showcase card fills its window, however large the window is.
+  const fill = useFillHeight(regionRef, showcaseHeaderRef, {
+    min: 320,
+    enabled: showcase,
+  });
   const firstRender = useRef(true);
   useEffect(() => {
     if (firstRender.current) {
@@ -97,11 +104,14 @@ export function ProjectsApp({
       role="region"
       aria-label={regionLabel}
       tabIndex={-1}
-      className="max-h-[min(70vh,640px)] overflow-y-auto pr-1 outline-none"
+      className="min-h-0 flex-1 overflow-y-auto pr-1 outline-none"
     >
       {indexModel && showcase && showcaseMode ? (
         <div className="space-y-3">
-          <div className="flex items-center justify-between gap-3">
+          <div
+            ref={showcaseHeaderRef}
+            className="flex items-center justify-between gap-3"
+          >
             <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-observatory-muted">
               {showcaseMode === "explorer" ? "Showcase" : "Immersive"}
             </p>
@@ -117,7 +127,7 @@ export function ProjectsApp({
           </div>
           <ProjectShowcase
             mode={showcaseMode}
-            height="min(56dvh, 480px)"
+            height={fill ? `${fill}px` : "min(56dvh, 480px)"}
             onSelectProject={(id) => onSelectProject?.(id)}
             onLaunchLive={onLaunchLive}
             onInspect={onInspect}
