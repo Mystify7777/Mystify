@@ -14,7 +14,7 @@ export function ModuleMapView({ map }: { map: ModuleMap }) {
   const [active, setActive] = useState<string | null>(null);
   const [asking, setAsking] = useState<ModuleNode | null>(null);
 
-  const { placed } = useMemo(() => layoutColumns(map), [map]);
+  const { placed, lanes } = useMemo(() => layoutColumns(map), [map]);
   const at = useMemo(
     () => new Map(placed.map((item) => [item.id, item])),
     [placed],
@@ -69,7 +69,9 @@ export function ModuleMapView({ map }: { map: ModuleMap }) {
 
       <div
         data-module-map-graph
-        className="relative hidden h-[30rem] w-full overflow-hidden rounded-xl border border-white/10 bg-white/[0.02] md:block"
+        // 2.75rem a lane keeps neighbouring nodes apart.
+        style={{ height: `${lanes * 2.75}rem` }}
+        className="relative hidden w-full overflow-hidden rounded-xl border border-white/10 bg-white/[0.02] md:block"
       >
         <svg
           aria-hidden="true"

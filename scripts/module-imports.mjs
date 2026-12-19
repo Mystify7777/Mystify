@@ -1,6 +1,11 @@
 // Lists which source files of one folder use which others, from their imports.
 //
 // Usage: node module-imports.mjs <checkout> <folder> [barrel ...]
+//        node module-imports.mjs <checkout> <folder> --reach <file ...>
+//
+// With --reach the map is not a folder but a slice: the named files (relative
+// to <folder>) and everything they depend on, however deep. A dependency
+// outside <folder> is an error, not silently dropped.
 //
 // Supported, and followed when the target is a relative path:
 //   import { a, b as c } from "./x"      import d from "./x"
@@ -28,16 +33,24 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 
-const [root, folder, ...barrels] = process.argv.slice(2);
+const args = process.argv.slice(2);
+const [root, folder] = args;
+const reachAt = args.indexOf("--reach");
+const reach = reachAt === -1 ? null : args.slice(reachAt + 1);
+const barrels = reach ? [] : args.slice(2);
 const dir = resolve(root, folder);
-const files = readdirSync(dir)
-  .filter(
-    (name) =>
-      /\.(js|ts|tsx)$/.test(name) &&
-      !name.includes(".test.") &&
-      !barrels.includes(name),
-  )
-  .sort();
+// One folder: its source files. With --reach: the starting files, and every file
+// they depend on, found as the imports are read.
+const files = reach
+  ? [...reach]
+  : readdirSync(dir)
+      .filter(
+        (name) =>
+          /\.(js|ts|tsx)$/.test(name) &&
+          !name.includes(".test.") &&
+          !barrels.includes(name),
+      )
+      .sort();
 
 const read = (file) => readFileSync(file, "utf8");
 const here = (file) => relative(dir, file);
@@ -68,6 +81,12 @@ const IMPORT_FROM =
 const IMPORT_BARE = /^[ \t]*import\s*["']([^"']+)["']/gm;
 const EXPORT_FROM =
   /^[ \t]*export\s+(type\s+)?(\*(?:\s+as\s+[\w$]+)?|\{[^}]*\})\s*from\s*["']([^"']+)["']/gm;
+// Strings are kept, comments dropped: a comment that says "this import (..." or a
+// JSDoc `import("pkg").Type` is not a load of a file.
+const COMMENTS =
+  /("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
+const withoutComments = (source) =>
+  source.replace(COMMENTS, (m, kept) => kept ?? " ");
 const DYNAMIC = /(?<![\w$.])(?:import|require)\s*\(\s*([^)]*)\)/g;
 
 // `a, b as c, type D` -> [{ local, original, type }]
@@ -125,12 +144,21 @@ const edges = [];
 const unsupported = [];
 const add = (from, target, via) => {
   const to = here(target);
-  if (!files.includes(to) || to === from) return;
+  if (to === from) return;
+  if (reach && !files.includes(to)) {
+    if (to.startsWith("..")) {
+      unsupported.push(`${from}: depends on ${to}, outside ${folder}`);
+      return;
+    }
+    files.push(to);
+  }
+  if (!files.includes(to)) return;
   if (edges.some((edge) => edge.from === from && edge.to === to)) return;
   edges.push(via?.length ? { from, to, via } : { from, to });
 };
 
-for (const from of files) {
+for (let index = 0; index < files.length; index++) {
+  const from = files[index];
   const path = join(dir, from);
   const source = read(path);
   const target = (spec, what) => {
@@ -170,7 +198,7 @@ for (const from of files) {
     const reexported = !type && target(spec, "re-export of");
     if (reexported) add(from, reexported);
   }
-  for (const [, argument] of source.matchAll(DYNAMIC)) {
+  for (const [, argument] of withoutComments(source).matchAll(DYNAMIC)) {
     if (/^["']\./.test(argument.trim()) || !/^["']/.test(argument.trim()))
       unsupported.push(
         `${from}: import()/require() of ${argument.trim() || "(unknown)"} is not followed`,
@@ -185,4 +213,4 @@ if (unsupported.length) {
   );
   process.exit(1);
 }
-console.log(JSON.stringify({ files, edges }, null, 1));
+console.log(JSON.stringify({ files: files.sort(), edges }, null, 1));
