@@ -5,6 +5,7 @@ import { cybershieldTrustscanMap } from "./content/cybershield-trustscan";
 import { devlensWorkspaceMap } from "./content/devlens-workspace";
 import { halotaskOfflineMap } from "./content/halotask-offline";
 import { mystifyShellMap } from "./content/mystify-shell";
+import { shopstockStockEventsMap } from "./content/shopstock-stock-events";
 import { stocksphereBackendMap } from "./content/stocksphere-backend";
 import type { ModuleMap, ModuleNode } from "./types";
 
@@ -15,6 +16,7 @@ export const MODULE_MAPS: readonly ModuleMap[] = [
   aquavedaGovernanceMap,
   devlensWorkspaceMap,
   mystifyShellMap,
+  shopstockStockEventsMap,
 ];
 
 export const moduleMapFor = (projectId: RegistryId): ModuleMap | undefined =>

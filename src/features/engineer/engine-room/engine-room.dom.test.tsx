@@ -111,7 +111,7 @@ describe("Engine Room", () => {
     const { unmount } = render(<EngineRoom initialProjectId="cybershield" />);
     expect(screen.getByLabelText("Module map")).toBeTruthy();
     unmount();
-    render(<EngineRoom initialProjectId="shopstock" />);
+    render(<EngineRoom initialProjectId="sweety" />);
     expect(screen.queryByLabelText("Module map")).toBeNull();
   });
 
