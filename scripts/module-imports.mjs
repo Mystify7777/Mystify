@@ -1,6 +1,6 @@
 // Lists which source files of one folder use which others, from their imports.
 //
-// Usage: node module-imports.mjs <checkout> <folder> [barrel.js ...]
+// Usage: node module-imports.mjs <checkout> <folder> [barrel ...]
 //
 // - Tests are skipped, and so are files named as barrels (files that only
 //   re-export): they would link to everything.
@@ -9,7 +9,7 @@
 // - Imports of files outside the folder and of packages are not listed.
 //
 // Prints JSON: { files, edges: [{ from, to, via? }] }.
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 
 const [root, folder, ...barrels] = process.argv.slice(2);
@@ -17,16 +17,22 @@ const dir = resolve(root, folder);
 const files = readdirSync(dir)
   .filter(
     (name) =>
-      name.endsWith(".js") &&
+      /\.(js|ts|tsx)$/.test(name) &&
       !name.includes(".test.") &&
       !barrels.includes(name),
   )
   .sort();
 
 const read = (file) => readFileSync(file, "utf8");
+// Works for `./x.js` and for extensionless `./x` (TypeScript), also `./x/index`.
+const EXTENSIONS = ["", ".js", ".ts", ".tsx", "/index.ts", "/index.tsx"];
 const specFile = (from, spec) => {
-  const target = resolve(dirname(from), spec);
-  return existsSync(target) ? target : null;
+  const base = resolve(dirname(from), spec);
+  for (const ext of EXTENSIONS) {
+    const target = base + ext;
+    if (existsSync(target) && statSync(target).isFile()) return target;
+  }
+  return null;
 };
 
 // `import { a, b as c } from "x"` and `export { a, b } from "x"`.

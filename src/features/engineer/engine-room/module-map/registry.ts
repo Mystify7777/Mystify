@@ -1,9 +1,13 @@
 import { getProject } from "@/data/registry/store";
 import type { RegistryId } from "@/data/registry/types";
 import { cybershieldTrustscanMap } from "./content/cybershield-trustscan";
+import { halotaskOfflineMap } from "./content/halotask-offline";
 import type { ModuleMap, ModuleNode } from "./types";
 
-export const MODULE_MAPS: readonly ModuleMap[] = [cybershieldTrustscanMap];
+export const MODULE_MAPS: readonly ModuleMap[] = [
+  cybershieldTrustscanMap,
+  halotaskOfflineMap,
+];
 
 export const moduleMapFor = (projectId: RegistryId): ModuleMap | undefined =>
   MODULE_MAPS.find((item) => item.projectId === projectId);

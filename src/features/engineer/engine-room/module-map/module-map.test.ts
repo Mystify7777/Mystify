@@ -41,7 +41,19 @@ describe("module maps", () => {
 
   it("exists only where a map was read", () => {
     expect(moduleMapFor("cybershield")?.modules.length).toBe(14);
+    expect(moduleMapFor("halotask")?.modules.length).toBe(15);
     expect(moduleMapFor("stocksphere")).toBeUndefined();
+  });
+
+  it("HaloTask: the queue processor is the entry point and nothing uses it", () => {
+    const map = moduleMapFor("halotask")!;
+    expect(map.links.filter((link) => link.to === "queueProcessor")).toEqual(
+      [],
+    );
+    expect(
+      map.links.filter((link) => link.from === "queueProcessor").length,
+    ).toBe(8);
+    expect(map.links.filter((link) => link.to === "db").length).toBe(5);
   });
 
   it("CyberShield: the numbers the page states come from the links", () => {
