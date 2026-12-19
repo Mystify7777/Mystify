@@ -27,10 +27,19 @@ import {
 import { Rankings, Traffic, Returns } from "./charts";
 import { WeeklyComparison } from "./weekly-comparison";
 import { NoteControls } from "./note-controls";
+import { CsvLink } from "./csv-link";
 import { Refresh } from "./actions";
 import s from "./owner.module.css";
 
-function ModeTime({ metrics, total }: { metrics: Metric[]; total: number }) {
+function ModeTime({
+  metrics,
+  total,
+  days,
+}: {
+  metrics: Metric[];
+  total: number;
+  days: number;
+}) {
   const rows = modes
     .map((mode) => ({
       mode,
@@ -42,7 +51,7 @@ function ModeTime({ metrics, total }: { metrics: Metric[]; total: number }) {
     <section className={s.card}>
       <div className={s.row}>
         <h2>Time by mode</h2>
-        <span className={s.muted}>Active time</span>
+        <CsvLink kind="modes" days={days} />
       </div>
       <div className={s.donut}>
         <svg aria-hidden="true" viewBox="0 0 120 120">
@@ -113,6 +122,11 @@ function Inbox({
       <div className={s.row}>
         <h2>Visitor feedback · {report.unread} unread</h2>
         <span className={s.muted}>{report.totalNotes} · Last 90 days</span>
+        <CsvLink
+          kind="feedback"
+          category={category}
+          status={selection.status}
+        />
       </div>
       <nav className={s.chips} aria-label="Feedback status">
         {(["inbox", "unread", "reviewed", "archived"] as const).map(
@@ -251,6 +265,7 @@ export function DashboardView({
               </a>
             ))}
           </nav>
+          <CsvLink kind="analytics" days={selection.days} />
           <Refresh />
         </div>
       </div>
@@ -276,7 +291,11 @@ export function DashboardView({
       </div>
       <div className={s.chartGrid}>
         <Traffic points={points} />
-        <ModeTime metrics={report.metrics} total={overview?.ms ?? 0} />
+        <ModeTime
+          days={selection.days}
+          metrics={report.metrics}
+          total={overview?.ms ?? 0}
+        />
       </div>
       <Returns
         points={points}
@@ -285,7 +304,7 @@ export function DashboardView({
       />
       <WeeklyComparison weeks={report.weeks} />
       <div className={s.bottom}>
-        <Rankings rows={rankings} />
+        <Rankings days={selection.days} rows={rankings} />
         <Inbox report={report} selection={selection} />
       </div>
       <footer>

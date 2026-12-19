@@ -38,6 +38,14 @@ The owner comparison uses two consecutive seven-day periods ending at midnight U
 
 Changes use the raw values before rounding. Return rates use percentage points. Other metrics show the relative change from the previous week. “From zero” marks a positive value with no prior count. A dash marks unavailable averages or rates. Incomplete tracking and gaps in collection can make a week appear quieter.
 
+### Private CSV downloads
+
+Sign in to the owner dashboard. Each CSV link requests a fresh report. The overview exports the selected UTC period total followed by one row per day, including days with no activity. Avoid summing the total with the daily rows. Modes include active time shares. Under **Where time goes**, the active tab and mode determine which apps or projects are exported. Durations are seconds. Empty averages and rates indicate missing denominators.
+
+The inbox CSV includes every page matching the current status and category in the last 90 days. Choose Archived for archived messages. Exports omit browser and submission identifiers. Feedback includes private text and UTC timestamps. Keep downloads private and remove local copies when no longer needed. Spreadsheet formula prefixes are escaped with a leading apostrophe. Import messages as text. Downloading leaves message status unchanged.
+
+Each request to `/owner/export` checks the owner session before reading data. Downloads use UTF-8 CSV and private, no-store responses. The public summary has no export controls.
+
 ## Limited visitor summary
 
 When `INSIGHTS_ENABLED=true` and `INSIGHTS_SUMMARY_URL` is set, rebuild for the command to appear. Choose **Visitor insights** in the command palette or enter `insights` in the terminal in Explorer or Engineer. Recruiter has no command. Anyone can switch modes or call `GET /api/insights/summary` directly. This endpoint is public and has no filters. It uses a separate connection and reads only `insights.public_summary`.

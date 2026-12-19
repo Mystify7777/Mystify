@@ -1,4 +1,5 @@
 "use client";
+import { CsvLink } from "./csv-link";
 import { useState } from "react";
 import type { Metric } from "@mystify/insights/dashboard";
 import { average, duration, prettyDay, modes, type daily } from "./model";
@@ -172,7 +173,7 @@ function Projects({ rows }: { rows: Ranking[] }) {
   );
 }
 
-export function Rankings({ rows }: { rows: Ranking[] }) {
+export function Rankings({ rows, days }: { rows: Ranking[]; days: number }) {
   const [tab, setTab] = useState<"surface" | "project">("surface");
   const [mode, setMode] = useState("all");
   const list =
@@ -201,21 +202,30 @@ export function Rankings({ rows }: { rows: Ranking[] }) {
           ))}
         </div>
       </div>
-      <select
-        className={s.select}
-        aria-label={
-          tab === "surface" ? "Filter apps by mode" : "Filter projects by mode"
-        }
-        value={mode}
-        onChange={(e) => setMode(e.target.value)}
-      >
-        <option value="all">All modes</option>
-        {modes.map((m) => (
-          <option key={m} value={m}>
-            {m[0].toUpperCase() + m.slice(1)}
-          </option>
-        ))}
-      </select>
+      <div className={s.row}>
+        <select
+          className={s.select}
+          aria-label={
+            tab === "surface"
+              ? "Filter apps by mode"
+              : "Filter projects by mode"
+          }
+          value={mode}
+          onChange={(e) => setMode(e.target.value)}
+        >
+          <option value="all">All modes</option>
+          {modes.map((m) => (
+            <option key={m} value={m}>
+              {m[0].toUpperCase() + m.slice(1)}
+            </option>
+          ))}
+        </select>
+        <CsvLink
+          kind={tab === "project" ? "projects" : "apps"}
+          days={days}
+          mode={mode}
+        />
+      </div>
       {list.length ? (
         tab === "project" ? (
           <Projects rows={list} />

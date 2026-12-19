@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { ownerReport, type Filters } from "@mystify/insights/dashboard";
 import { ownerAuth, ownerSession } from "./auth";
 
-// Keep the access check next to the only private read. Shell modes are public.
+// Keep the access check next to the dashboard read. Shell modes are public.
 export async function readDashboard(filters: Filters) {
   const options = ownerAuth();
   if (!options) return { state: "unconfigured" } as const;

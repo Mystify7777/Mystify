@@ -53,6 +53,13 @@ it("keeps feedback plain text and resets pagination when switching category", ()
   expect(screen.getByText(message).childElementCount).toBe(0);
   const href = (name: string) =>
     screen.getByRole("link", { name }).getAttribute("href");
+  expect(href("Download all matching feedback as CSV")).toBe(
+    "/owner/export?kind=feedback&category=problem&status=inbox",
+  );
+  expect(href("Download modes as CSV")).toBe("/owner/export?kind=modes&days=7");
+  expect(href("Download analytics as CSV")).toBe(
+    "/owner/export?kind=analytics&days=7",
+  );
   expect(href("Older")).toBe("/owner?days=7&category=problem&page=3#inbox");
   expect(href("suggestion")).toBe(
     "/owner?days=7&category=suggestion&page=1#inbox",
@@ -98,6 +105,11 @@ it("shows daily counts and separates app, per-mode and project time", async () =
     name: "Filter projects by mode",
   });
   expect(screen.getByText("test-project")).toBeTruthy();
+  expect(
+    screen
+      .getByRole("link", { name: "Download projects as CSV" })
+      .getAttribute("href"),
+  ).toBe("/owner/export?kind=projects&days=7&mode=engineer");
   expect(screen.getByText("15s active")).toBeTruthy();
   const repeats = () =>
     screen.getByText("Repeat visits").nextElementSibling?.textContent;

@@ -52,7 +52,10 @@ export function prettyDay(iso: string) {
   });
 }
 
-export function daily(report: Dashboard, days: number) {
+export function daily(
+  report: Pick<Dashboard, "start" | "metrics">,
+  days: number,
+) {
   const dates = new Map(
     report.metrics
       .filter((row) => row.dimension === "daily")

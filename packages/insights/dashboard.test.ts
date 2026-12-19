@@ -2,6 +2,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
 import { it, expect } from "vitest";
 import {
+  EXPORT_NOTES_SQL,
   WEEKS_SQL,
   METRICS_SQL,
   STATUS_SQL,
@@ -257,6 +258,44 @@ it("deduplicates project visits across windows and modes within the selected per
     expect(
       projects.find((r) => r.label === "explorer/cybershield"),
     ).toMatchObject({ visits: 3, browsers: 2, ms: 15000 });
+  } finally {
+    await db.close();
+  }
+}, 30000);
+
+it("exports matching inbox records across pages and excludes expired notes and IDs", async () => {
+  const db = new PGlite();
+  try {
+    for (const file of ["001-foundation.sql", "003-feedback-status.sql"])
+      await db.exec(readFileSync(new URL(file, import.meta.url), "utf8"));
+    await db.exec(`insert into insights.feedback
+ select gen_random_uuid(),now()-n*interval '1 day','engineer','problem','note '||n,'unread' from generate_series(1,8) n;
+ insert into insights.feedback values
+ (gen_random_uuid(),now(),'explorer','problem','hidden','archived'),
+ (gen_random_uuid(),now(),'explorer','other','reviewed','reviewed'),
+ (gen_random_uuid(),now()-interval '91 days','explorer','problem','expired','unread');`);
+    const read = async (category: string, status: string) =>
+      (
+        await db.query<Record<string, unknown>>(EXPORT_NOTES_SQL, [
+          new Date().toISOString(),
+          category,
+          status,
+        ])
+      ).rows;
+    const rows = await read("problem", "inbox");
+    expect(rows).toHaveLength(8);
+    expect(Object.keys(rows[0])).toEqual([
+      "at",
+      "mode",
+      "category",
+      "status",
+      "message",
+    ]);
+    expect(rows[7]).toMatchObject({ message: "note 8" });
+    expect(await read("all", "inbox")).toHaveLength(9);
+    expect(await read("problem", "archived")).toMatchObject([
+      { message: "hidden" },
+    ]);
   } finally {
     await db.close();
   }

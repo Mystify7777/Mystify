@@ -134,16 +134,28 @@ SELECT (SELECT count(*)::int FROM recent WHERE received_at >= $1::timestamptz) A
        (SELECT count(*)::int FROM filtered) AS "totalNotes",
        coalesce((SELECT json_agg(page) FROM page),'[]') AS notes`;
 
+function period(days: Days, now: Date) {
+  const from = new Date(now);
+  from.setUTCHours(0, 0, 0, 0);
+  from.setUTCDate(from.getUTCDate() - days + 1);
+  return { start: from.toISOString(), end: now.toISOString() };
+}
+
+export async function exportMetrics(days: Days, now: Date) {
+  const { start, end } = period(days, now);
+  const { rows } = await connection("reader").query<Metric>(METRICS_SQL, [
+    start,
+    end,
+  ]);
+  return { start, end, metrics: rows };
+}
+
 export async function ownerReport(
   { days, category, page, status }: Filters,
   now = new Date(),
 ): Promise<Dashboard> {
   const db = connection("reader");
-  const from = new Date(now);
-  from.setUTCHours(0, 0, 0, 0);
-  from.setUTCDate(from.getUTCDate() - days + 1);
-  const start = from.toISOString(),
-    end = now.toISOString();
+  const { start, end } = period(days, now);
   const [metrics, feedback, weeks] = await Promise.all([
     db.query<Metric>(METRICS_SQL, [start, end]),
     db.query<
@@ -190,4 +202,19 @@ export const STATUS_SQL =
 export async function setFeedbackStatus(id: string, status: Status) {
   const result = await connection("reader").query(STATUS_SQL, [id, status]);
   return result.rowCount === 1;
+}
+
+export const EXPORT_NOTES_SQL = `
+ SELECT received_at AS at,mode,category,status,message
+ FROM insights.feedback
+ WHERE received_at > $1::timestamptz - interval '90 days' AND received_at <= $1::timestamptz
+ AND ($2::text='all' OR category=$2)
+ AND (CASE WHEN $3::text='inbox' THEN status <> 'archived' ELSE status=$3 END)
+ ORDER BY received_at DESC,submission_id DESC`;
+
+export async function exportFeedback({ category, status }: Filters, now: Date) {
+  const { rows } = await connection("reader").query<
+    Omit<Note, "id" | "at"> & { at: Date }
+  >(EXPORT_NOTES_SQL, [now.toISOString(), category, status]);
+  return rows;
 }
