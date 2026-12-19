@@ -158,7 +158,7 @@ export function MoveGrip({
       type="button"
       aria-label={`Move the ${label} panel`}
       title="Drag to move. Arrow keys move it, Shift for bigger steps, Home resets."
-      className="h-7 w-7 shrink-0 cursor-grab touch-none select-none rounded text-observatory-muted hover:bg-white/10 hover:text-observatory-ink focus-visible:outline focus-visible:outline-1 active:cursor-grabbing"
+      className="h-7 w-7 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 shrink-0 cursor-grab touch-none select-none rounded text-observatory-muted hover:bg-white/10 hover:text-observatory-ink focus-visible:outline focus-visible:outline-1 active:cursor-grabbing"
       {...grip}
     >
       <span aria-hidden="true">⠿</span>

@@ -9,7 +9,7 @@ import {
 } from "@/components/shell/diagnostics";
 
 export const ICON_BUTTON =
-  "flex h-7 w-7 shrink-0 items-center justify-center rounded-md hover:bg-white/5 hover:text-observatory-ink focus-visible:outline focus-visible:outline-1";
+  "flex h-7 w-7 [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-11 shrink-0 items-center justify-center rounded-md hover:bg-white/5 hover:text-observatory-ink focus-visible:outline focus-visible:outline-1";
 
 export function WeatherReadout() {
   return (
@@ -123,7 +123,7 @@ export function FpsCounter({
       aria-pressed={pressed}
       aria-label={`Frame rate: ${fps === null ? "measuring" : `${fps} FPS, ${rating}`}. Toggle diagnostics overlay`}
       title="Frames your browser delivered in the last second. The cause of a drop isn't measured."
-      className={`hidden h-7 whitespace-nowrap rounded px-1 hover:bg-white/5 focus-visible:outline focus-visible:outline-1 lg:inline ${tone}`}
+      className={`hidden h-7 [@media(pointer:coarse)]:h-10 whitespace-nowrap rounded px-1 hover:bg-white/5 focus-visible:outline focus-visible:outline-1 lg:inline ${tone}`}
       onClick={onToggle}
     >
       FPS {fps ?? "--"}
@@ -193,7 +193,7 @@ export function ConnectivityIndicator() {
       {open ? (
         <dl
           aria-label="Connection details"
-          className="absolute right-2 top-8 z-[1150] grid w-60 grid-cols-2 gap-1 rounded-xl border border-white/10 bg-observatory-elevated p-3 shadow-2xl"
+          className="absolute right-2 top-8 [@media(pointer:coarse)]:top-10 z-[1150] grid w-60 grid-cols-2 gap-1 rounded-xl border border-white/10 bg-observatory-elevated p-3 shadow-2xl"
         >
           {reading.rows.map(([label, value]) => (
             <React.Fragment key={label}>
