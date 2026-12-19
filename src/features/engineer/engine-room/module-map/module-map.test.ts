@@ -33,7 +33,7 @@ describe("module maps", () => {
       for (const item of map.modules) {
         expect(item.description.trim().length, item.id).toBeGreaterThan(10);
         expect(moduleUrl(map, item)).toBe(
-          `https://github.com/${repository?.owner}/${repository?.repo}/blob/${map.revision}/${map.folder}/${item.file}`,
+          `https://github.com/${repository?.owner}/${repository?.repo}/blob/${map.revision}/${[map.folder, item.file].filter(Boolean).join("/")}`,
         );
       }
     },
@@ -44,7 +44,31 @@ describe("module maps", () => {
     expect(moduleMapFor("halotask")?.modules.length).toBe(15);
     expect(moduleMapFor("stocksphere")?.modules.length).toBe(15);
     expect(moduleMapFor("aquaveda-v2")?.modules.length).toBe(18);
-    expect(moduleMapFor("devlens")).toBeUndefined();
+    expect(moduleMapFor("devlens")?.modules.length).toBe(7);
+    expect(moduleMapFor("mystify")).toBeUndefined();
+  });
+
+  it("DevLens: packages shown by their entry files; only the playground uses the libraries", () => {
+    const map = moduleMapFor("devlens")!;
+    expect(map.folder).toBe("");
+    expect(map.unit).toBe("package");
+    expect(map.links).toHaveLength(11);
+    const usedBy = (id: string) =>
+      map.links.filter((link) => link.to === id).length;
+    expect(usedBy("core")).toBe(6);
+    expect(usedBy("playground")).toBe(0);
+    for (const id of ["network", "console", "runtime", "react", "panel"]) {
+      expect(map.links.filter((link) => link.to === id)).toEqual([
+        { from: "playground", to: id },
+      ]);
+    }
+    const url = moduleUrl(
+      map,
+      map.modules.find((item) => item.id === "core")!,
+    );
+    expect(url).toMatch(
+      /\/blob\/[0-9a-f]{40}\/packages\/core\/src\/index\.ts$/,
+    );
   });
 
   it("AquaVeda v2: a slice across folders, linked by what each file imports", () => {
