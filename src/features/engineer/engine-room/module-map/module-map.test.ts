@@ -51,7 +51,8 @@ describe("module maps", () => {
     expect(moduleMapFor("aquaveda-v2")?.modules.length).toBe(18);
     expect(moduleMapFor("devlens")?.modules.length).toBe(7);
     expect(moduleMapFor("mystify")?.modules.length).toBe(14);
-    expect(moduleMapFor("shopstock")).toBeUndefined();
+    expect(moduleMapFor("shopstock")?.modules.length).toBe(11);
+    expect(moduleMapFor("sweety")).toBeUndefined();
   });
 
   it("Mystify: the shell's window core, 14 files and 25 links; the store is used by the shell and not the reverse of its windows", () => {
@@ -63,6 +64,20 @@ describe("module maps", () => {
     expect(has("window-manager", "window-geometry")).toBe(true);
     expect(has("store", "notification-model")).toBe(true);
     expect(has("store", "shell")).toBe(false);
+  });
+
+  it("ShopStock: the stock-event path; the domain never imports the service or repositories", () => {
+    const map = moduleMapFor("shopstock")!;
+    expect(map.links.length).toBe(23);
+    const layer = (id: string) => map.modules.find((m) => m.id === id)!.file;
+    for (const link of map.links) {
+      if (layer(link.from).startsWith("domain/")) {
+        expect(layer(link.to).startsWith("domain/")).toBe(true);
+      }
+    }
+    expect(
+      map.links.some((l) => l.from === "service" && l.to === "event-repo"),
+    ).toBe(false); // the repository is handed to the service, not imported
   });
 
   it("DevLens: packages shown by their entry files; only the playground uses the libraries", () => {
