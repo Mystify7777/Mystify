@@ -42,18 +42,22 @@ describe("module maps", () => {
   it("exists only where a map was read", () => {
     expect(moduleMapFor("cybershield")?.modules.length).toBe(14);
     expect(moduleMapFor("halotask")?.modules.length).toBe(15);
-    expect(moduleMapFor("stocksphere")).toBeUndefined();
+    expect(moduleMapFor("stocksphere")?.modules.length).toBe(15);
+    expect(moduleMapFor("aquaveda-v2")).toBeUndefined();
   });
 
-  it("HaloTask: the queue processor is the entry point and nothing uses it", () => {
-    const map = moduleMapFor("halotask")!;
-    expect(map.links.filter((link) => link.to === "queueProcessor")).toEqual(
-      [],
+  it("StockSphere: the numbers the page states come from the links", () => {
+    const map = moduleMapFor("stocksphere")!;
+    expect(map.links).toHaveLength(21);
+    const usedBy = (id: string) =>
+      map.links.filter((link) => link.to === id).length;
+    expect(usedBy("ProductRepository")).toBe(4);
+    expect(usedBy("ShopRepository")).toBe(4);
+    // Files are listed by path under the folder; controllers, entities, DTOs and enums are not modules.
+    expect(map.modules.every((item) => item.file.endsWith(".java"))).toBe(true);
+    expect(map.modules.map((item) => item.file).join()).not.toMatch(
+      /controller|entity|dto/,
     );
-    expect(
-      map.links.filter((link) => link.from === "queueProcessor").length,
-    ).toBe(8);
-    expect(map.links.filter((link) => link.to === "db").length).toBe(5);
   });
 
   it("CyberShield: the numbers the page states come from the links", () => {

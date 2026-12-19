@@ -2,11 +2,13 @@ import { getProject } from "@/data/registry/store";
 import type { RegistryId } from "@/data/registry/types";
 import { cybershieldTrustscanMap } from "./content/cybershield-trustscan";
 import { halotaskOfflineMap } from "./content/halotask-offline";
+import { stocksphereBackendMap } from "./content/stocksphere-backend";
 import type { ModuleMap, ModuleNode } from "./types";
 
 export const MODULE_MAPS: readonly ModuleMap[] = [
   cybershieldTrustscanMap,
   halotaskOfflineMap,
+  stocksphereBackendMap,
 ];
 
 export const moduleMapFor = (projectId: RegistryId): ModuleMap | undefined =>

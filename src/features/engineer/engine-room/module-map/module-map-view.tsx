@@ -39,7 +39,7 @@ export function ModuleMapView({ map }: { map: ModuleMap }) {
 
   const fileOf = (id: string) => byId.get(id)?.file ?? id;
   const files = (ids: string[] | undefined) =>
-    ids?.length ? ids.map(fileOf).join(", ") : "none";
+    ids?.length ? ids.map(fileOf).join(", ") : "none of these files";
 
   const current = active ? byId.get(active) : undefined;
   const related = (id: string) =>
@@ -62,7 +62,7 @@ export function ModuleMapView({ map }: { map: ModuleMap }) {
         <p className="text-xs text-observatory-muted">
           The {plural(map.modules.length, "file")} of {map.scope}, and which use
           which. Read left to right: each file uses files in the columns to its
-          right. {plural(map.links.length, "link")}, each an import read from
+          right. {plural(map.links.length, "link")}, each a reference read from
           the code at {map.revision.slice(0, 7)}.
         </p>
       </div>
@@ -134,7 +134,10 @@ export function ModuleMapView({ map }: { map: ModuleMap }) {
                       : "border-white/20 text-observatory-ink"
               }`}
             >
-              {item.file.replace(/\.[^.]+$/, "")}
+              {item.file
+                .split("/")
+                .pop()!
+                .replace(/\.[^.]+$/, "")}
             </button>
           );
         })}
@@ -185,12 +188,13 @@ export function ModuleMapView({ map }: { map: ModuleMap }) {
       </ul>
 
       <p className="text-xs text-observatory-muted">
-        Dashed lines reach a file through a re-export.{" "}
+        {map.links.some((link) => link.via) &&
+          "Dashed lines reach a file through a re-export. "}
         {mostUsed.length === 1 ? "Most used" : "Most used (tied)"}:{" "}
-        {mostUsed.map((m) => m.file).join(", ")}, used by{" "}
-        {usedBy.get(mostUsed[0]!.id)?.length ?? 0}. Only imports between these
-        files are shown: not calls to other folders, other services, or the
-        database.
+        {mostUsed.map((m) => m.file.split("/").pop()).join(", ")}, used by{" "}
+        {usedBy.get(mostUsed[0]!.id)?.length ?? 0}. Only references between
+        these files are shown: not calls to other folders, other services, or
+        the database.
       </p>
 
       {asking && (
