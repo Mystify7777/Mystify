@@ -34,6 +34,7 @@ export const APP_IDS = [
   "engine-room",
   "discover",
   "journey",
+  "trash",
 ] as const;
 
 export type AppId = (typeof APP_IDS)[number];
@@ -130,6 +131,12 @@ export interface AppDefinition {
   readonly id: AppId;
   /** Window and dock title. */
   readonly title: string;
+  /**
+   * Window titles for modes that name this app differently, for apps whose
+   * name is part of a mode's voice. A mode not listed here uses `title`. The
+   * dock label stays `title`; use `appTitle` to resolve the title for a mode.
+   */
+  readonly titles?: Partial<Record<ObservatoryMode, string>>;
   /** One line shown under the "Open <title>" command in the palette. */
   readonly description: string;
   readonly keywords?: readonly string[];

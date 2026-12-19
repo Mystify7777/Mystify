@@ -77,6 +77,8 @@ interface ObservatoryState {
   minimizeWindow: (windowId: WindowId) => void;
   restoreWindow: (windowId: WindowId) => void;
   closeWindow: (windowId: WindowId) => void;
+  /** Renames an open window, for an app a mode names differently. */
+  setWindowTitle: (windowId: WindowId, title: string) => void;
   /** Takes an open window out of play without forgetting it. */
   suspendWindow: (windowId: WindowId) => void;
   /** Puts a suspended window back as it was. It does not take focus. */
@@ -244,6 +246,18 @@ export const useObservatoryStore = create<ObservatoryState>((set) => ({
         ),
       };
     }),
+  setWindowTitle: (windowId, title) =>
+    set((state) =>
+      state.windows.some(
+        (window) => window.id === windowId && window.title !== title,
+      )
+        ? {
+            windows: state.windows.map((window) =>
+              window.id === windowId ? { ...window, title } : window,
+            ),
+          }
+        : state,
+    ),
   closeWindow: (windowId) =>
     set((state) => {
       const targetExists = state.windows.some(

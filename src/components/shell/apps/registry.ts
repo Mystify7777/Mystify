@@ -17,6 +17,14 @@ export interface AppRegistry {
   forMode(mode: ObservatoryMode | null): readonly AppDefinition[];
 }
 
+/** The title an app's window and commands carry in a mode. */
+export function appTitle(
+  app: Pick<AppDefinition, "title" | "titles">,
+  mode: ObservatoryMode | null,
+): string {
+  return (mode && app.titles?.[mode]) || app.title;
+}
+
 export function effectiveMode(mode: ObservatoryMode | null): ObservatoryMode {
   return mode ?? FALLBACK_MODE;
 }
@@ -47,6 +55,11 @@ export function createAppRegistry(
     }
     if (app.title.trim() === "") {
       throw new Error(`App "${app.id}" needs a title.`);
+    }
+    for (const [titledMode, title] of Object.entries(app.titles ?? {})) {
+      if (title.trim() === "") {
+        throw new Error(`App "${app.id}" has an empty ${titledMode} title.`);
+      }
     }
     if (Object.values(app.access).every((depth) => depth === undefined)) {
       throw new Error(`App "${app.id}" must support at least one mode.`);
@@ -157,7 +170,7 @@ export function planLaunch(
       : existing.isMinimized
         ? "restore"
         : "focus",
-    window: { id: app.id, title: app.title, appId: app.id },
+    window: { id: app.id, title: appTitle(app, state.mode), appId: app.id },
     intent: request.intent,
   };
 }
@@ -183,7 +196,7 @@ export function buildAppCommands(
 
   const opener: CommandAction = {
     id: `${app.id}.open`,
-    label: `Open ${app.title}`,
+    label: `Open ${appTitle(app, mode)}`,
     description: app.description,
     keywords: [app.id, ...(app.keywords ?? [])],
     execute: () => open(),

@@ -29,12 +29,14 @@ import { ModeBootSequence } from "@/features/mode-boot";
 import { RecruiterContactCard } from "@/features/recruiter/contact-card";
 import { EngineerDesktop } from "@/features/engineer/engineer-desktop";
 import { ExplorerDesktop } from "@/features/explorer/explorer-desktop";
+import type { ObservatoryMode } from "@/lib/observatory-mode";
 import { appRegistry } from "@/components/shell/apps/app-registry";
 import type { AppId, AppIntent } from "@/components/shell/apps/contract";
 import {
   buildAppCommands,
   effectiveMode,
   planLaunch,
+  appTitle,
   type LaunchRequest,
 } from "@/components/shell/apps/registry";
 import { getProjects } from "@/data/registry/store";
@@ -85,6 +87,12 @@ const PROJECTS_WINDOW = {
   appId: "projects",
 };
 
+/** An app's window title in a mode, or its id if it is not registered. */
+function launchTitle(appId: string, mode: ObservatoryMode | null): string {
+  const app = appRegistry.get(appId);
+  return app ? appTitle(app, mode) : appId;
+}
+
 export function ObservatoryShell() {
   const mode = useObservatoryStore((state) => state.mode);
   const hydrateMode = useObservatoryStore((state) => state.hydrateMode);
@@ -92,6 +100,16 @@ export function ObservatoryShell() {
   const openWindow = useObservatoryStore((state) => state.openWindow);
   const restoreWindow = useObservatoryStore((state) => state.restoreWindow);
   const addNotification = useObservatoryStore((state) => state.addNotification);
+  const setWindowTitle = useObservatoryStore((state) => state.setWindowTitle);
+
+  // An app a mode names differently keeps its window title in step with a mode
+  // switch: an open "Recycle Bin" becomes the "Archive Vault" in Explorer.
+  useEffect(() => {
+    for (const item of useObservatoryStore.getState().windows) {
+      const app = appRegistry.get(item.appId);
+      if (app?.titles) setWindowTitle(item.id, appTitle(app, mode));
+    }
+  }, [mode, setWindowTitle]);
   const { openWithinLimit, notice, dismissNotice } = useWindowBudget();
   const windows = useObservatoryStore((state) => state.windows);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -250,11 +268,11 @@ export function ObservatoryShell() {
         openWithinLimit({
           id: request.appId,
           appId: request.appId,
-          title: appRegistry.get(request.appId)?.title ?? request.appId,
+          title: launchTitle(request.appId, currentMode),
         });
         return;
       }
-      const title = appRegistry.get(request.appId)?.title ?? request.appId;
+      const title = launchTitle(request.appId, currentMode);
       addNotification({
         id: `launch-${request.appId}-${Date.now()}`,
         createdAt: Date.now(),
@@ -400,9 +418,13 @@ export function ObservatoryShell() {
       (item) => item.id === projectOrigin && item.isOpen,
     );
     return app && open
-      ? { label: app.title, onReturn: () => launchApp({ appId: app.id }) }
+      ? {
+          // App-facing, so it uses the mode's own name for the app.
+          label: appTitle(app, mode),
+          onReturn: () => launchApp({ appId: app.id }),
+        }
       : null;
-  }, [projectOrigin, windows, launchApp]);
+  }, [projectOrigin, windows, launchApp, mode]);
 
   // Dashboard actions move focus into the window they open, and hand it back
   // to the same control once that window is closed.
@@ -820,6 +842,9 @@ export function ObservatoryShell() {
                   ? undefined
                   : surfacedApps.map((app) => ({
                       windowId: app.id,
+                      // The dock's label is fixed on purpose ("Trash" in every
+                      // mode); the mode's own name is its tooltip. Everything
+                      // else app-facing uses appTitle(app, mode).
                       title: app.title,
                       onOpen: () => launchApp({ appId: app.id }),
                     }))

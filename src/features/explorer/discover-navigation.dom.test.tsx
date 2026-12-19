@@ -377,6 +377,7 @@ describe("Discover on its own, without the shell's command", () => {
       "HaloTask Pro could not be opened from here. Try the Projects window.",
     );
     expect(note.severity).toBe("warning");
+    expect(note.appIds).toEqual(["discover"]);
   });
 
   it("does not throw for a command that is registered for a different project", async () => {
