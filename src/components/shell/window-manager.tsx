@@ -22,6 +22,11 @@ import {
   type Size,
 } from "@/components/shell/window-geometry";
 import { useChaosOff } from "@/components/shell/chaos";
+import {
+  setWindowFilling,
+  useCanAutoHide,
+  useChromeAutoHides,
+} from "@/components/shell/chrome-visibility";
 import { useObservatoryStore } from "@/state/use-observatory-store";
 
 interface WindowManagerProps extends PropsWithChildren {
@@ -140,15 +145,40 @@ function Frame({
     if (!floating || !shown) return;
     const measure = () => {
       const box = spaceRef.current?.getBoundingClientRect();
-      setSpace({
-        width: box?.width || window.innerWidth,
-        height: box?.height || window.innerHeight - 168,
-      });
+      const width = box?.width || window.innerWidth;
+      const height = box?.height || window.innerHeight - 168;
+      setSpace((current) =>
+        current && current.width === width && current.height === height
+          ? current
+          : { width, height },
+      );
     };
     measure();
     window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
+    // The space also changes with no resize: the status bar and dock leaving
+    // or returning (auto-hide) gives windows the screen back, or takes it.
+    const watch =
+      typeof ResizeObserver === "undefined"
+        ? undefined
+        : new ResizeObserver(measure);
+    if (spaceRef.current) watch?.observe(spaceRef.current);
+    return () => {
+      window.removeEventListener("resize", measure);
+      watch?.disconnect();
+    };
   }, [floating, shown]);
+
+  // A maximized window asks for the whole screen while it is showing.
+  const canAutoHide = useCanAutoHide();
+  const chromeHidden = useChromeAutoHides();
+  useEffect(() => {
+    if (!maximized || !shown) return;
+    setWindowFilling(item.id, true);
+    return () => setWindowFilling(item.id, false);
+  }, [maximized, shown, item.id]);
+  // Edge to edge as soon as it is maximized, before the chrome has finished
+  // leaving, so there is no frame with a margin in it.
+  const bare = chromeHidden || (maximized && shown && canAutoHide);
 
   useEffect(() => {
     if (!space) return;
@@ -226,11 +256,13 @@ function Frame({
 
   return (
     // Fixed between the status bar and the dock, so the title bar and its
-    // controls stay on screen. Content scrolls inside the window.
+    // controls stay on screen, or the whole screen while the chrome is out of
+    // the way (--window-top and --window-bottom, set in globals.css). Content
+    // scrolls inside the window.
     <div
       ref={spaceRef}
       hidden={!shown}
-      className={`pointer-events-none fixed inset-x-0 bottom-[var(--shell-bottom,5rem)] top-10 ${
+      className={`pointer-events-none fixed inset-x-0 bottom-[var(--window-bottom,var(--shell-bottom,5rem))] top-[var(--window-top,2.5rem)] ${
         !shown
           ? ""
           : floating
@@ -262,7 +294,9 @@ function Frame({
         } ${
           floating
             ? maximized
-              ? "absolute inset-x-2 inset-y-0"
+              ? bare
+                ? "absolute inset-0 rounded-none"
+                : "absolute inset-x-2 inset-y-0"
               : "absolute"
             : split
               ? primary
@@ -317,6 +351,11 @@ function Frame({
                 type="button"
                 className={CONTROL}
                 aria-label={`${maximized ? "Restore size of" : "Maximize"} ${item.title}`}
+                title={
+                  maximized || !canAutoHide
+                    ? undefined
+                    : "Maximize. The status bar and dock slide away; rest at the top or bottom edge to bring them back."
+                }
                 onClick={() => setMaximized((value) => !value)}
               >
                 {maximized ? "❐" : "□"}

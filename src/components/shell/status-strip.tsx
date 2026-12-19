@@ -93,7 +93,7 @@ function ObservantLog({ entry }: { entry: LogEntry }) {
         type="button"
         aria-label="Hint (none available yet)"
         aria-disabled="true"
-        title="No hints yet. The assistant isn't built."
+        title="No hints yet."
         className="rounded px-1 opacity-60 focus-visible:outline focus-visible:outline-1"
       >
         ◎
@@ -246,6 +246,7 @@ export function StatusStrip({
   return (
     <>
       <footer
+        data-chrome-zone="bottom"
         aria-label="Session status"
         data-quiet={quiet}
         data-mode={mode}

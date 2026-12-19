@@ -172,6 +172,40 @@ a {
 }
 
 /*
+ * Auto-hiding chrome (chrome-reveal.ts). While <html data-chrome="auto">, the
+ * windows take the whole screen and the status bar, dock and log strip slide
+ * out of the way, then come back over the windows (never moving them) when the
+ * pointer rests at an edge or keyboard focus lands in them. `translate` is the
+ * individual property, so it composes with the dock's own transform. The top
+ * bar leaves a 2px sliver so there is always something to reach for.
+ */
+:root[data-chrome="auto"] {
+  --window-top: 0px;
+  --window-bottom: 0px;
+}
+:root[data-chrome="auto"] [data-chrome-zone] {
+  transition-property: translate, opacity;
+  transition-duration: var(--motion-calm, 180ms);
+  transition-timing-function: ease;
+}
+/* The bar leaves the flow, so the page below it keeps its place. */
+:root[data-chrome="auto"] [data-chrome-zone="top"] {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+}
+:root[data-chrome="auto"] [data-chrome-spacer] {
+  display: block;
+}
+:root[data-chrome="auto"][data-chrome-top="hidden"] [data-chrome-zone="top"] {
+  translate: 0 calc(-100% + 2px);
+}
+:root[data-chrome="auto"][data-chrome-bottom="hidden"]
+  [data-chrome-zone="bottom"] {
+  translate: 0 calc(100% + var(--dock-offset, 0.5rem) + 1.5rem);
+}
+
+/*
  * Motion language (see docs/motion.md). Interaction is quick and calm;
  * arrivals settle; ambient life is slow enough to ignore. Ambient motion
  * animates opacity and transform only, so it never moves layout.

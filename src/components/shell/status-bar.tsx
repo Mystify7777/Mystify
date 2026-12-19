@@ -227,7 +227,10 @@ export function StatusBar({ onTogglePalette, onOpenProfile }: StatusBarProps) {
 
   return (
     <>
-      <header className="sticky top-0 z-[900] grid h-8 [@media(pointer:coarse)]:h-10 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-white/10 bg-observatory-panel/95 px-2 font-mono text-[11px] text-observatory-muted backdrop-blur sm:px-4 lg:grid-cols-[minmax(max-content,1fr)_minmax(0,2fr)_minmax(max-content,1fr)]">
+      <header
+        data-chrome-zone="top"
+        className="sticky top-0 z-[900] grid h-8 [@media(pointer:coarse)]:h-10 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-white/10 bg-observatory-panel/95 px-2 font-mono text-[11px] text-observatory-muted backdrop-blur sm:px-4 lg:grid-cols-[minmax(max-content,1fr)_minmax(0,2fr)_minmax(max-content,1fr)]"
+      >
         <style>{REDUCED_MOTION_CSS}</style>
         <div className="flex h-full items-center gap-2">
           <button
@@ -309,6 +312,13 @@ export function StatusBar({ onTogglePalette, onOpenProfile }: StatusBarProps) {
           </button>
         </div>
       </header>
+      {/* Holds the bar's place while it is out of the flow (auto-hide), so the
+          page below does not jump. Shown by CSS only in that state. */}
+      <div
+        aria-hidden="true"
+        data-chrome-spacer
+        className="hidden h-8 [@media(pointer:coarse)]:h-10"
+      />
       {mode === "engineer" && diagnostics ? <DiagnosticsOverlay /> : null}
     </>
   );

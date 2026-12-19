@@ -10,6 +10,12 @@ import { Dock } from "@/components/shell/dock";
 import { ModeSelector } from "@/components/modes/mode-selector";
 import { Notifications } from "@/components/shell/notifications";
 import { EnvironmentBackground } from "./environment-background";
+import { ChromeController } from "@/components/shell/chrome-controller";
+import {
+  toggleChromePreference,
+  useCanAutoHide,
+  useChromePreference,
+} from "@/components/shell/chrome-visibility";
 import { StatusBar } from "@/components/shell/status-bar";
 import { StatusStrip } from "@/components/shell/status-strip";
 import { RoutePanel, SystemPanels } from "@/components/shell/side-panels";
@@ -527,6 +533,37 @@ export function ObservatoryShell() {
   );
   useShellCommand(command);
 
+  const chromePreference = useChromePreference();
+  const canAutoHide = useCanAutoHide();
+  const chromeCommand = useMemo(
+    () => ({
+      id: "shell.toggle-autohide",
+      type: "LAY" as const,
+      label:
+        chromePreference === "autohide"
+          ? "Always Show Status Bar and Dock"
+          : "Auto-hide Status Bar and Dock",
+      description: canAutoHide
+        ? "Give windows the whole screen. Rest at the top or bottom edge to bring them back."
+        : "Needs a mouse or trackpad and a wider screen.",
+      keywords: [
+        "auto-hide",
+        "autohide",
+        "hide",
+        "dock",
+        "status bar",
+        "full screen",
+        "fullscreen",
+        "space",
+        "pin",
+      ],
+      ...(canAutoHide ? {} : { unavailable: "disabled" as const }),
+      execute: toggleChromePreference,
+    }),
+    [chromePreference, canAutoHide],
+  );
+  useShellCommand(chromeCommand);
+
   const replayModeBoot = useCallback(
     (entered: keyof typeof MODE_INTRO_KEYS) => {
       setMode(entered);
@@ -846,6 +883,7 @@ export function ObservatoryShell() {
             <Notifications />
           </ChaosGate>
           <ChaosPanel />
+          <ChromeController />
           <ChaosGate id="dock">
             <Dock
               projects={

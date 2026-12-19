@@ -40,10 +40,17 @@ export function clampRect(rect: Rect, space: Size): Rect {
   };
 }
 
-/** 16:9 and centred, each further window stepped down and right. */
+/**
+ * Centred and roomy, each further window stepped down and right: most of the
+ * width up to a comfortable reading size, and as tall as 16:10 allows without
+ * crowding the workspace.
+ */
 export function defaultRect(space: Size, index: number): Rect {
-  const width = Math.min(960, Math.round(space.width * 0.7));
-  const height = Math.max(Math.round((width * 9) / 16), 420);
+  const width = Math.min(1280, Math.round(space.width * 0.8));
+  const height = Math.max(
+    Math.min(Math.round((width * 10) / 16), Math.round(space.height * 0.88)),
+    420,
+  );
   const size = clampRect({ x: 0, y: 0, width, height }, space);
   return clampRect(
     {
