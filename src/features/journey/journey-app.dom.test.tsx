@@ -477,6 +477,11 @@ describe("JourneyApp while hidden", () => {
     const navigate = vi.fn();
     render(<JourneyApp navigate={navigate} />);
     await readTo(3);
+    // The report follows the chapter change in an effect, so wait for it
+    // rather than clearing the spy while it is still pending.
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith({ view: chapterIds()[3] }),
+    );
     navigate.mockClear();
 
     height = 0;
