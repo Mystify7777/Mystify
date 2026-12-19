@@ -93,7 +93,7 @@ function ObservantLog({ entry }: { entry: LogEntry }) {
         type="button"
         aria-label="Hint (none available yet)"
         aria-disabled="true"
-        title="No hints yet."
+        title="No hints yet. The assistant isn't built."
         className="rounded px-1 opacity-60 focus-visible:outline focus-visible:outline-1"
       >
         ◎
@@ -141,7 +141,7 @@ function EngineerReadout({
         aria-haspopup="dialog"
         aria-expanded={logOpen}
         title="Open the system log"
-        className={`${logClass} rounded text-left hover:text-observatory-ink focus-visible:outline focus-visible:outline-1`}
+        className={`${logClass} rounded text-left [@media(pointer:coarse)]:py-2.5 hover:text-observatory-ink focus-visible:outline focus-visible:outline-1`}
         onClick={onToggleLog}
       >
         {log}

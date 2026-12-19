@@ -227,13 +227,13 @@ export function StatusBar({ onTogglePalette, onOpenProfile }: StatusBarProps) {
 
   return (
     <>
-      <header className="sticky top-0 z-[900] grid h-8 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-white/10 bg-observatory-panel/95 px-2 font-mono text-[11px] text-observatory-muted backdrop-blur sm:px-4 lg:grid-cols-[minmax(max-content,1fr)_minmax(0,2fr)_minmax(max-content,1fr)]">
+      <header className="sticky top-0 z-[900] grid h-8 [@media(pointer:coarse)]:h-10 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-white/10 bg-observatory-panel/95 px-2 font-mono text-[11px] text-observatory-muted backdrop-blur sm:px-4 lg:grid-cols-[minmax(max-content,1fr)_minmax(0,2fr)_minmax(max-content,1fr)]">
         <style>{REDUCED_MOTION_CSS}</style>
         <div className="flex h-full items-center gap-2">
           <button
             type="button"
             aria-label="Mystify Observatory: reload"
-            className={`whitespace-nowrap rounded px-1 text-sm italic text-observatory-ink/80 motion-safe:transition-transform motion-safe:hover:scale-[1.04] hover:drop-shadow-[0_0_6px_currentColor] focus-visible:outline focus-visible:outline-1 ${LOGO_HOVER[mode ?? "recruiter"]}`}
+            className={`whitespace-nowrap rounded px-1 text-sm italic [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:min-w-11  text-observatory-ink/80 motion-safe:transition-transform motion-safe:hover:scale-[1.04] hover:drop-shadow-[0_0_6px_currentColor] focus-visible:outline focus-visible:outline-1 ${LOGO_HOVER[mode ?? "recruiter"]}`}
             onClick={() => window.location.reload()}
           >
             <span aria-hidden="true" className="min-[500px]:hidden">
@@ -296,7 +296,7 @@ export function StatusBar({ onTogglePalette, onOpenProfile }: StatusBarProps) {
           <button
             type="button"
             title={`Switch to ${hour12 ? "24" : "12"}-hour time`}
-            className="h-7 whitespace-nowrap rounded px-1 hover:text-observatory-ink focus-visible:outline focus-visible:outline-1"
+            className="h-7 [@media(pointer:coarse)]:h-10 whitespace-nowrap rounded px-1 hover:text-observatory-ink focus-visible:outline focus-visible:outline-1"
             onClick={() => setHour12((value) => !value)}
           >
             {time

@@ -79,7 +79,7 @@ export function ChaosPanel() {
           <button
             type="button"
             aria-label="Close chaos controls"
-            className="h-7 w-7 shrink-0 rounded hover:bg-white/10 focus-visible:outline focus-visible:outline-1"
+            className="h-7 w-7 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 shrink-0 rounded hover:bg-white/10 focus-visible:outline focus-visible:outline-1"
             onClick={closePanel}
           >
             ×

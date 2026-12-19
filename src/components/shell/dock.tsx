@@ -231,6 +231,15 @@ function Dot({ state }: { state: "active" | "open" | "none" }) {
   );
 }
 
+/** A soft fade on each edge of a scrolling dock that has more beyond it. */
+function fadeEdges(more: { before: boolean; after: boolean }) {
+  if (!more.before && !more.after) return undefined;
+  const mask = `linear-gradient(90deg, transparent 0, #000 ${
+    more.before ? 28 : 0
+  }px, #000 calc(100% - ${more.after ? 28 : 0}px), transparent 100%)`;
+  return { maskImage: mask, WebkitMaskImage: mask };
+}
+
 export function Dock({
   projects,
   apps = [],
@@ -272,6 +281,20 @@ export function Dock({
   const refocusId = useRef<string | null>(null);
   // A dock that scrolls (narrow screens) has no stable centre, so it is flat.
   const [arcFlat, setArcFlat] = useState(false);
+  // Which edges of a scrolling dock have more beyond them, so the dock can say
+  // so: a phone has room for about five of its apps.
+  const [more, setMore] = useState({ before: false, after: false });
+  const readMore = () => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const before = nav.scrollLeft > 1;
+    const after = nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 1;
+    setMore((current) =>
+      current.before === before && current.after === after
+        ? current
+        : { before, after },
+    );
+  };
 
   const dockButtons = () =>
     Array.from(navRef.current?.querySelectorAll("button") ?? []);
@@ -620,6 +643,7 @@ export function Dock({
       button.style.setProperty("--arc-y", `${rise}px`);
     });
     setArcFlat(flat);
+    readMore();
   };
   const reorder = useDockReorder({
     navRef,
@@ -840,6 +864,17 @@ export function Dock({
             if (reorder.shouldSuppressClick()) event.preventDefault();
           }}
           className="flex min-w-0 gap-0.5 overflow-x-auto overscroll-x-contain rounded-2xl p-1 sm:gap-1"
+          data-more={
+            more.before && more.after
+              ? "both"
+              : more.after
+                ? "after"
+                : more.before
+                  ? "before"
+                  : undefined
+          }
+          style={fadeEdges(more)}
+          onScroll={readMore}
           onPointerOver={(event) => {
             if (event.pointerType === "mouse" && !reorder.isDragging()) {
               showTip(event.target, mode ? TIP_DELAY[mode] : 200);

@@ -68,7 +68,7 @@ export const NotificationPanel = forwardRef<
       ref={ref}
       tabIndex={-1}
       aria-label="Notifications panel"
-      className="absolute right-0 top-8 z-[1150] max-h-[min(30rem,70dvh)] w-[min(22.5rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-white/10 bg-observatory-elevated shadow-2xl outline-none"
+      className="absolute right-0 top-8 [@media(pointer:coarse)]:top-10 z-[1150] max-h-[min(30rem,70dvh)] w-[min(22.5rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-white/10 bg-observatory-elevated shadow-2xl outline-none"
     >
       <header className="flex h-9 items-center justify-between border-b border-white/10 px-3">
         <h2 className="font-mono text-[11px] text-observatory-ink">

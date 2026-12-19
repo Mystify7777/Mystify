@@ -32,8 +32,13 @@ interface WindowManagerProps extends PropsWithChildren {
   flush?: boolean;
 }
 
-/** Below this width windows are a single centred sheet: no drag or resize. */
-const DESKTOP_QUERY = "(min-width: 768px)";
+/**
+ * Below this width windows are a single centred sheet: no drag or resize.
+ * A 768px tablet in portrait is still a small screen. Floating windows there
+ * are about 540px wide, leave most of the screen empty, and ask for dragging
+ * and resizing by touch.
+ */
+const DESKTOP_QUERY = "(min-width: 1024px)";
 
 function subscribeDesktop(onChange: () => void) {
   const query = window.matchMedia?.(DESKTOP_QUERY);
@@ -50,7 +55,7 @@ export function useIsDesktop() {
 }
 
 const CONTROL =
-  "flex h-7 w-7 items-center justify-center rounded hover:bg-white/10 hover:text-observatory-ink focus-visible:outline focus-visible:outline-1";
+  "flex h-7 w-7 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 items-center justify-center rounded hover:bg-white/10 hover:text-observatory-ink focus-visible:outline focus-visible:outline-1";
 
 const ARROWS: Record<string, readonly [number, number]> = {
   ArrowLeft: [-KEY_STEP, 0],
@@ -280,7 +285,7 @@ function Frame({
         onPointerDown={() => focusWindow(item.id)}
         onFocus={() => focusWindow(item.id)}
       >
-        <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-white/10 pl-3 pr-1 font-mono text-[11px] text-observatory-muted">
+        <div className="flex h-9 [@media(pointer:coarse)]:h-11 shrink-0 items-center justify-between gap-2 border-b border-white/10 pl-3 pr-1 font-mono text-[11px] text-observatory-muted">
           {movable ? (
             <button
               type="button"
@@ -339,7 +344,7 @@ function Frame({
           <button
             type="button"
             aria-label={`Resize ${item.title} (drag, or use the arrow keys)`}
-            className="absolute bottom-0 right-0 h-5 w-5 cursor-se-resize touch-none rounded-tl text-observatory-muted focus-visible:outline focus-visible:outline-1"
+            className="absolute bottom-0 right-0 h-5 w-5 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9 cursor-se-resize touch-none rounded-tl text-observatory-muted focus-visible:outline focus-visible:outline-1"
             onKeyDown={(event) => nudge(event, resizeRect)}
             {...dragProps(resizeRect)}
           >

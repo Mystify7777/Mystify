@@ -78,7 +78,7 @@ const CONTACT_WINDOW = {
 };
 
 const SHELL_BUTTON =
-  "rounded-xl border border-white/10 px-4 py-2 font-mono text-xs text-observatory-muted transition duration-observatory hover:bg-white/5 hover:text-observatory-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-observatory-amber";
+  "rounded-xl border border-white/10 px-4 py-2 [@media(pointer:coarse)]:min-h-11 font-mono text-xs text-observatory-muted transition duration-observatory hover:bg-white/5 hover:text-observatory-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-observatory-amber";
 
 // The shell owns which project the shared Projects App shows. Recruiter cards
 // and the evolution chain both request a project through the same callback.

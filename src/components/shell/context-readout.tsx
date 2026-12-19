@@ -204,7 +204,7 @@ export function ContextReadout({ mode }: { mode: ObservatoryMode }) {
   const glitch = GLITCH[mode];
 
   const className =
-    "min-w-0 truncate rounded border border-transparent px-2 text-center text-[11px] transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-1";
+    "min-w-0 truncate rounded border border-transparent px-2 [@media(pointer:coarse)]:min-h-10 text-center text-[11px] transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-1";
   const later = (callback: () => void, ms: number) =>
     timers.current.push(window.setTimeout(callback, ms));
 
