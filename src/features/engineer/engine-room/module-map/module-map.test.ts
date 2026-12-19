@@ -50,7 +50,19 @@ describe("module maps", () => {
     expect(moduleMapFor("stocksphere")?.modules.length).toBe(15);
     expect(moduleMapFor("aquaveda-v2")?.modules.length).toBe(18);
     expect(moduleMapFor("devlens")?.modules.length).toBe(7);
-    expect(moduleMapFor("mystify")).toBeUndefined();
+    expect(moduleMapFor("mystify")?.modules.length).toBe(14);
+    expect(moduleMapFor("shopstock")).toBeUndefined();
+  });
+
+  it("Mystify: the shell's window core, 14 files and 25 links; the store is used by the shell and not the reverse of its windows", () => {
+    const map = moduleMapFor("mystify")!;
+    expect(map.links.length).toBe(25);
+    const has = (from: string, to: string) =>
+      map.links.some((link) => link.from === from && link.to === to);
+    expect(has("shell", "window-manager")).toBe(true);
+    expect(has("window-manager", "window-geometry")).toBe(true);
+    expect(has("store", "notification-model")).toBe(true);
+    expect(has("store", "shell")).toBe(false);
   });
 
   it("DevLens: packages shown by their entry files; only the playground uses the libraries", () => {
