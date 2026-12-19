@@ -94,7 +94,7 @@ function ObservantLog({ entry }: { entry: LogEntry }) {
         aria-label="Hint (none available yet)"
         aria-disabled="true"
         title="No hints yet. The assistant isn't built."
-        className="rounded px-1 opacity-60 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:min-w-9 focus-visible:outline focus-visible:outline-1"
+        className="rounded px-1 opacity-60 focus-visible:outline focus-visible:outline-1"
       >
         ◎
       </button>
