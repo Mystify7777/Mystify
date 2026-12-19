@@ -1,15 +1,31 @@
 // Lists which source files of one folder use which others, from their imports.
 //
-// Usage: node module-imports.mjs <checkout> <folder> [barrel.js ...]
+// Usage: node module-imports.mjs <checkout> <folder> [barrel ...]
 //
+// Supported, and followed when the target is a relative path:
+//   import { a, b as c } from "./x"      import d from "./x"
+//   import d, { a } from "./x"           import * as ns from "./x"
+//   import "./x"                         export { a } from "./x"
+//   export * from "./x"                  export * as ns from "./x"
+//
+// - `.js`, `.ts` and `.tsx` files; specifiers with or without an extension.
 // - Tests are skipped, and so are files named as barrels (files that only
 //   re-export): they would link to everything.
-// - An import is followed through re-exports to the file that defines the name,
-//   so a facade does not hide the real dependency. Those links say `via`.
+// - A named import is followed through re-exports (`export { a } from`,
+//   `export * from`) to the file that defines the name, so a facade does not
+//   hide the real dependency. Those links say `via`.
+// - Type-only imports (`import type`, `export type`, and `{ type A }` lists
+//   where every name is a type) are skipped on purpose: they are erased when
+//   the code is built, and are not a runtime dependency.
 // - Imports of files outside the folder and of packages are not listed.
 //
+// Anything else that can load a relative file (`import(...)`, `require(...)`,
+// or a relative specifier that does not resolve to a file) is NOT guessed at:
+// the script lists it on stderr and exits with code 1, so a graph is never
+// printed with edges silently missing.
+//
 // Prints JSON: { files, edges: [{ from, to, via? }] }.
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 
 const [root, folder, ...barrels] = process.argv.slice(2);
@@ -17,43 +33,98 @@ const dir = resolve(root, folder);
 const files = readdirSync(dir)
   .filter(
     (name) =>
-      name.endsWith(".js") &&
+      /\.(js|ts|tsx)$/.test(name) &&
       !name.includes(".test.") &&
       !barrels.includes(name),
   )
   .sort();
 
 const read = (file) => readFileSync(file, "utf8");
+const here = (file) => relative(dir, file);
+
+// Works for `./x.js` and for extensionless `./x` (TypeScript), also `./x/index`.
+const EXTENSIONS = [
+  "",
+  ".js",
+  ".ts",
+  ".tsx",
+  "/index.js",
+  "/index.ts",
+  "/index.tsx",
+];
 const specFile = (from, spec) => {
-  const target = resolve(dirname(from), spec);
-  return existsSync(target) ? target : null;
+  const base = resolve(dirname(from), spec);
+  for (const ext of EXTENSIONS) {
+    const target = base + ext;
+    if (existsSync(target) && statSync(target).isFile()) return target;
+  }
+  return null;
 };
 
-// `import { a, b as c } from "x"` and `export { a, b } from "x"`.
-const NAMED_IMPORT = /import\s*\{([^}]*)\}\s*from\s*["']([^"']+)["']/g;
-const NAMED_EXPORT = /export\s*\{([^}]*)\}\s*from\s*["']([^"']+)["']/g;
-const DEFAULT_IMPORT =
-  /import\s+[\w$]+\s*(?:,\s*\{[^}]*\})?\s*from\s*["']([^"']+)["']/g;
-const names = (list) =>
-  list
-    .split(",")
-    .map((part) => part.trim().split(/\s+as\s+/)[0])
-    .filter(Boolean);
+// Statements start a line (so text inside comments is not read as code). The
+// clause between the keyword and `from` holds no quotes or semicolons.
+const IMPORT_FROM =
+  /^[ \t]*import\s+(type\s+)?([^;'"]*?)\s*from\s*["']([^"']+)["']/gm;
+const IMPORT_BARE = /^[ \t]*import\s*["']([^"']+)["']/gm;
+const EXPORT_FROM =
+  /^[ \t]*export\s+(type\s+)?(\*(?:\s+as\s+[\w$]+)?|\{[^}]*\})\s*from\s*["']([^"']+)["']/gm;
+const DYNAMIC = /(?<![\w$.])(?:import|require)\s*\(\s*([^)]*)\)/g;
 
-/** The file that defines `name`, and the hops it was re-exported through. */
-function definedIn(file, name, hops = []) {
-  for (const [, list, spec] of read(file).matchAll(NAMED_EXPORT)) {
-    if (!names(list).includes(name)) continue;
-    const next = specFile(file, spec);
-    if (next)
-      return definedIn(next, name, [...hops, relative(dir, file) || file]);
+// `a, b as c, type D` -> [{ local, original, type }]
+const specifiers = (list) =>
+  list
+    .replace(/^\{|\}$/g, "")
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => {
+      const type = /^type\s+/.test(part);
+      const [original, alias] = part.replace(/^type\s+/, "").split(/\s+as\s+/);
+      return { original, exported: alias ?? original, type };
+    });
+
+const DECLARES = (name) =>
+  new RegExp(
+    String.raw`^[ \t]*export\s+(?:declare\s+)?(?:async\s+)?(?:const|let|var|function\*?|class|abstract\s+class|enum|namespace)\s+${name.replace(/\$/g, "\\$")}\b`,
+    "m",
+  );
+const LOCAL_LIST = /^[ \t]*export\s*\{([^}]*)\}\s*(?!from)(?:;|$)/gm;
+
+/**
+ * Where `name`, as exported by `file`, is defined: the file and the facade
+ * files passed through (outermost first), or null when it cannot be found.
+ */
+function definedIn(file, name, hops = [], seen = new Set()) {
+  if (seen.has(file)) return null;
+  seen.add(file);
+  const source = read(file);
+  if (DECLARES(name).test(source)) return { file, hops };
+  for (const [, list] of source.matchAll(LOCAL_LIST)) {
+    if (specifiers(list).some((item) => item.exported === name))
+      return { file, hops };
   }
-  return { file, hops };
+  const via = [...hops, here(file)];
+  for (const [, type, clause, spec] of source.matchAll(EXPORT_FROM)) {
+    const next = !type && spec.startsWith(".") && specFile(file, spec);
+    if (!next) continue;
+    if (clause.startsWith("{")) {
+      const hit = specifiers(clause).find((item) => item.exported === name);
+      if (hit)
+        return (
+          definedIn(next, hit.original, via, seen) ?? { file: next, hops: via }
+        );
+    } else if (!clause.includes(" as ")) {
+      const found = definedIn(next, name, via, seen);
+      if (found) return found;
+    }
+  }
+  return null;
 }
 
 const edges = [];
+const unsupported = [];
 const add = (from, target, via) => {
-  const to = relative(dir, target);
+  const to = here(target);
   if (!files.includes(to) || to === from) return;
   if (edges.some((edge) => edge.from === from && edge.to === to)) return;
   edges.push(via?.length ? { from, to, via } : { from, to });
@@ -62,23 +133,56 @@ const add = (from, target, via) => {
 for (const from of files) {
   const path = join(dir, from);
   const source = read(path);
-  for (const [, list, spec] of source.matchAll(NAMED_IMPORT)) {
-    if (!spec.startsWith(".")) continue;
-    const imported = specFile(path, spec);
+  const target = (spec, what) => {
+    if (!spec.startsWith(".")) return null;
+    const found = specFile(path, spec);
+    if (!found)
+      unsupported.push(`${from}: ${what} "${spec}" does not resolve to a file`);
+    return found;
+  };
+
+  for (const [, type, clause, spec] of source.matchAll(IMPORT_FROM)) {
+    if (type) continue;
+    const imported = target(spec, "import of");
     if (!imported) continue;
-    for (const name of names(list)) {
-      const found = definedIn(imported, name);
-      // Hops are the facade files passed through, outermost first.
-      add(
-        from,
-        found.file,
-        found.hops.map((hop) => relative(dir, resolve(dir, hop))),
-      );
+    const braces = clause.match(/\{([^}]*)\}/);
+    const named = braces ? specifiers(braces[1]) : [];
+    const rest = clause.replace(/\{[^}]*\}/, "").replace(/[\s,]/g, "");
+    // Only type names listed: nothing exists at run time.
+    if (braces && !rest && named.length && named.every((item) => item.type))
+      continue;
+    // A default import or `* as ns` uses the module itself.
+    if (rest) add(from, imported);
+    for (const item of named.filter((entry) => !entry.type)) {
+      const found = definedIn(imported, item.original) ?? {
+        file: imported,
+        hops: [],
+      };
+      add(from, found.file, found.hops);
     }
   }
-  for (const [, spec] of source.matchAll(DEFAULT_IMPORT)) {
-    const imported = spec.startsWith(".") && specFile(path, spec);
+  for (const [, spec] of source.matchAll(IMPORT_BARE)) {
+    const imported = target(spec, "import of");
     if (imported) add(from, imported);
   }
+  // A file that re-exports from another one depends on it too.
+  for (const [, type, , spec] of source.matchAll(EXPORT_FROM)) {
+    const reexported = !type && target(spec, "re-export of");
+    if (reexported) add(from, reexported);
+  }
+  for (const [, argument] of source.matchAll(DYNAMIC)) {
+    if (/^["']\./.test(argument.trim()) || !/^["']/.test(argument.trim()))
+      unsupported.push(
+        `${from}: import()/require() of ${argument.trim() || "(unknown)"} is not followed`,
+      );
+  }
+}
+
+if (unsupported.length) {
+  console.error(
+    `module-imports: cannot give a complete graph for ${folder}:\n` +
+      unsupported.map((line) => `  - ${line}`).join("\n"),
+  );
+  process.exit(1);
 }
 console.log(JSON.stringify({ files, edges }, null, 1));
