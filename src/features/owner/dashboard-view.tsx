@@ -214,10 +214,20 @@ export function DashboardView({
     { title: "Feedback", value: report.periodNotes, icon: MessageSquareText },
   ];
   const rankings = report.metrics
-    .filter((m) => ["surface", "mode_surface", "project"].includes(m.dimension))
+    .filter((m) =>
+      ["surface", "mode_surface", "project", "mode_project"].includes(
+        m.dimension,
+      ),
+    )
     .map((row) => {
-      const project = row.dimension === "project" && getProject(row.label);
-      return project ? { ...row, label: projectLabel(project) } : row;
+      if (row.dimension !== "project" && row.dimension !== "mode_project")
+        return row;
+      const id =
+        row.dimension === "project"
+          ? row.label
+          : row.label.slice(row.label.indexOf("/") + 1);
+      const project = getProject(id);
+      return { ...row, projectName: project ? projectLabel(project) : id };
     });
   return (
     <div className={s.wrap}>

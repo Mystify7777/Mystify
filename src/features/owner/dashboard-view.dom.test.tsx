@@ -72,6 +72,13 @@ it("shows daily counts and separates app, per-mode and project time", async () =
       { ...sample, dimension: "surface", label: "desktop" },
       { ...sample, dimension: "mode_surface", label: "engineer/desktop" },
       { ...sample, dimension: "project", label: "test-project" },
+      {
+        ...sample,
+        dimension: "mode_project",
+        label: "engineer/test-project",
+        visits: 1,
+        ms: 15000,
+      },
     ],
   };
   render(<DashboardView report={report} selection={filters({})} />);
@@ -87,8 +94,21 @@ it("shows daily counts and separates app, per-mode and project time", async () =
   await user.selectOptions(screen.getByRole("combobox"), "engineer");
   expect(screen.getByRole("rowheader", { name: "desktop" })).toBeTruthy();
   await user.click(screen.getByRole("button", { name: "Projects" }));
-  expect(screen.getByRole("rowheader", { name: "test-project" })).toBeTruthy();
-  expect(screen.queryByRole("combobox")).toBeNull();
+  const filter = screen.getByRole("combobox", {
+    name: "Filter projects by mode",
+  });
+  expect(screen.getByText("test-project")).toBeTruthy();
+  expect(screen.getByText("15s active")).toBeTruthy();
+  const repeats = () =>
+    screen.getByText("Repeat visits").nextElementSibling?.textContent;
+  expect(repeats()).toBe("0");
+  await user.selectOptions(filter, "explorer");
+  expect(screen.getByText("No activity for this selection.")).toBeTruthy();
+  await user.selectOptions(filter, "all");
+  expect(repeats()).toBe("1");
+  expect(screen.getByText("Avg / visit").nextElementSibling?.textContent).toBe(
+    "45s",
+  );
 });
 
 it("keeps filters, retries failed changes and restores archived feedback", async () => {

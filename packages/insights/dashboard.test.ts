@@ -199,3 +199,65 @@ it("compares complete UTC weeks without mixing feedback and activity", async () 
     await db.close();
   }
 }, 30000);
+
+it("deduplicates project visits across windows and modes within the selected period", async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(
+      readFileSync(new URL("001-foundation.sql", import.meta.url), "utf8"),
+    );
+    const now = Date.now();
+    const a = crypto.randomUUID(),
+      b = crypto.randomUUID();
+    async function add(
+      id: string,
+      minutes: number,
+      mode: string,
+      project: string | null = "cybershield",
+      surface = "project-detail",
+    ) {
+      await db.query(
+        "insert into insights.activity values(gen_random_uuid(),$1,$2,$3,$4,$5,5000)",
+        [
+          id,
+          new Date(now - minutes * 60000).toISOString(),
+          mode,
+          surface,
+          project,
+        ],
+      );
+    }
+    await add(a, 600, "engineer");
+    await add(a, 120, "engineer");
+    await add(a, 119, "engineer", "cybershield", "live");
+    await add(a, 118, "explorer");
+    await add(a, 60, "engineer");
+    await add(a, 15, "explorer");
+    await add(b, 10, "explorer");
+    await add(b, 9, "explorer", "other");
+    await add(b, 8, "explorer", null, "desktop");
+    const rows = (
+      await db.query<Metric>(METRICS_SQL, [
+        new Date(now - 180 * 60000).toISOString(),
+        new Date(now).toISOString(),
+      ])
+    ).rows;
+    const projects = rows.filter(
+      (r) => r.dimension === "project" || r.dimension === "mode_project",
+    );
+    expect(projects).toHaveLength(5);
+    expect(projects.find((r) => r.label === "cybershield")).toMatchObject({
+      visits: 4,
+      browsers: 2,
+      ms: 30000,
+    });
+    expect(
+      projects.find((r) => r.label === "engineer/cybershield"),
+    ).toMatchObject({ visits: 2, browsers: 1, ms: 15000 });
+    expect(
+      projects.find((r) => r.label === "explorer/cybershield"),
+    ).toMatchObject({ visits: 3, browsers: 2, ms: 15000 });
+  } finally {
+    await db.close();
+  }
+}, 30000);

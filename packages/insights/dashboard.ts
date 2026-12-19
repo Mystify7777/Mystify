@@ -11,7 +11,13 @@ export interface Filters {
 }
 export interface Metric {
   dimension:
-    "overview" | "mode" | "surface" | "project" | "daily" | "mode_surface";
+    | "overview"
+    | "mode"
+    | "surface"
+    | "project"
+    | "daily"
+    | "mode_surface"
+    | "mode_project";
   label: string;
   visits: number;
   browsers: number;
@@ -87,7 +93,7 @@ SELECT dimension, label,
  sum(active_ms)::float8 AS ms
 FROM activity CROSS JOIN LATERAL (VALUES
  ('overview','all'), ('mode',mode), ('project',project_id), ('surface',surface),
- ('mode_surface',mode || '/' || surface), ('daily',day)
+ ('mode_surface',mode || '/' || surface), ('mode_project',mode || '/' || project_id), ('daily',day)
 ) groups(dimension,label)
 WHERE label IS NOT NULL
 GROUP BY dimension,label ORDER BY ms DESC,label`;

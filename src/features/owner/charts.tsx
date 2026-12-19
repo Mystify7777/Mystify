@@ -128,19 +128,63 @@ export function Traffic({ points }: { points: ReturnType<typeof daily> }) {
   );
 }
 
-export function Rankings({ rows }: { rows: Metric[] }) {
+type Ranking = Metric & { projectName?: string };
+
+function Projects({ rows }: { rows: Ranking[] }) {
+  return (
+    <>
+      <p className={s.muted}>
+        Ranked by total active time. Repeat visits count visits after each
+        browser’s first to that project in this selection.
+      </p>
+      <ol aria-label="Project engagement" className={s.projects}>
+        {rows.map((row) => (
+          <li key={row.label}>
+            <div className={s.row}>
+              <strong>{row.projectName}</strong>
+              <span>{duration(row.ms)} active</span>
+            </div>
+            <div className={s.track}>
+              <div style={{ width: (100 * row.ms) / rows[0].ms + "%" }} />
+            </div>
+            <dl>
+              <div>
+                <dt>Visits</dt>
+                <dd>{row.visits}</dd>
+              </div>
+              <div>
+                <dt>Unique browsers</dt>
+                <dd>{row.browsers}</dd>
+              </div>
+              <div>
+                <dt>Repeat visits</dt>
+                <dd>{row.visits - row.browsers}</dd>
+              </div>
+              <div>
+                <dt>Avg / visit</dt>
+                <dd>{average(row)}</dd>
+              </div>
+            </dl>
+          </li>
+        ))}
+      </ol>
+    </>
+  );
+}
+
+export function Rankings({ rows }: { rows: Ranking[] }) {
   const [tab, setTab] = useState<"surface" | "project">("surface");
   const [mode, setMode] = useState("all");
   const list =
-    mode === "all" || tab === "project"
+    mode === "all"
       ? rows.filter((row) => row.dimension === tab)
       : rows
           .filter(
             (row) =>
-              row.dimension === "mode_surface" &&
+              row.dimension === "mode_" + tab &&
               row.label.startsWith(mode + "/"),
           )
-          .map((row) => ({ ...row, label: row.label.split("/")[1] }));
+          .map((row) => ({ ...row, label: row.label.slice(mode.length + 1) }));
   return (
     <section className={s.card}>
       <div className={s.row}>
@@ -157,53 +201,53 @@ export function Rankings({ rows }: { rows: Metric[] }) {
           ))}
         </div>
       </div>
-      {tab === "surface" ? (
-        <select
-          className={s.select}
-          aria-label="Filter apps by mode"
-          value={mode}
-          onChange={(e) => setMode(e.target.value)}
-        >
-          <option value="all">All modes</option>
-          {modes.map((m) => (
-            <option key={m} value={m}>
-              {m[0].toUpperCase() + m.slice(1)}
-            </option>
-          ))}
-        </select>
-      ) : (
-        <p className={s.hint}>
-          Project details and live windows across all modes
-        </p>
-      )}
+      <select
+        className={s.select}
+        aria-label={
+          tab === "surface" ? "Filter apps by mode" : "Filter projects by mode"
+        }
+        value={mode}
+        onChange={(e) => setMode(e.target.value)}
+      >
+        <option value="all">All modes</option>
+        {modes.map((m) => (
+          <option key={m} value={m}>
+            {m[0].toUpperCase() + m.slice(1)}
+          </option>
+        ))}
+      </select>
       {list.length ? (
-        <table className={s.table}>
-          <thead>
-            <tr>
-              <th>{tab === "surface" ? "App or view" : "Project"}</th>
-              <th>Visits</th>
-              <th>Active</th>
-              <th>Avg / visit</th>
-            </tr>
-          </thead>
-          <tbody>
-            {list.map((row) => (
-              <tr key={row.label}>
-                <th scope="row">
-                  {tab === "surface"
-                    ? row.label.replaceAll("-", " ")
-                    : row.label}
-                  <div className={s.track}>
-                    <div style={{ width: (row.ms / list[0].ms) * 100 + "%" }} />
-                  </div>
-                </th>
-                <td>{row.visits}</td>
-                <td>{duration(row.ms)}</td>
-                <td>{average(row)}</td>
+        tab === "project" ? (
+          <Projects rows={list} />
+        ) : (
+          <table className={s.table}>
+            <thead>
+              <tr>
+                <th>App or view</th>
+                <th>Visits</th>
+                <th>Active</th>
+                <th>Avg / visit</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {list.map((row) => (
+                <tr key={row.label}>
+                  <th scope="row">
+                    {row.label.replaceAll("-", " ")}
+                    <div className={s.track}>
+                      <div
+                        style={{ width: (row.ms / list[0].ms) * 100 + "%" }}
+                      />
+                    </div>
+                  </th>
+                  <td>{row.visits}</td>
+                  <td>{duration(row.ms)}</td>
+                  <td>{average(row)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )
       ) : (
         <div className={s.empty}>No activity for this selection.</div>
       )}
