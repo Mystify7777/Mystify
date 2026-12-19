@@ -15,6 +15,7 @@ export interface Metric {
   label: string;
   visits: number;
   browsers: number;
+  returningBrowsers: number;
   ms: number;
 }
 export interface Note {
@@ -73,6 +74,7 @@ WITH activity AS (
 SELECT dimension, label,
  count(DISTINCT (visitor_id,visit))::int AS visits,
  count(DISTINCT visitor_id)::int AS browsers,
+ count(DISTINCT visitor_id) FILTER (WHERE visit > 1)::int AS "returningBrowsers",
  sum(active_ms)::float8 AS ms
 FROM activity CROSS JOIN LATERAL (VALUES
  ('overview','all'), ('mode',mode), ('project',project_id), ('surface',surface),

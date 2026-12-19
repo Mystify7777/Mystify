@@ -97,3 +97,43 @@ it("keeps small cohorts and feedback out of the public projection while measurin
     await db.close();
   }
 }, 30000);
+
+it("counts each returning browser once using retained visits before the selected window", async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(
+      readFileSync(new URL("001-foundation.sql", import.meta.url), "utf8"),
+    );
+    const end = new Date();
+    end.setUTCHours(0, 0, 0, 0);
+    const day = (days: number) =>
+      new Date(+end - days * 86400000).toISOString();
+    async function samples(...minutes: number[]) {
+      const id = crypto.randomUUID();
+      for (const m of minutes)
+        await db.query(
+          "INSERT INTO insights.activity(event_id,visitor_id,received_at,mode,surface,active_ms) VALUES(gen_random_uuid(),$1,$2,'explorer','desktop',5000)",
+          [id, new Date(+end - m * 60000).toISOString()],
+        );
+    }
+    await samples(10 * 1440, 120, 90, 60); // earlier visit outside the range
+    await samples(1450, 1430); // single visit crossing midnight
+    await samples(3000, 2970, 110); // 30 minutes starts a return
+    await samples(32 * 1440, 40); // previous visit expired
+    const rows = (await db.query<Metric>(METRICS_SQL, [day(6), day(0)])).rows;
+    expect(rows.find((m) => m.dimension === "overview")).toMatchObject({
+      browsers: 4,
+      returningBrowsers: 2,
+      visits: 8,
+    });
+    const daily = (n: number) =>
+      rows.find(
+        (m) => m.dimension === "daily" && m.label === day(n).slice(0, 10),
+      );
+    expect(daily(3)).toMatchObject({ browsers: 1, returningBrowsers: 1 });
+    expect(daily(2)).toMatchObject({ browsers: 1, returningBrowsers: 0 });
+    expect(daily(1)).toMatchObject({ browsers: 4, returningBrowsers: 2 });
+  } finally {
+    await db.close();
+  }
+}, 30000);

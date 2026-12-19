@@ -67,6 +67,7 @@ export function daily(report: Dashboard, days: number) {
       date,
       visits: row?.visits ?? 0,
       browsers: row?.browsers ?? 0,
+      returningBrowsers: row?.returningBrowsers ?? 0,
       ms: row?.ms ?? 0,
     };
   });

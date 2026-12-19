@@ -660,3 +660,57 @@
 .chips {
   flex-wrap: wrap;
 }
+
+.returns {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px 40px;
+  margin-bottom: 16px;
+}
+.returns strong {
+  display: block;
+  font-size: 32px;
+  margin: 6px 0;
+}
+.returns p:last-child {
+  grid-column: 1/-1;
+  line-height: 1.6;
+}
+.returns small {
+  color: var(--sub);
+}
+.bars {
+  display: flex;
+  gap: 2px;
+  margin: 10px 0 4px;
+}
+.bars button {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  height: 80px;
+  background: #1d202d;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.bars button[aria-pressed="true"] {
+  outline: 1px solid var(--sub);
+  background: #31364b;
+}
+.bars i {
+  width: 100%;
+  max-width: 44px;
+  background: #b29aff;
+}
+.bars i + i {
+  background: #5ed7e9;
+}
+@media (max-width: 760px) {
+  .returns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -24,7 +24,7 @@ import {
   modes,
   prettyDay,
 } from "./model";
-import { Rankings, Traffic } from "./charts";
+import { Rankings, Traffic, Returns } from "./charts";
 import { NoteControls } from "./note-controls";
 import { Refresh } from "./actions";
 import s from "./owner.module.css";
@@ -201,6 +201,7 @@ export function DashboardView({
   selection: Filters;
 }) {
   const overview = report.metrics.find((m) => m.dimension === "overview");
+  const points = daily(report, selection.days);
   const cards = [
     { title: "Visits", value: overview?.visits ?? 0, icon: MousePointerClick },
     {
@@ -263,9 +264,14 @@ export function DashboardView({
         ))}
       </div>
       <div className={s.chartGrid}>
-        <Traffic points={daily(report, selection.days)} />
+        <Traffic points={points} />
         <ModeTime metrics={report.metrics} total={overview?.ms ?? 0} />
       </div>
+      <Returns
+        points={points}
+        browsers={overview?.browsers ?? 0}
+        returning={overview?.returningBrowsers ?? 0}
+      />
       <div className={s.bottom}>
         <Rankings rows={rankings} />
         <Inbox report={report} selection={selection} />

@@ -210,3 +210,94 @@ export function Rankings({ rows }: { rows: Metric[] }) {
     </section>
   );
 }
+
+export function Returns({
+  points,
+  browsers,
+  returning,
+}: {
+  points: ReturnType<typeof daily>;
+  browsers: number;
+  returning: number;
+}) {
+  const [date, setDate] = useState<string>();
+  const selected =
+    points.find((p) => p.date === date) ?? points[points.length - 1];
+  const peak = Math.max(1, ...points.map((p) => p.browsers));
+  const rate = browsers ? ((returning / browsers) * 100).toFixed(1) + "%" : "—";
+  return (
+    <section
+      className={s.card + " " + s.returns}
+      aria-label="Returning browsers"
+    >
+      <div>
+        <h2>Return rate</h2>
+        <strong>{rate}</strong>
+        <div className={s.legend}>
+          <span>
+            <i />
+            {browsers - returning} new
+          </span>
+          <span>
+            <i />
+            {returning} returning
+          </span>
+        </div>
+      </div>
+      {browsers ? (
+        <div>
+          <div className={s.row}>
+            <h2>Daily browser mix</h2>
+            <span className={s.muted}>
+              {prettyDay(selected.date)} ·{" "}
+              {selected.browsers - selected.returningBrowsers} new ·{" "}
+              {selected.returningBrowsers} returning
+            </span>
+          </div>
+          <div className={s.bars}>
+            {points.map((p) => {
+              const fresh = p.browsers - p.returningBrowsers;
+              const choose = () => setDate(p.date);
+              return (
+                <button
+                  key={p.date}
+                  type="button"
+                  aria-pressed={p === selected}
+                  aria-label={
+                    prettyDay(p.date) +
+                    ", " +
+                    fresh +
+                    " new, " +
+                    p.returningBrowsers +
+                    " returning"
+                  }
+                  onFocus={choose}
+                  onMouseEnter={choose}
+                  onClick={choose}
+                >
+                  <i style={{ height: (100 * fresh) / peak + "%" }} />
+                  <i
+                    style={{ height: (100 * p.returningBrowsers) / peak + "%" }}
+                  />
+                </button>
+              );
+            })}
+          </div>
+          <div className={s.row}>
+            <small>{prettyDay(points[0].date)}</small>
+            <small>{prettyDay(points[points.length - 1].date)}</small>
+          </div>
+        </div>
+      ) : (
+        <p className={s.muted}>
+          Return rate appears after the first opted-in visit.
+        </p>
+      )}
+      <p className={s.muted}>
+        A browser counts as returning if it has activity on a second or later
+        visit. The rate uses unique browsers in the selected period. Each day is
+        counted separately. Only the last 30 days of history are available.
+      </p>
+    </section>
+  );
+}

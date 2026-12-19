@@ -27,6 +27,7 @@ const empty: Dashboard = {
 it("distinguishes no activity and no feedback", () => {
   render(<DashboardView report={empty} selection={filters({})} />);
   expect(screen.getByText("No opted-in visits in this period.")).toBeTruthy();
+  expect(screen.getByText(/Return rate appears/)).toBeTruthy();
   expect(screen.getByText("No feedback matches these filters.")).toBeTruthy();
 });
 
@@ -60,7 +61,7 @@ it("keeps feedback plain text and resets pagination when switching category", ()
 
 it("shows daily counts and separates app, per-mode and project time", async () => {
   const user = userEvent.setup();
-  const sample = { visits: 2, browsers: 1, ms: 90000 };
+  const sample = { visits: 2, browsers: 1, returningBrowsers: 1, ms: 90000 };
   const report: Dashboard = {
     ...empty,
     metrics: [
@@ -73,7 +74,11 @@ it("shows daily counts and separates app, per-mode and project time", async () =
     ],
   };
   render(<DashboardView report={report} selection={filters({})} />);
-  expect(screen.getByText("100.0%")).toBeTruthy();
+  expect(screen.getAllByText("100.0%")).toHaveLength(2);
+  await user.click(
+    screen.getByRole("button", { name: "Jan 2, 0 new, 1 returning" }),
+  );
+  expect(screen.getByText("Jan 2 · 0 new · 1 returning")).toBeTruthy();
   await user.click(screen.getByRole("button", { name: /Jan 2, 2 visits/ }));
   expect(screen.getByText("2 visits · 1 unique")).toBeTruthy();
   await user.selectOptions(screen.getByRole("combobox"), "explorer");
