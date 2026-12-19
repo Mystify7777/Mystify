@@ -144,20 +144,31 @@ describe("Engine Room", () => {
   });
 
   it("names the cited files that are on the map and scrolls the map into view", () => {
+    // jsdom has no scrollIntoView: stand one in for this test, then put things back.
+    const original = Element.prototype.scrollIntoView;
     const scrolled: Element[] = [];
     Element.prototype.scrollIntoView = function () {
       scrolled.push(this);
     };
-    const { container } = render(<EngineRoom initialProjectId="cybershield" />);
-    press("Open investigation");
-    const shown = container.querySelector("[data-step]:not([hidden])")!;
-    expect(shown.textContent).toMatch(
-      /On the module map: (reportBuilder, networkUtils|networkUtils, reportBuilder)\./,
-    );
-    fireEvent.click(shown.querySelector("button")!);
-    expect(scrolled).toHaveLength(1);
-    expect(
-      scrolled[0]!.contains(container.querySelector("[data-module-map]")),
-    ).toBe(true);
+    try {
+      const { container } = render(
+        <EngineRoom initialProjectId="cybershield" />,
+      );
+      press("Open investigation");
+      const shown = container.querySelector("[data-step]:not([hidden])")!;
+      expect(shown.textContent).toMatch(
+        /On the module map: (reportBuilder, networkUtils|networkUtils, reportBuilder)\./,
+      );
+      fireEvent.click(shown.querySelector("button")!);
+      expect(scrolled).toHaveLength(1);
+      expect(
+        scrolled[0]!.contains(container.querySelector("[data-module-map]")),
+      ).toBe(true);
+    } finally {
+      if (original) Element.prototype.scrollIntoView = original;
+      else
+        delete (Element.prototype as { scrollIntoView?: unknown })
+          .scrollIntoView;
+    }
   });
 });
