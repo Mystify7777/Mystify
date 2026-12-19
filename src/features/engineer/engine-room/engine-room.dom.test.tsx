@@ -115,6 +115,24 @@ describe("Engine Room", () => {
     expect(screen.queryByLabelText("Module map")).toBeNull();
   });
 
+  it("offers a drill-down only where a project has more than one map", () => {
+    const { container, unmount } = render(
+      <EngineRoom initialProjectId="devlens" />,
+    );
+    const tab = (name: string) => screen.getByRole("button", { name });
+    const files = () =>
+      container.querySelectorAll("[data-module-map-graph] [data-module]")
+        .length;
+    expect(tab("Workspace").getAttribute("aria-pressed")).toBe("true");
+    expect(files()).toBe(7);
+    press("@devlens/panel");
+    expect(tab("@devlens/panel").getAttribute("aria-pressed")).toBe("true");
+    expect(files()).toBe(18);
+    unmount();
+    render(<EngineRoom initialProjectId="cybershield" />);
+    expect(screen.queryByRole("group", { name: "Module map of" })).toBeNull();
+  });
+
   it("outlines the files the open investigation step cites on the module map", () => {
     const { container } = render(<EngineRoom initialProjectId="cybershield" />);
     const cited = () =>

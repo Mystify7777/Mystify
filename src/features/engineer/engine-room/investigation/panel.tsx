@@ -8,16 +8,18 @@ import type { ModuleMap } from "../module-map/types";
 import type { ClaimBasis, Investigation } from "./types";
 
 function OnTheMap({
-  map,
+  maps,
   hrefs,
   onShow,
 }: {
-  map: ModuleMap;
+  maps: ModuleMap[];
   hrefs: string[];
-  onShow: () => void;
+  onShow: (map: ModuleMap) => void;
 }) {
+  // The first map that has any of the cited files; a project's overview comes first.
+  const map = maps.find((item) => citedModuleIds(item, hrefs).size > 0);
+  if (!map) return null;
   const ids = citedModuleIds(map, hrefs);
-  if (ids.size === 0) return null;
   const names = map.modules
     .filter((item) => ids.has(item.id))
     .map(
@@ -30,10 +32,12 @@ function OnTheMap({
     );
   return (
     <p className="flex flex-wrap items-center gap-2 text-xs text-observatory-muted">
-      <span>On the module map: {names.join(", ")}.</span>
+      <span>
+        On the module map{map.tab ? ` (${map.tab})` : ""}: {names.join(", ")}.
+      </span>
       <button
         type="button"
-        onClick={onShow}
+        onClick={() => onShow(map)}
         className={`${choice(false)} text-xs`}
       >
         Show on map
@@ -80,7 +84,7 @@ export function InvestigationPanel({
   projectName,
   defaultOpen = false,
   onCitedChange,
-  moduleMap,
+  moduleMaps,
   onShowMap,
 }: {
   investigation: Investigation;
@@ -89,9 +93,9 @@ export function InvestigationPanel({
   /** Told which links the shown step cites, and [] when none is shown. */
   onCitedChange?: (hrefs: string[]) => void;
   /** The project's module map, to name the cited files that are on it. */
-  moduleMap?: ModuleMap;
+  moduleMaps?: ModuleMap[];
   /** Brings the map into view; offered only for a step that cites a mapped file. */
-  onShowMap?: () => void;
+  onShowMap?: (map: ModuleMap) => void;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const [view, setView] = useState<View>("walkthrough");
@@ -215,9 +219,9 @@ export function InvestigationPanel({
                   </li>
                 ))}
               </ul>
-              {moduleMap && onShowMap && (
+              {moduleMaps && onShowMap && (
                 <OnTheMap
-                  map={moduleMap}
+                  maps={moduleMaps}
                   hrefs={item.evidence.map((link) => link.href)}
                   onShow={onShowMap}
                 />

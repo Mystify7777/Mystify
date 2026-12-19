@@ -19,7 +19,8 @@ import {
 } from "./model";
 import { back, go, start } from "./navigation";
 import { ModuleMapView } from "./module-map/module-map-view";
-import { moduleMapFor } from "./module-map/registry";
+import { moduleMapsFor } from "./module-map/registry";
+import type { ModuleMap } from "./module-map/types";
 import { choice, focus } from "./styles";
 import { getTheme, themesFor } from "./themes/content";
 import { ThemeDetail, ThemeIndex } from "./themes/theme-view";
@@ -71,13 +72,18 @@ export function EngineRoom({
   );
   // A remembered question that no longer exists falls back to the list.
   const mapRef = useRef<HTMLDivElement>(null);
-  const showMap = () =>
+  // Which map of a project is open, by its tab; unset means the overview.
+  const [mapTab, setMapTab] = useState<Record<string, string>>({});
+  const showMap = (map?: ModuleMap) => {
+    if (map?.tab)
+      setMapTab((current) => ({ ...current, [map.projectId]: map.tab! }));
     mapRef.current?.scrollIntoView({
       block: "start",
       behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
         ? "auto"
         : "smooth",
     });
+  };
   const [cited, setCited] = useState<Record<string, string[]>>({});
   const [themeId, setThemeId] = useState<string | null>(
     () => getTheme(intent?.view ?? "")?.id ?? null,
@@ -143,7 +149,9 @@ export function EngineRoom({
   const chain = buildEvolutionChain(project, sources);
   const comparison = compareVersions(project, sources);
   const investigations = investigationsFor(project.id);
-  const moduleMap = moduleMapFor(project.id);
+  const moduleMaps = moduleMapsFor(project.id);
+  const moduleMap =
+    moduleMaps.find((item) => item.tab === mapTab[project.id]) ?? moduleMaps[0];
   const withInvestigations = projects.filter(
     (item) => investigationsFor(item.id).length > 0,
   );
@@ -406,7 +414,32 @@ export function EngineRoom({
 
       {moduleMap && (
         <div ref={mapRef}>
+          {moduleMaps.length > 1 && (
+            <div
+              role="group"
+              aria-label="Module map of"
+              className="mb-2 flex flex-wrap gap-2"
+            >
+              {moduleMaps.map((item) => (
+                <button
+                  key={item.tab}
+                  type="button"
+                  aria-pressed={item === moduleMap}
+                  onClick={() =>
+                    setMapTab((current) => ({
+                      ...current,
+                      [project.id]: item.tab!,
+                    }))
+                  }
+                  className={`${choice(item === moduleMap)} text-xs`}
+                >
+                  {item.tab}
+                </button>
+              ))}
+            </div>
+          )}
           <ModuleMapView
+            key={moduleMap.tab ?? moduleMap.scope}
             map={moduleMap}
             citedHrefs={Object.values(cited).flat()}
           />
@@ -510,7 +543,7 @@ export function EngineRoom({
               investigation={item}
               projectName={projectLabel(project)}
               defaultOpen={item.id === defaultOpenId}
-              moduleMap={moduleMap}
+              moduleMaps={moduleMaps}
               onShowMap={showMap}
               onCitedChange={(hrefs) =>
                 setCited((before) =>
