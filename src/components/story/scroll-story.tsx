@@ -3,6 +3,7 @@
 import React, {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -51,6 +52,8 @@ export function ScrollStory({
   chapters,
   tone = "violet",
   height = STORY_HEIGHT,
+  request,
+  onActiveChange,
 }: {
   label: string;
   chapters: readonly StoryChapter[];
@@ -58,18 +61,35 @@ export function ScrollStory({
   tone?: StoryTone;
   /** How tall the scroll area is. A window that needs room for a bar says so. */
   height?: string;
+  /**
+   * A chapter to be on. The first one is where the story opens, with no
+   * scrolling to see; a later one scrolls there. A new object each time, so
+   * asking for the chapter already asked for still counts. An id the story
+   * does not have is ignored.
+   */
+  request?: { id: string };
+  /** The reader moved to another chapter. Not called for the one it opened on. */
+  onActiveChange?: (chapterId: string) => void;
 }) {
   const hues = HUES[tone];
   const scroller = useRef<HTMLDivElement>(null);
   const refs = useRef<(HTMLElement | null)[]>([]);
-  const [active, setActive] = useState(0);
+  const indexOf = (id?: string) =>
+    id === undefined ? -1 : chapters.findIndex((chapter) => chapter.id === id);
+  // Start on the requested chapter, so the first render is already right and
+  // nothing is reported for where the story opened.
+  const [active, setActive] = useState(() => Math.max(0, indexOf(request?.id)));
+  // The chapter last settled on, so only a move away from it is reported.
+  const settled = useRef(active);
 
   // The current chapter is the one nearest the middle of the scroll area.
   // Measured in pixels from the area itself, so it does not depend on how a
   // browser resolves percentage margins, and it holds at any window size.
   const measure = useCallback(() => {
     const root = scroller.current;
-    if (!root) return;
+    // A hidden story (a suspended window) has no layout to measure, and would
+    // report whichever chapter the zeros happen to favour.
+    if (!root || root.clientHeight === 0) return;
     const box = root.getBoundingClientRect();
     const middle = box.top + root.clientHeight / 2;
     let best = 0;
@@ -109,7 +129,7 @@ export function ScrollStory({
 
   // Scrolls this area only. scrollIntoView would also move every scrolling
   // ancestor, including the page behind the window.
-  const goTo = (index: number) => {
+  const goTo = (index: number, instant = false) => {
     const root = scroller.current;
     const node = refs.current[index];
     if (!root || !node) return;
@@ -124,9 +144,52 @@ export function ScrollStory({
       clearance;
     root.scrollTo({
       top,
-      behavior: prefersReducedMotion() ? "auto" : "smooth",
+      behavior: instant || prefersReducedMotion() ? "auto" : "smooth",
     });
   };
+
+  // A browser forgets the scroll position of something that was hidden. When
+  // the story is shown again, put the reader back on their chapter.
+  const goToRef = useRef(goTo);
+  goToRef.current = goTo;
+  useEffect(() => {
+    const root = scroller.current;
+    if (!root || typeof ResizeObserver === "undefined") return;
+    let hidden = root.clientHeight === 0;
+    const watch = new ResizeObserver(() => {
+      const nowHidden = root.clientHeight === 0;
+      if (hidden && !nowHidden) goToRef.current(settled.current, true);
+      hidden = nowHidden;
+    });
+    watch.observe(root);
+    return () => watch.disconnect();
+  }, []);
+
+  // Open on the requested chapter before the first paint, so there is no
+  // visible jump from the top.
+  const opened = useRef(false);
+  const handled = useRef<{ id: string } | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (!request || handled.current === request) return;
+    const index = indexOf(request.id);
+    const first = !opened.current;
+    opened.current = true;
+    handled.current = request;
+    if (index < 0) return;
+    goTo(index, first);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [request]);
+  useLayoutEffect(() => {
+    opened.current = true;
+  }, []);
+
+  useEffect(() => {
+    if (active === settled.current) return;
+    settled.current = active;
+    const chapter = chapters[active];
+    if (chapter) onActiveChange?.(chapter.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
 
   return (
     <div

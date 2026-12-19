@@ -40,6 +40,7 @@ import {
   type LaunchRequest,
 } from "@/components/shell/apps/registry";
 import { getProjects } from "@/data/registry/store";
+import { investigationsFor } from "@/features/engineer/engine-room/investigation/registry";
 import {
   LiveProjectFrame,
   OpenInNewTab,
@@ -487,6 +488,24 @@ export function ObservatoryShell() {
     [openProjects, showProjectsIndex],
   );
   useShellCommands(projectCommands);
+
+  // Into a project's investigations, for the Journey's chapters. Not a Palette
+  // entry: the Palette already reaches the Engine Room, and the Journey is
+  // where this one makes sense.
+  const inspectCommands = useMemo(
+    () =>
+      getProjects()
+        .filter((project) => investigationsFor(project.id).length > 0)
+        .map((project) => ({
+          id: `projects.inspect.${project.id}`,
+          label: `Inspect ${projectLabel(project)} in the Engine Room`,
+          description: "Switches to Engineer mode.",
+          palette: false as const,
+          execute: () => inspectInEngineer(project.id),
+        })),
+    [inspectInEngineer],
+  );
+  useShellCommands(inspectCommands);
 
   const command = useMemo(
     () => ({
