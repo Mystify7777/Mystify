@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
 import React, { useState } from "react";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProjectsApp } from "@/features/projects/projects-app";
@@ -21,6 +28,22 @@ afterEach(() => {
 const entry = (id: string) =>
   document.querySelector(`[data-project-entry="${id}"]`) as HTMLElement;
 
+/**
+ * Renders the Projects window and gets to the index. Explorer opens on the
+ * Showcase, with the index one click away; the other modes open on the index.
+ */
+const renderIndex = (
+  node: React.ReactElement = <ProjectsApp projectId={null} />,
+) => {
+  const result = render(node);
+  if (useObservatoryStore.getState().mode === "explorer") {
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Browse all projects" })[0],
+    );
+  }
+  return result;
+};
+
 /** Mirrors the shell: it owns the selection, the app only reports requests. */
 function Harness({ initial = null }: { initial?: string | null }) {
   const [id, setId] = useState<string | null>(initial);
@@ -35,7 +58,7 @@ function Harness({ initial = null }: { initial?: string | null }) {
 
 describe("project index", () => {
   it("lists every registry project and nothing else", () => {
-    render(<ProjectsApp projectId={null} />);
+    renderIndex();
     const ids = [...document.querySelectorAll("[data-project-entry]")].map(
       (node) => node.getAttribute("data-project-entry"),
     );
@@ -61,7 +84,7 @@ describe("project index", () => {
 
   it("groups projects under the tiers represented in the registry", () => {
     setMode("explorer");
-    render(<ProjectsApp projectId={null} />);
+    renderIndex();
 
     expect(
       screen
@@ -73,7 +96,7 @@ describe("project index", () => {
 
   it("keeps exactly three projects under Flagship, including StockSphere", () => {
     setMode("explorer");
-    render(<ProjectsApp projectId={null} />);
+    renderIndex();
     const tier = (name: string) =>
       document.querySelector(`[data-tier="${name}"]`)!;
 
@@ -94,7 +117,7 @@ describe("project index", () => {
 
   it("uses the entry question and engineering identity as the scan signals", () => {
     setMode("explorer");
-    render(<ProjectsApp projectId={null} />);
+    renderIndex();
     const cyber = within(entry("cybershield"));
 
     expect(cyber.getByText("Why should I trust this conclusion?")).toBeTruthy();
@@ -108,7 +131,7 @@ describe("project index", () => {
       .map((id) => document.getElementById(id)!.textContent);
 
   it("names each entry by its label", () => {
-    render(<ProjectsApp projectId={null} />);
+    renderIndex();
     const button = screen.getByRole("button", { name: "AquaVeda v1" });
 
     expect(button.getAttribute("data-project-entry")).toBe("aquaveda-v1");
@@ -116,7 +139,7 @@ describe("project index", () => {
 
   it("describes each entry by its question, identity, status and deployment", () => {
     setMode("explorer");
-    render(<ProjectsApp projectId={null} />);
+    renderIndex();
 
     expect(describedBy(entry("aquaveda-v1"))).toEqual([
       "How does information become coordinated action?",
@@ -134,7 +157,7 @@ describe("project index", () => {
 
   it("points every description id at a real element, for every entry", () => {
     setMode("explorer");
-    render(<ProjectsApp projectId={null} />);
+    renderIndex();
 
     for (const button of document.querySelectorAll<HTMLElement>(
       "[data-project-entry]",
@@ -151,14 +174,14 @@ describe("project index", () => {
   });
 
   it("keeps DevLens's in-development status audible, not only visible", () => {
-    render(<ProjectsApp projectId={null} />);
+    renderIndex();
 
     expect(describedBy(entry("devlens"))).toContain("No deployment recorded");
   });
 
   it("describes with the visible text itself, so nothing is read that is not shown", () => {
     setMode("explorer");
-    render(<ProjectsApp projectId={null} />);
+    renderIndex();
     const button = entry("cybershield");
     const spoken = describedBy(button).join(" ");
 
@@ -172,7 +195,7 @@ describe("project index", () => {
 
   it("connects AquaVeda's versions visibly without flattening them", () => {
     setMode("explorer");
-    render(<ProjectsApp projectId={null} />);
+    renderIndex();
     const group = document.querySelector('[data-connected="true"]')!;
 
     expect(group.textContent).toContain("AquaVeda evolution · 3 versions");
@@ -190,7 +213,7 @@ describe("project index", () => {
   });
 
   it("shows DevLens as active development and never as deployed", () => {
-    render(<ProjectsApp projectId={null} />);
+    renderIndex();
     const section = document.querySelector('[data-tier="development"]')!;
     const devlens = within(entry("devlens"));
 
@@ -205,7 +228,7 @@ describe("project index", () => {
 
   it("states a recorded deployment plainly for deployed projects", () => {
     setMode("explorer");
-    render(<ProjectsApp projectId={null} />);
+    renderIndex();
 
     expect(
       within(entry("cybershield")).getByText("Vercel · Production"),
@@ -213,17 +236,17 @@ describe("project index", () => {
   });
 
   it("shows registry anatomy only in Engineer mode", () => {
-    const { unmount } = render(<ProjectsApp projectId={null} />);
+    const { unmount } = renderIndex();
     expect(entry("cybershield").textContent).not.toContain("APPLICATION");
     unmount();
 
     setMode("explorer");
-    const explorer = render(<ProjectsApp projectId={null} />);
+    const explorer = renderIndex();
     expect(entry("cybershield").textContent).not.toContain("APPLICATION");
     explorer.unmount();
 
     setMode("engineer");
-    render(<ProjectsApp projectId={null} />);
+    renderIndex();
     expect(entry("cybershield").textContent).toContain(
       "cybershield · APPLICATION",
     );
@@ -232,7 +255,7 @@ describe("project index", () => {
   it("lists the same projects in every mode", () => {
     const idsIn = (mode: ObservatoryMode) => {
       setMode(mode);
-      const view = render(<ProjectsApp projectId={null} />);
+      const view = renderIndex();
       const ids = [...document.querySelectorAll("[data-project-entry]")].map(
         (n) => n.getAttribute("data-project-entry"),
       );
@@ -251,7 +274,7 @@ describe("Recruiter featured cards", () => {
     within(document.querySelector<HTMLElement>(`[data-featured="${id}"]`)!);
 
   it("says what each project is and the owner's part, with its links", () => {
-    render(<ProjectsApp projectId={null} />);
+    renderIndex();
     const shield = card("cybershield");
 
     expect(
@@ -286,7 +309,7 @@ describe("Recruiter featured cards", () => {
 
   it("leaves Explorer's index as it was", () => {
     setMode("explorer");
-    render(<ProjectsApp projectId={null} />);
+    renderIndex();
     expect(document.querySelector("[data-featured]")).toBeNull();
   });
 });
@@ -317,7 +340,7 @@ describe("navigating from the index", () => {
 
   it("opens the shared Project View Engine for the chosen id", async () => {
     const user = userEvent.setup();
-    render(<Harness />);
+    renderIndex(<Harness />);
 
     await user.click(entry("devlens"));
 
@@ -329,7 +352,7 @@ describe("navigating from the index", () => {
 
   it("reaches every registry project through the index", async () => {
     const user = userEvent.setup();
-    render(<Harness />);
+    renderIndex(<Harness />);
     const ids = [...document.querySelectorAll("[data-project-entry]")].map(
       (n) => n.getAttribute("data-project-entry")!,
     );
@@ -347,7 +370,7 @@ describe("navigating from the index", () => {
 
   it("moves between AquaVeda versions without passing through the index", async () => {
     const user = userEvent.setup();
-    render(<Harness initial="aquaveda-v0" />);
+    renderIndex(<Harness initial="aquaveda-v0" />);
 
     // Recruiter lists the versions directly under the title.
     await user.click(screen.getByRole("button", { name: /^v2 · / }));
@@ -361,7 +384,7 @@ describe("navigating from the index", () => {
 describe("back navigation and recovery", () => {
   it("offers a way back to the index from a project", async () => {
     const user = userEvent.setup();
-    render(<Harness initial="cybershield" />);
+    renderIndex(<Harness initial="cybershield" />);
 
     await user.click(screen.getByRole("button", { name: "← All projects" }));
 
@@ -376,7 +399,7 @@ describe("back navigation and recovery", () => {
 
   it("recovers from an unknown project id by returning to the index", async () => {
     const user = userEvent.setup();
-    render(<Harness initial="does-not-exist" />);
+    renderIndex(<Harness initial="does-not-exist" />);
 
     expect(
       screen.getByText("This project is not in the registry."),
@@ -406,14 +429,14 @@ describe("back navigation and recovery", () => {
 
 describe("focus and scroll on navigation", () => {
   it("does not steal focus when the app first opens", () => {
-    render(<ProjectsApp projectId={null} />);
+    renderIndex();
 
     expect(document.activeElement).toBe(document.body);
   });
 
   it("moves focus into the new view and resets scroll when the selection changes", async () => {
     const user = userEvent.setup();
-    render(<Harness />);
+    renderIndex(<Harness />);
     (document.querySelector('[role="region"]') as HTMLElement).scrollTop = 240;
 
     await user.click(entry("cybershield"));
@@ -434,7 +457,7 @@ describe("focus and scroll on navigation", () => {
 
   it("labels the region with the project, including its version", async () => {
     const user = userEvent.setup();
-    render(<Harness />);
+    renderIndex(<Harness />);
 
     await user.click(entry("aquaveda-v1"));
 

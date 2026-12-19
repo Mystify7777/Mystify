@@ -78,6 +78,14 @@ describe("Projects in every mode", () => {
     async (mode) => {
       renderShell(mode);
       await click("Browse all projects");
+      if (mode === "explorer") {
+        // Explorer's window opens on the Showcase; the index is one click on.
+        await userEvent.click(
+          within(projectsWindow()!).getAllByRole("button", {
+            name: "Browse all projects",
+          })[0],
+        );
+      }
 
       expect(
         projectsWindow()!.querySelectorAll("[data-project-entry]"),
