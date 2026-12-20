@@ -52,10 +52,12 @@ const stages: InvestigationStep[] = [
       "An ADD applies in full.",
       "A REMOVE applies the smaller of the amount requested and the amount on hand, so the count stops at zero and the event is left as entered.",
       "The result carries both the next quantity and the applied quantity.",
+      "The product page asks the service whether a removal exceeds what is on hand. If it does, it shows a dialog saying only that many units are available and asking whether to remove the larger amount anyway, with Cancel focused first. Only Continue commits the removal, and the confirmation toast reports the applied amount.",
     ],
     evidence: [
       frontend("domain/stock/applyStockEvent.js"),
       frontend("domain/stock/applyStockEvent.test.js"),
+      frontend("pages/ProductDetailPage.jsx"),
     ],
   },
   {
@@ -118,15 +120,20 @@ const stages: InvestigationStep[] = [
       "A full replay of a product's events exists, but nothing in the app calls it yet.",
     detail: [
       "It starts from zero, never from the stored quantity, and applies each event with the same function as above.",
+      "It preserves the supplied event order and does not sort. Because removals clamp at zero, the result depends on that order, so the caller is responsible for supplying a canonical order. No runtime caller currently does so.",
       "Searching the frontend and backend source finds no caller outside its own file and its test.",
       "So the claim that the history is authoritative is built into the model; no running path corrects a drifted count with it today.",
     ],
-    evidence: [frontend("domain/stock/recomputeQuantityFromEvents.js")],
+    evidence: [
+      frontend("domain/stock/recomputeQuantityFromEvents.js"),
+      frontend("domain/stock/recomputeQuantityFromEvents.test.js"),
+    ],
   },
 ];
 
 const limits = [
   "The replay function is not wired into any runtime path, so no running code resolves a mismatch in favour of the event history today.",
+  "Replay preserves the supplied event order and does not sort events. Since removals clamp at zero, the result depends on that order. The caller is responsible for supplying canonical order; no runtime caller currently does so.",
   "The owner's story says inbound reconciliation after sync is still an open investigation item (issue #39); this investigation does not cover it.",
   "Only the frontend was read. The backend's handling of the same events, including its own idempotency check, was not examined.",
   "The scenarios use small invented numbers to show the rules. They are not recorded data.",
@@ -134,7 +141,7 @@ const limits = [
 ];
 
 const verification = [
-  "Frontend tests for the stock domain, the stock event repository and the stock event service: 249 passed in 7 files.",
+  "Frontend tests for the stock domain, the stock event repository, the stock event service and the product detail page: 447 passed in 12 files.",
 ];
 
 export const shopstockStockProjection: Investigation = {
@@ -174,7 +181,7 @@ export const shopstockStockProjection: Investigation = {
           },
           {
             id: "remove",
-            title: "Remove 8 (confirmed past the warning)",
+            title: "Remove 8 and confirm the warning",
             facts: [
               { label: "Product quantity", value: "0" },
               { label: "Requested", value: "8" },
@@ -187,7 +194,7 @@ export const shopstockStockProjection: Investigation = {
                 items: [{ id: "e1", text: "REMOVE 8, as the person asked" }],
               },
             ],
-            note: "The count is clamped at zero. The event still says 8, and the applied 5 is stored beside it.",
+            note: "The page warns that only 5 are available; after Continue, the count is clamped at zero. The event still says 8, and the applied 5 is stored beside it.",
           },
           {
             id: "undo",
@@ -235,7 +242,7 @@ export const shopstockStockProjection: Investigation = {
           },
           {
             id: "b-refused",
-            title: "B adds 4 and commits",
+            title: "B tries to add 4; commit is rejected",
             facts: [
               { label: "Product quantity", value: "3 (unchanged)" },
               { label: "Writes", value: "none" },
