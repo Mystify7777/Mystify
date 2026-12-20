@@ -48,7 +48,7 @@ The first visit also begins with the "Best in full screen" prompt. It is part of
 
 ## Related, and not the same thing
 
-- **The desktop context menu's "Reset the Observatory?"** (`context-menu-model.ts`, `hardReset`) is a second, separate reset that landed alongside this one. It asks for confirmation and reloads, but it deletes every key matching the two prefixes instead of using the list above, and it does not reset in-memory state. The two will disagree about any key that is not a visitor's choice, and about any in-memory copy. Unifying them (have the menu call `resetObservatory()` and delete `hardReset`) is the recommended follow-up; it is not done here.
+- **The desktop context menu's "Hard reset"** runs `resetObservatory()`, the same function as the command palette. It used to be a separate `hardReset` that deleted every key matching the two prefixes and left in-memory state alone; that function is gone, so there is one reset path.
 - **Reset intro skip** (an older command) clears only the intro flags. It is a subset of this reset and is left as it was.
 - The Terminal's `storage` command lists keys by the prefixes `observatory.` and `mystify-observatory:`. After a reset it shows nothing from the Observatory (other than keys the visitor created again since).
 

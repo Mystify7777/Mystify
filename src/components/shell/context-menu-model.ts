@@ -78,34 +78,3 @@ export function resetAnimations(storage?: Removable): void {
     clearIntroSeen(key, storage);
   }
 }
-
-const OWN_KEY = /^(observatory|mystify-observatory)/;
-
-function clearOwnKeys(storage: Storage | undefined) {
-  if (!storage) return;
-  for (let i = storage.length - 1; i >= 0; i--) {
-    const key = storage.key(i);
-    if (key && OWN_KEY.test(key)) storage.removeItem(key);
-  }
-}
-
-/**
- * Forgets everything this site has saved in the browser: the chosen mode,
- * intro progress, visit count, dock order and the rest. Other sites' keys
- * are left alone. The caller reloads afterwards.
- */
-export function hardReset(local?: Storage, session?: Storage): void {
-  const read = (get: () => Storage) => {
-    try {
-      return get();
-    } catch {
-      return undefined;
-    }
-  };
-  try {
-    clearOwnKeys(local ?? read(() => window.localStorage));
-    clearOwnKeys(session ?? read(() => window.sessionStorage));
-  } catch {
-    // Storage can be blocked; the reload still gives a fresh page.
-  }
-}

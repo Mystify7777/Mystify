@@ -13,12 +13,12 @@ import { useChosenBackground, setBackground } from "./background-choice";
 import {
   BACKGROUNDS,
   NEW_ISSUE_URL,
-  hardReset,
   pickBackground,
   resetAnimations,
   viewSourceUrl,
   type Environment,
 } from "./context-menu-model";
+import { resetObservatory } from "./reset-observatory";
 import { OPEN_MODE_SWITCH_EVENT } from "./mode-switch";
 import { useMotionPreference } from "./motion-preference";
 import { enterFullscreen } from "@/features/observatory-boot/fullscreen";
@@ -414,8 +414,8 @@ export function ShellContextMenu({
         >
           <p className="text-xs leading-5 text-observatory-muted">
             This forgets your chosen mode, intro progress, visit count and every
-            other setting saved in this browser, then reloads the page as if you
-            had never visited.
+            other setting saved in this browser, then loads the entry page as if
+            you had never visited.
           </p>
           <div className="mt-4 flex gap-2">
             <button
@@ -430,8 +430,7 @@ export function ShellContextMenu({
               type="button"
               className="min-h-10 flex-1 rounded-lg bg-observatory-ink px-3 text-observatory-surface"
               onClick={() => {
-                hardReset();
-                reload();
+                resetObservatory();
               }}
             >
               Reset everything
