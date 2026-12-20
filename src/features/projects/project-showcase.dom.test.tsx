@@ -55,6 +55,20 @@ describe("Projects showcase", () => {
     }
   });
 
+  it("reuses main screens only for the capabilities they illustrate", () => {
+    const view = render(<ProjectShowcase mode="explorer" {...handlers()} />);
+    expect(
+      within(beat("cybershield:feature-3"))
+        .getByRole("img")
+        .getAttribute("src"),
+    ).toContain("cybershield-trustscan-result.webp");
+    expect(within(beat("stocksphere:feature-1")).queryByRole("img")).toBeNull();
+    view.rerender(<ProjectShowcase mode="recruiter" {...handlers()} />);
+    expect(
+      within(beat("stocksphere:proof")).getByRole("img").getAttribute("src"),
+    ).toContain("stocksphere-inventory-dashboard.webp");
+  });
+
   it("has one chapter dot per beat", () => {
     render(<ProjectShowcase mode="explorer" {...handlers()} />);
     const expected = buildShowcase(getProjects(), "explorer").length;
@@ -66,7 +80,7 @@ describe("Projects showcase", () => {
   });
 
   it("says plainly where a screenshot is pending, and what it should show", () => {
-    render(<ProjectShowcase mode="explorer" {...handlers()} />);
+    render(<ProjectShowcase mode="explorer" {...handlers()} media={{}} />);
     const frame = beat("halotask:identity").querySelector(
       '[data-media="pending"]',
     )!;

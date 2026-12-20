@@ -1,37 +1,32 @@
 # Project media
 
-Screenshots and clips for the Projects Showcase (Explorer's default Projects view, and Recruiter's Immersive view).
+The [manifest](../../src/features/projects/project-media.ts) describes 21 reviewed screenshots covering all 11 projects and versions with an interface. Recruiter and Explorer share the images in project details and the Showcase. Engineer loads the selected project's screenshots when the visitor opens the evidence section. The catalogue requests no project images.
 
-Nothing here is required. A missing file shows a labelled "Screenshot pending" frame, and the page works without any media. A file only appears once it is listed in `src/features/projects/project-media.ts`; a test checks every listed file exists, and that every feature screenshot names a real case-study capability.
+## Screenshot inventory
 
-## Folder layout
+Each link opens the larger WebP. A matching `-640.webp` preview lives beside each file. Capture dates are December 20, 2026 unless noted.
 
-```
-public/projects/<project-id>/
-  hero.webp               main screen
-  feature-1.webp          one per capability (up to 3 shown in Explorer)
-  feature-2.webp
-  feature-3.webp
-  demo.mp4  demo.webm     optional clip, same footage in both formats
-  demo-poster.webp        first frame of the clip
-```
+| Registry ID    | Screens                                                                                                                                                                                                             | Source and review notes                                                                                                                                                                                               |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `aquaveda-v0`  | [Knowledge Hub](aquaveda-v0/aquaveda-v0-knowledge.webp), [home](aquaveda-v0/aquaveda-v0-home.webp)                                                                                                                  | [Original deployment](https://aquaveda.vercel.app). The home headline displays a gradient block in Brave, so the version strip leads with Knowledge Hub.                                                              |
+| `aquaveda-v1`  | [Home map](aquaveda-v1/aquaveda-v1-home.webp)                                                                                                                                                                       | [AquaVeda2 at 7a6ba4c](https://github.com/Mystify7777/AquaVeda2/tree/7a6ba4c) running locally with its API and five demo reports in an isolated database. The crop includes the map filters and OpenStreetMap credit. |
+| `aquaveda-v2`  | [Learn](aquaveda-v2/aquaveda-v2-learn.webp), [filtered results](aquaveda-v2/aquaveda-v2-filter.webp), [article](aquaveda-v2/aquaveda-v2-article.webp), [contribution form](aquaveda-v2/aquaveda-v2-contribute.webp) | The [live article library](https://aquaveda-v2-one.vercel.app/learn) is called Learn. Explore is a separate map. The draft was never submitted.                                                                       |
+| `halotask`     | [Dashboard](halotask/halotask-pro-dashboard.webp), [task editor](halotask/halotask-pro-task-detail.webp)                                                                                                            | Live on December 21, 2026. Filtered to three synced demo tasks and cropped to exclude the account header. Neither image demonstrates offline sync.                                                                    |
+| `cybershield`  | [TrustScan result](cybershield/cybershield-trustscan-result.webp), [URL input](cybershield/cybershield-scan-input.webp), [incident form](cybershield/cybershield-incident-report.webp)                              | Live example.com assessment with partial coverage. The verdict describes this run only. The incident form was left blank.                                                                                             |
+| `stocksphere`  | [Inventory and transfers](stocksphere/stocksphere-inventory-dashboard.webp), [product editor](stocksphere/stocksphere-product-detail.webp)                                                                          | Live demo inventory. The product editor shows pricing and stock thresholds. No changes were saved.                                                                                                                    |
+| `devlens`      | [Event panel](devlens/devlens-panel.webp), [network details](devlens/devlens-network.webp)                                                                                                                          | Local [playground at 6b5e2e1](https://github.com/Mystify7777/devlens/tree/6b5e2e1). The sample requests include a deliberate 404.                                                                                     |
+| `shopstock`    | [Dashboard](shopstock/shopstock-dashboard.webp), [product history](shopstock/shopstock-product.webp)                                                                                                                | Live with three sample products. The ink cartridges have two units left, triggering a low-stock warning.                                                                                                              |
+| `word-wizards` | [Home](word-wizards/word-wizards-home.webp)                                                                                                                                                                         | Existing local production build served with its static assets. Build revision unknown.                                                                                                                                |
+| `mystify`      | [Mode selector](mystify/mystify-mode-selector.webp)                                                                                                                                                                 | Local production build of the Observatory gateway.                                                                                                                                                                    |
+| `sweety`       | [Governance](sweety/sweety-governance.webp)                                                                                                                                                                         | Historical crop from `screenshots/AdminDashboard.png` at `aebde3d` (December 8, 2026). Both visible accounts match the smoke-test seed script. No patient records appear.                                             |
+| `good-finds`   | Excluded while planned                                                                                                                                                                                              | [Project status](https://github.com/Mystify7777/good-finds#project-status) says implementation has not started. Keep the written presentation until a genuine interface is available.                                 |
 
-Project IDs: `aquaveda-v2`, `halotask`, `cybershield`, `stocksphere`. For AquaVeda's version strip also supply `aquaveda-v0/hero.webp` and `aquaveda-v1/hero.webp`: each must show that version, not a later one. Other projects (`devlens`, `mystify`, `shopstock`, `sweety`, `good-finds`, `word-wizards`) need nothing for now.
+## Adding or replacing a screenshot
 
-## Screenshots
-
-- Capture at a 1440×900 browser window, device scale 2, then export **1600×1000 WebP**, under 200 KB (quality ~80). Crop to the app: no browser chrome, no taskbar, no cursor. The Showcase draws its own window frame.
-- Use demo data only. No real emails, names, tokens, IDs or URLs of real people. Blur anything you can't replace.
-- One theme and one window size for the whole set.
-- For each feature shot, show **the thing the capability claims**, not a nearby page. The case study already says what each claims:
-  - `halotask`: Offline task queue (a pending-changes indicator with the connection off); Changes stay with the account that made them; Durable completion history; Server-authoritative Growth Tree; Personal tasks and shared projects.
-  - `cybershield`: TrustScan result (score, verdict, confidence, factors); Scans run in a background worker (a scan in progress, then finished); AI-assisted scam triage.
-  - `aquaveda-v2`: Searchable knowledge library (a search with results); Revision-safe publishing; Governance audit trail.
-  - `stocksphere`: whatever its case-study capabilities describe.
-    Where the exact titles matter (the manifest keys on them), read them in `src/features/projects/case-studies.ts`.
-- Write one sentence per shot on what to notice. It becomes the caption.
-- Note the date and, if you know it, the version or commit. A screenshot of an older UI is fine if labelled.
-- Safe example data for CyberShield: scan a harmless URL such as `https://example.com`, never a real phishing link.
+1. Verify the project and version. Use a genuine interface with demo data or a verified historical capture. Keep originals outside the public tree until review. Exclude browser chrome, personal details, identifiers and credentials. Prefer a desktop view near 16∶9 and preserve required attributions.
+2. Export a descriptive WebP and a proportional 640-pixel preview in `public/projects/<project-id>/`. Aim for less than 200 KB per file. Review both at their intended display sizes.
+3. Register the main image as `hero` and supporting views as `screens`. Use `features` or a hero's `capability` only when the image illustrates that exact [case-study title](../../src/features/projects/case-studies.ts). Record alt text, caption, actual dimensions and capture date in the manifest.
+4. Update this table and run the project tests. Check that the gallery remains usable when an image fails and that the version strip shows each version's own interface.
 
 ## Clips (optional, at most one per project)
 
@@ -45,7 +40,3 @@ A clip earns its place only where the story is something **happening over time**
 Specs: 1280×800, 30 fps, **5–10 seconds**, no audio, loops cleanly (start and end on a similar state), **MP4 (H.264) and WebM (VP9)**, each **under 2.5 MB**. Export a poster frame (the clearest moment) as `demo-poster.webp`, 1600×1000. No narration, no captions burned in, no cursor trails.
 
 Clips play muted, only while on screen, and only for visitors without reduced motion or a data saver; everyone else sees the poster. This follows the setting live: switching reduced motion on (the Observatory's toggle or the system's) while a clip is playing swaps it for the poster, and switching it off brings the clip back.
-
-## Then
-
-Tell Claude (or add to `project-media.ts` yourself): for each file, its path, alt text (what the screen shows), caption, width and height, the date captured, and for feature shots the exact capability title. The existing entries in that file's comments show the shape.

@@ -46,7 +46,7 @@ describe("Projects App: opening chain", () => {
       }),
       screen.getByText("Trust decisions should be explainable."),
       screen.getByText("Evidence Aggregation"),
-      document.querySelector("figure")!,
+      document.querySelector("figure[data-lens]")!,
       layerEl("architecture")!,
     ];
 
@@ -125,9 +125,9 @@ describe("Projects App: mode lens and anatomy", () => {
     setMode(mode);
     render(<ProjectsApp projectId="cybershield" />);
 
-    expect(document.querySelector("figure")!.getAttribute("data-lens")).toBe(
-      lens,
-    );
+    expect(
+      document.querySelector("figure[data-lens]")!.getAttribute("data-lens"),
+    ).toBe(lens);
   });
 
   it("shows registry anatomy only to the Engineer", () => {
@@ -143,20 +143,20 @@ describe("Projects App: mode lens and anatomy", () => {
 
   it("re-renders at the new depth when the mode changes", () => {
     render(<ProjectsApp projectId="cybershield" />);
-    expect(document.querySelector("figure")!.getAttribute("data-lens")).toBe(
-      "constellation",
-    );
+    expect(
+      document.querySelector("figure[data-lens]")!.getAttribute("data-lens"),
+    ).toBe("constellation");
 
     setMode("engineer");
 
-    expect(document.querySelector("figure")!.getAttribute("data-lens")).toBe(
-      "structure",
-    );
+    expect(
+      document.querySelector("figure[data-lens]")!.getAttribute("data-lens"),
+    ).toBe("structure");
   });
 
   it("exposes the visualization as a text list for assistive technology", () => {
     render(<ProjectsApp projectId="cybershield" />);
-    const figure = document.querySelector("figure")!;
+    const figure = document.querySelector<HTMLElement>("figure[data-lens]")!;
 
     expect(figure.querySelector("svg")!.getAttribute("aria-hidden")).toBe(
       "true",
@@ -169,7 +169,7 @@ describe("Projects App: visualization legend", () => {
   it("keeps registry ids out of the drawing so long labels cannot clip", () => {
     setMode("engineer");
     render(<ProjectsApp projectId="mystify" />);
-    const figure = document.querySelector("figure")!;
+    const figure = document.querySelector("figure[data-lens]")!;
 
     expect(figure.querySelector("svg")!.textContent).not.toContain(
       "technology:",
@@ -182,7 +182,7 @@ describe("Projects App: visualization legend", () => {
   it("shows the Engineer a visible legend with node identifiers", () => {
     setMode("engineer");
     render(<ProjectsApp projectId="mystify" />);
-    const legend = document.querySelector("figure ul")!;
+    const legend = document.querySelector("figure[data-lens] ul")!;
 
     expect(legend.classList.contains("sr-only")).toBe(false);
     expect(legend.textContent).toContain("technology:Framer Motion");
@@ -194,7 +194,7 @@ describe("Projects App: visualization legend", () => {
     (mode) => {
       setMode(mode);
       render(<ProjectsApp projectId="mystify" />);
-      const legend = document.querySelector("figure ul")!;
+      const legend = document.querySelector("figure[data-lens] ul")!;
 
       expect(legend.classList.contains("sr-only")).toBe(true);
       expect(legend.textContent).not.toContain("technology:");

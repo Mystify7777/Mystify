@@ -1,4 +1,5 @@
 import React, { useId, useState } from "react";
+import { ProjectScreens } from "@/features/projects/project-screens";
 import { MODE_ACCENT } from "@/features/projects/accent";
 import { ProjectActionBar } from "@/features/projects/project-action-bar";
 import type { ProjectActions } from "@/features/projects/project-actions";
@@ -216,6 +217,7 @@ export function RecruiterProjectComposition({
           />
         ) : null}
       </header>
+      <ProjectScreens key={model.projectId} model={model} />
 
       <section className="rounded-xl border border-white/10">
         <h3 className="m-0">

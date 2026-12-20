@@ -232,6 +232,7 @@ function History({ beat, mode }: { beat: HistoryBeat; mode: ShowcaseMode }) {
           <li key={version.id} data-version={version.id} className="space-y-2">
             <MediaFrame
               media={version.media}
+              sizes="auto, (min-width: 640px) 33vw, 100vw"
               label={`${version.label}: how it looked`}
               hint="A screenshot from this version, not a later one."
             />
