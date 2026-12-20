@@ -21,40 +21,29 @@ describe("recruiter dashboard", () => {
     ).toEqual(["aquaveda-v2", "halotask", "cybershield", "stocksphere"]);
   });
 
-  it("gives each featured project a description, a role and a stack", () => {
+  it("lists each featured project by name and one-line identity only", () => {
     const entries = markup
       .split('data-flagship="')
       .slice(1)
       .map((chunk) => chunk.split("</li>")[0]);
     expect(entries).toHaveLength(4);
     for (const entry of entries) {
-      expect(entry).toContain("data-stack");
-      expect(entry).toContain("data-role");
+      const id = entry.split('"')[0];
+      expect(entry).toContain(`aria-describedby="flagship-${id}-identity"`);
+      expect(entry).toContain(`id="flagship-${id}-identity"`);
+      expect(entry).not.toContain("data-stack");
+      expect(entry).not.toContain("data-role");
+      expect(entry).not.toContain("My role");
     }
-    expect(entries[0]).toContain("A civic water platform");
-    expect(entries[0]).toContain("Product and technical lead");
-    expect(entries[1]).toContain("including while offline");
-    expect(entries[1]).toContain("Sole developer");
-    expect(entries[2]).toContain("Project lead and primary developer");
-    expect(entries[3]).toContain("Built the full-stack platform");
+    expect(entries[0]).toContain("AquaVeda v2");
+    expect(entries[0]).toContain("Coordinated Systems");
+    expect(entries[1]).not.toContain("including while offline");
   });
 
   it("keeps the full case study out of the card", () => {
     expect(markup).not.toMatch(
       /Contribution and evidence|Decisions that shaped|Used AI agents/,
     );
-  });
-
-  it("describes each project button by its detail text", () => {
-    for (const id of [
-      "aquaveda-v2",
-      "halotask",
-      "cybershield",
-      "stocksphere",
-    ]) {
-      expect(markup).toContain(`aria-describedby="flagship-${id}-detail"`);
-      expect(markup).toContain(`id="flagship-${id}-detail"`);
-    }
   });
 
   it("states only recorded profile facts", () => {
