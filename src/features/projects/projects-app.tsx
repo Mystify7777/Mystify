@@ -38,6 +38,13 @@ const BACK_BUTTON =
  * registry supplies the truth. The index only navigates; every project is
  * rendered by the one Project View Engine.
  */
+/**
+ * The least height a showcase card can have without clipping its buttons: a
+ * chapter's text and two rows of actions need about this much. A window shorter
+ * than this scrolls instead of cutting the actions off.
+ */
+const SHOWCASE_MIN_HEIGHT = 440;
+
 export function ProjectsApp({
   projectId,
   onSelectProject,
@@ -75,7 +82,7 @@ export function ProjectsApp({
   const showcaseHeaderRef = useRef<HTMLDivElement>(null);
   // The showcase card fills its window, however large the window is.
   const fill = useFillHeight(regionRef, showcaseHeaderRef, {
-    min: 320,
+    min: SHOWCASE_MIN_HEIGHT,
     enabled: showcase,
   });
   const firstRender = useRef(true);
@@ -127,7 +134,11 @@ export function ProjectsApp({
           </div>
           <ProjectShowcase
             mode={showcaseMode}
-            height={fill ? `${fill}px` : "min(56dvh, 480px)"}
+            height={
+              fill
+                ? `${fill}px`
+                : `clamp(${SHOWCASE_MIN_HEIGHT}px, 56dvh, 480px)`
+            }
             onSelectProject={(id) => onSelectProject?.(id)}
             onLaunchLive={onLaunchLive}
             onInspect={onInspect}

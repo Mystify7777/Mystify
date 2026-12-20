@@ -80,6 +80,16 @@ describe("dock", () => {
     },
   );
 
+  it("opens the Assistant from the Explorer log's hint button", async () => {
+    const user = renderShell("explorer");
+
+    await user.click(screen.getByRole("button", { name: /^Hint/ }));
+
+    expect(
+      screen.getByRole("region", { name: "Observatory Guide" }),
+    ).toBeTruthy();
+  });
+
   it("opens the Terminal from the dock in Recruiter too", async () => {
     const user = renderShell("recruiter");
 
