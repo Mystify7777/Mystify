@@ -919,6 +919,11 @@ export function ObservatoryShell() {
                   ? () => launchApp({ appId: "terminal" })
                   : undefined
               }
+              onOpenAssistant={
+                surfacedApps.some((app) => app.id === "assistant")
+                  ? () => launchApp({ appId: "assistant" })
+                  : undefined
+              }
             />
           ) : null}
           {resetPending ? (

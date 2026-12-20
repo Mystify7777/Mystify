@@ -44,9 +44,11 @@ function keyboardFocused(target: EventTarget | null): boolean {
  * size and with a dock of any width.
  */
 function holds(edge: Edge, y: number): boolean {
-  const boxes = [...document.querySelectorAll(zoneSelector(edge))].map(
-    (element) => element.getBoundingClientRect(),
-  );
+  // An element that is not displayed (the log strip on a short screen) has an
+  // empty box at 0,0; counting it would hold the zone from the very top.
+  const boxes = [...document.querySelectorAll(zoneSelector(edge))]
+    .map((element) => element.getBoundingClientRect())
+    .filter((box) => box.height > 0);
   if (boxes.length === 0) return false;
   return edge === "top"
     ? y <= Math.max(...boxes.map((box) => box.bottom)) + HOLD_MARGIN_PX

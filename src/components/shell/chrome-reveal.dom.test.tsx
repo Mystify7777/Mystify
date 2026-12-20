@@ -111,6 +111,31 @@ describe("startChromeReveal", () => {
     expect(attr("top")).toBe("shown");
   });
 
+  it("ignores a zone element that is not displayed, such as the strip on a short screen", () => {
+    // display:none reports an empty box at 0,0, which must not hold the zone.
+    const strip = document.createElement("footer");
+    strip.setAttribute("data-chrome-zone", "bottom");
+    strip.getBoundingClientRect = () =>
+      ({
+        top: 0,
+        bottom: 0,
+        left: 0,
+        right: 0,
+        width: 0,
+        height: 0,
+      }) as DOMRect;
+    document.body.append(strip);
+
+    moveTo(HEIGHT - 2);
+    settle(REVEAL_DELAY_MS);
+    expect(attr("bottom")).toBe("shown");
+
+    moveTo(300);
+    settle(HIDE_DELAY_MS);
+
+    expect(attr("bottom")).toBe("hidden");
+  });
+
   it("goes again a moment after the pointer leaves it", () => {
     moveTo(2);
     settle(REVEAL_DELAY_MS);
