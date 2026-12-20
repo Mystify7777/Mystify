@@ -2,6 +2,7 @@ import type { RegistryId } from "@/data/registry/types";
 import { restorationRace } from "./content/aquaveda-restoration-race";
 import { cybershieldTrustscanConfidence } from "./content/cybershield-trustscan-confidence";
 import { halotaskQueuePromise } from "./content/halotask-queue-promise";
+import { mystifyVisitorState } from "./content/mystify-visitor-state";
 import { shopstockStockProjection } from "./content/shopstock-stock-projection";
 import type { Investigation } from "./types";
 
@@ -10,6 +11,7 @@ export const INVESTIGATIONS: readonly Investigation[] = [
   restorationRace,
   cybershieldTrustscanConfidence,
   shopstockStockProjection,
+  mystifyVisitorState,
 ];
 
 export const investigationsFor = (projectId: RegistryId): Investigation[] =>
@@ -20,4 +22,5 @@ export {
   halotaskQueuePromise,
   cybershieldTrustscanConfidence,
   shopstockStockProjection,
+  mystifyVisitorState,
 };
