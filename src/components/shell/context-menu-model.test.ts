@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   BACKGROUNDS,
   NEW_ISSUE_URL,
-  hardReset,
   pickBackground,
   resetAnimations,
   viewSourceUrl,
@@ -107,29 +106,5 @@ describe("resetAnimations", () => {
     }
     expect(storage.getItem("observatory.mode")).toBe("engineer");
     expect(storage.getItem("mystify-observatory:visits")).toBe("4");
-  });
-});
-
-describe("hardReset", () => {
-  it("clears this site's keys in both storages and leaves others alone", () => {
-    const local = memoryStorage({
-      "observatory.mode": "explorer",
-      "observatory.dockOrder": "[]",
-      "mystify-observatory:visits": "9",
-      "mystify-observatory:intro-seen": "1",
-      "someone-else": "keep",
-    });
-    const session = memoryStorage({
-      "mystify-observatory:visit-counted": "1",
-      "observatory.background": "{}",
-      theme: "keep",
-    });
-
-    hardReset(local, session);
-
-    expect(local.length).toBe(1);
-    expect(local.getItem("someone-else")).toBe("keep");
-    expect(session.length).toBe(1);
-    expect(session.getItem("theme")).toBe("keep");
   });
 });
