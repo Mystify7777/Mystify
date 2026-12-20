@@ -40,7 +40,8 @@ export function ModeSwitch() {
         type="button"
         aria-haspopup="dialog"
         aria-expanded={choice !== null}
-        aria-label={`Perspective: ${MODE_GATEWAY_CONTENT[mode].title}. Switch perspective`}
+        // Starts with what the button shows ("Explorer mode"), for voice control.
+        aria-label={`${MODE_GATEWAY_CONTENT[mode].title} mode. Switch perspective`}
         title="Ready to change perspective"
         className={`h-7 [@media(pointer:coarse)]:h-10 whitespace-nowrap rounded-lg border bg-white/5 px-2 uppercase tracking-wider focus-visible:outline focus-visible:outline-2 ${MODE_TEXT[mode]} ${MODE_PILL_BORDER[mode]}`}
         onClick={() => setChoice(mode)}

@@ -74,8 +74,7 @@ const open = () =>
 // The project the detail is showing, by its registry ID.
 const shown = () =>
   document.querySelector("article[data-project]")?.getAttribute("data-project");
-const actionBar = () =>
-  screen.queryByRole("region", { name: "Project actions" });
+const actionBar = () => screen.queryByRole("region", { name: / actions$/ });
 
 describe("project selection is detail-first in every mode", () => {
   it.each(["recruiter", "explorer", "engineer"] as const)(

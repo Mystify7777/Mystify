@@ -9,11 +9,14 @@ import {
 /** Explorer's starting surface: live projects. Apps are in the dock. */
 export function ExplorerDesktop({ icons }: { icons: readonly DesktopIcon[] }) {
   return (
-    <DesktopIcons
-      label="Explorer desktop"
-      hint="Projects open as details. Apps are in the dock."
-      accent="explorer"
-      icons={icons}
-    />
+    <>
+      <h1 className="sr-only">Explorer desktop</h1>
+      <DesktopIcons
+        label="Explorer desktop"
+        hint="Projects open as details. Apps are in the dock."
+        accent="explorer"
+        icons={icons}
+      />
+    </>
   );
 }

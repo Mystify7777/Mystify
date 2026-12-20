@@ -133,6 +133,28 @@ function Frame({
   const [space, setSpace] = useState<Size | null>(null);
   const [rect, setRect] = useState<Rect | null>(null);
   const [maximized, setMaximized] = useState(false);
+  const windowRef = useRef<HTMLElement>(null);
+
+  // Opening a window is the visitor's own act, and for a screen reader it is
+  // the only sign that anything happened. Focus goes into it, unless they are
+  // typing in a field elsewhere (the Terminal), which keeps it. A window brought
+  // back after a mode switch is not shown yet and does not take focus.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const focused = document.activeElement;
+      const typing =
+        focused instanceof HTMLElement &&
+        (focused.isContentEditable ||
+          /^(INPUT|TEXTAREA|SELECT)$/.test(focused.tagName)) &&
+        // The palette's own field is closing, not a place to stay.
+        !focused.closest('[role="dialog"]');
+      if (typing || !item.isOpen) return;
+      windowRef.current?.focus({ preventScroll: true });
+    }, 0);
+    return () => window.clearTimeout(timer);
+    // On mount only: this is "the window opened", not "the window changed".
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const drag = useRef<{
     x: number;
     y: number;
@@ -274,6 +296,7 @@ function Frame({
       style={{ zIndex }}
     >
       <section
+        ref={windowRef}
         aria-label={item.title}
         data-window={item.id}
         data-active={active || undefined}

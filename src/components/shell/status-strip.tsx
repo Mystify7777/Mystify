@@ -123,7 +123,9 @@ function EngineerReadout({
 
   const log = (
     <>
-      <span className={`${label} hidden sm:inline`}>System log</span>{" "}
+      {/* Always in the name; shown only where there is room, so a phone's
+          voice-control user can say what they see and still reach it. */}
+      <span className={`${label} sr-only sm:not-sr-only`}>System log</span>{" "}
       <span className="text-observatory-ink">
         {entry.at ? `[${entry.at}] ` : ""}
         {entry.text}
@@ -137,7 +139,6 @@ function EngineerReadout({
       <button
         ref={logButtonRef}
         type="button"
-        aria-label="System log"
         aria-haspopup="dialog"
         aria-expanded={logOpen}
         title="Open the system log"
@@ -271,7 +272,7 @@ export function StatusStrip({
           />
         )}
         <span
-          className={`${MODE_TEXT[mode]} opacity-60`}
+          className={`${MODE_TEXT[mode]} opacity-75`}
           title="Portfolio version"
         >
           v{packageJson.version}

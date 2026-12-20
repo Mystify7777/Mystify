@@ -216,6 +216,7 @@ export function ExplorerProjectDetail({
             mode={mode}
             onLaunchLive={onLaunchLive}
             onInspect={onInspect}
+            name={label}
           />
         ) : null}
       </header>

@@ -210,6 +210,7 @@ export function RecruiterProjectComposition({
           <ProjectActionBar
             actions={actions}
             mode={mode}
+            name={title}
             onLaunchLive={onLaunchLive}
             onInspect={onInspect}
           />

@@ -158,6 +158,7 @@ export function ProjectView({
             mode={mode}
             onLaunchLive={onLaunchLive}
             onInspect={onInspect}
+            name={header.name}
           />
         ) : null}
       </header>
