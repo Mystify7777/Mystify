@@ -25,7 +25,7 @@ export const RECRUITER_CREDENTIALS = [
   },
   {
     label: "Credential",
-    value: "CGPA 8.4 · SIH 2024 Finalist",
+    value: "CGPA 8.4 · SIH 2024 Software Grand Finale Participant",
   },
 ] as const;
 
