@@ -183,12 +183,14 @@ describe("dock", () => {
 
     act(() => useObservatoryStore.getState().setMode("engineer"));
 
+    await user.click(dockButton("Engine Room"));
     expect(screen.getByRole("region", { name: "Engine Room" })).toBeTruthy();
     expect(
       screen
         .getByRole("button", { name: "Failure paths" })
         .getAttribute("aria-pressed"),
     ).toBe("true");
+    await user.click(dockButton("Lab"));
     expect(screen.getByRole("region", { name: "Lab" })).toBeTruthy();
   });
 

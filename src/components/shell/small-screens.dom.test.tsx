@@ -94,6 +94,31 @@ describe("windows on small screens", () => {
     expect(layout()).toBe("floating");
     expect(screen.getByRole("button", { name: /^Resize / })).toBeTruthy();
   });
+
+  it("keeps only the foreground sheet accessible and restores focus on switching or closing", async () => {
+    screenWidth(390);
+    const user = await open("explorer", "Projects");
+    const dock = within(
+      screen.getByRole("navigation", { name: "Applications" }),
+    );
+    const projects = document.querySelector<HTMLElement>(
+      '[data-window="projects"]',
+    )!;
+    await user.click(dock.getByRole("button", { name: "Profile" }));
+    const profile = document.querySelector<HTMLElement>(
+      '[data-window="profile"]',
+    )!;
+    expect(projects.closest("[hidden]")).toBeTruthy();
+    expect(profile.closest("[hidden]")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Close Projects" })).toBeNull();
+    await user.click(dock.getByRole("button", { name: "Projects" }));
+    expect(projects.closest("[hidden]")).toBeNull();
+    expect(profile.closest("[hidden]")).toBeTruthy();
+    expect(document.activeElement).toBe(projects);
+    await user.click(screen.getByRole("button", { name: "Close Projects" }));
+    expect(profile.closest("[hidden]")).toBeNull();
+    expect(document.activeElement).toBe(profile);
+  });
 });
 
 describe("the dock on a screen too narrow for it", () => {

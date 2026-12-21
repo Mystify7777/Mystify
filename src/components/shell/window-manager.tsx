@@ -119,9 +119,8 @@ function Frame({
 }>) {
   const mode = useObservatoryStore((state) => state.mode);
   const windows = useObservatoryStore((state) => state.windows);
-  const active = useObservatoryStore(
-    (state) => state.activeWindowId === item.id,
-  );
+  const activeId = useObservatoryStore((state) => state.activeWindowId);
+  const active = activeId === item.id;
   const focusWindow = useObservatoryStore((state) => state.focusWindow);
   const minimizeWindow = useObservatoryStore((state) => state.minimizeWindow);
   const closeWindow = useObservatoryStore((state) => state.closeWindow);
@@ -129,6 +128,20 @@ function Frame({
   const desktop = useIsDesktop();
   // Recruiter uses fixed layouts; Explorer and Engineer float freely.
   const floating = desktop && effectiveMode(mode) !== "recruiter";
+  const visible = windows.filter(
+    (entry) => entry.isOpen && !entry.isMinimized && !entry.isSuspended,
+  );
+  const compactTop =
+    visible.find((entry) => entry.id === activeId) ??
+    visible.reduce<ShellWindow | undefined>(
+      (top, entry) => (!top || entry.zIndex > top.zIndex ? entry : top),
+      undefined,
+    );
+  const shown =
+    item.isOpen &&
+    !item.isMinimized &&
+    !item.isSuspended &&
+    (desktop || compactTop?.id === item.id);
   const spaceRef = useRef<HTMLDivElement>(null);
   const [space, setSpace] = useState<Size | null>(null);
   const [rect, setRect] = useState<Rect | null>(null);
@@ -136,6 +149,7 @@ function Frame({
   const [fillRestore, setFillRestore] = useState<Rect | null>(null);
   const [fillAdjusted, setFillAdjusted] = useState(false);
   const windowRef = useRef<HTMLElement>(null);
+  const wasShown = useRef(shown);
   const canAutoHide = useCanAutoHide();
   const chromeHidden = useChromeAutoHides();
 
@@ -152,20 +166,26 @@ function Frame({
           /^(INPUT|TEXTAREA|SELECT)$/.test(focused.tagName)) &&
         // The palette's own field is closing, not a place to stay.
         !focused.closest('[role="dialog"]');
-      if (typing || !item.isOpen) return;
+      if (typing || !shown) return;
       windowRef.current?.focus({ preventScroll: true });
     }, 0);
     return () => window.clearTimeout(timer);
     // On mount only: this is "the window opened", not "the window changed".
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useLayoutEffect(() => {
+    const previouslyShown = wasShown.current;
+    wasShown.current = shown;
+    if (!desktop && shown && !previouslyShown) {
+      windowRef.current?.focus({ preventScroll: true });
+    }
+  }, [desktop, shown]);
   const drag = useRef<{
     x: number;
     y: number;
     from: Rect;
     moved: boolean;
   } | null>(null);
-  const shown = !item.isMinimized && !item.isSuspended;
 
   useLayoutEffect(() => {
     if (!floating || !shown) return;
@@ -225,7 +245,6 @@ function Frame({
   const zIndex =
     10 + windows.filter((entry) => entry.zIndex < item.zIndex).length;
 
-  const visible = windows.filter((entry) => entry.isOpen && !entry.isMinimized);
   const split = desktop && !floating && visible.length > 1;
   const primary = visible[0]?.id === item.id;
 

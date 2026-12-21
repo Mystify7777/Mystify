@@ -127,6 +127,11 @@ describe("actions shared by the Palette and the Terminal", () => {
     ).toBe(true);
 
     expect(document.querySelector('[data-mode-boot="engineer"]')).toBeNull();
+    await user.click(
+      within(
+        screen.getByRole("navigation", { name: "Applications" }),
+      ).getByRole("button", { name: "Terminal" }),
+    );
     await type(user, "replay entrance");
     expect(
       document.querySelector('[data-mode-boot="engineer"]'),
