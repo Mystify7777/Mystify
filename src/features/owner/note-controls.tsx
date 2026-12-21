@@ -2,10 +2,18 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Status } from "@mystify/insights/dashboard";
-import { updateFeedback } from "./update";
+import { updateContact, updateFeedback } from "./update";
 import s from "./owner.module.css";
 
-export function NoteControls({ id, status }: { id: string; status: Status }) {
+export function NoteControls({
+  id,
+  status,
+  contact = false,
+}: {
+  id: string;
+  status: Status;
+  contact?: boolean;
+}) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [failed, setFailed] = useState(false);
@@ -13,7 +21,8 @@ export function NoteControls({ id, status }: { id: string; status: Status }) {
     setFailed(false);
     start(async () => {
       try {
-        if (await updateFeedback(id, next)) {
+        const save = contact ? updateContact : updateFeedback;
+        if (await save(id, next)) {
           router.refresh();
           return;
         }

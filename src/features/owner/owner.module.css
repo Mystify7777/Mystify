@@ -824,3 +824,13 @@
 .heading .tools {
   flex-wrap: wrap;
 }
+
+.card[aria-label="Contact inbox"] {
+  margin-top: 18px;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 5rem;
+}
+.note > a {
+  color: var(--tint);
+  font-size: 14px;
+}

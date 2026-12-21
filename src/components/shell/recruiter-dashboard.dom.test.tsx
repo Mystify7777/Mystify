@@ -65,9 +65,20 @@ describe("recruiter dashboard actions", () => {
     },
   );
 
-  it("opens the contact form ready to type in", async () => {
+  it("offers only direct links without delivery", async () => {
     const user = userEvent.setup();
     render(<ObservatoryShell />);
+    await user.click(
+      screen.getByRole("button", { name: /Start conversation/ }),
+    );
+    const card = within(screen.getByRole("region", { name: "Contact" }));
+    expect(card.queryByRole("textbox")).toBeNull();
+    expect(card.getByRole("link", { name: "LinkedIn" })).toBeTruthy();
+    expect(card.getByRole("link", { name: "GitHub" })).toBeTruthy();
+  });
+  it("opens the contact form ready to type in", async () => {
+    const user = userEvent.setup();
+    render(<ObservatoryShell delivery="inbox" />);
 
     await user.click(
       screen.getByRole("button", { name: /Start conversation/ }),

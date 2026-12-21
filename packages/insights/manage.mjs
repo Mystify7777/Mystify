@@ -16,7 +16,8 @@ try {
       await db.query(await sql("001-foundation.sql"));
       await db.query(await sql("002-public-summary.sql"));
       await db.query(await sql("003-feedback-status.sql"));
-      console.log("Applied insights schemas 001 through 003.");
+      await db.query(await sql("004-contact.sql"));
+      console.log("Applied insights schemas 001 through 004.");
       break;
     case "report": {
       const { rows } = await db.query(await sql("report.sql"));
@@ -37,11 +38,14 @@ try {
       const result = await db.query(`
         WITH expired AS (
           DELETE FROM insights.activity WHERE received_at < now() - interval '30 days' RETURNING 1
+        ), old_contacts AS (
+          DELETE FROM insights.contact_messages WHERE received_at < now() - interval '90 days' RETURNING 1
         ), old_feedback AS (
           DELETE FROM insights.feedback WHERE received_at < now() - interval '90 days' RETURNING 1
         )
         SELECT (SELECT count(*) FROM expired) AS activity_deleted,
-               (SELECT count(*) FROM old_feedback) AS feedback_deleted
+               (SELECT count(*) FROM old_feedback) AS feedback_deleted,
+               (SELECT count(*) FROM old_contacts) AS contacts_deleted
       `);
       console.table(result.rows);
       break;

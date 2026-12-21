@@ -96,7 +96,9 @@ function launchTitle(appId: string, mode: ObservatoryMode | null): string {
   return app ? appTitle(app, mode) : appId;
 }
 
-export function ObservatoryShell() {
+export function ObservatoryShell({
+  delivery = null,
+}: { delivery?: "inbox" | "webhook" | null } = {}) {
   const mode = useObservatoryStore((state) => state.mode);
   const hydrateMode = useObservatoryStore((state) => state.hydrateMode);
   const setMode = useObservatoryStore((state) => state.setMode);
@@ -842,7 +844,7 @@ export function ObservatoryShell() {
 
         {observatoryBootComplete ? (
           <WindowManager windowId={CONTACT_WINDOW.id}>
-            <RecruiterContactCard defaultOpen />
+            <RecruiterContactCard delivery={delivery} defaultOpen />
           </WindowManager>
         ) : null}
 

@@ -218,3 +218,42 @@ export async function exportFeedback({ category, status }: Filters, now: Date) {
   >(EXPORT_NOTES_SQL, [now.toISOString(), category, status]);
   return rows;
 }
+
+export interface ContactMessage {
+  id: string;
+  name: string;
+  email: string;
+  message: string;
+  at: Date;
+  status: Status;
+}
+export const CONTACT_SQL = `SELECT submission_id AS id, name,email,message, received_at AS at,status
+ FROM insights.contact_messages WHERE received_at > now() - interval '90 days'
+ AND (CASE WHEN $1='inbox' THEN status <> 'archived' ELSE status=$1 END)
+ ORDER BY received_at DESC, submission_id LIMIT $2 OFFSET $3`;
+export const CONTACT_STATUS_SQL =
+  "UPDATE insights.contact_messages SET status=$2 WHERE submission_id=$1 AND received_at > now() - interval '90 days'";
+export async function contactInbox(status: Filters["status"], page: number) {
+  const db = connection("reader");
+  const { rows } = await db.query<ContactMessage>(CONTACT_SQL, [
+    status,
+    PAGE_SIZE + 1,
+    (page - 1) * PAGE_SIZE,
+  ]);
+  const count = await db.query<{ unread: number }>(
+    "SELECT count(*)::int AS unread FROM insights.contact_messages WHERE status='unread' AND received_at > now() - interval '90 days'",
+  );
+  return {
+    items: rows.slice(0, PAGE_SIZE),
+    more: rows.length > PAGE_SIZE,
+    unread: count.rows[0]?.unread ?? 0,
+    status,
+    page,
+  };
+}
+export async function setContactStatus(id: string, status: Status) {
+  return (
+    (await connection("reader").query(CONTACT_STATUS_SQL, [id, status]))
+      .rowCount === 1
+  );
+}

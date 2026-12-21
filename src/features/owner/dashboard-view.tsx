@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import {
   PAGE_SIZE,
+  type contactInbox,
   type Dashboard,
   type Filters,
   type Metric,
@@ -208,10 +209,87 @@ function Inbox({
   );
 }
 
+type Contacts = Awaited<ReturnType<typeof contactInbox>>;
+function ContactInbox({
+  data,
+  selection,
+}: {
+  data: Contacts | null;
+  selection: Filters;
+}) {
+  const url = (status: Filters["status"], page: number) =>
+    link(selection) +
+    "&contactStatus=" +
+    status +
+    "&contactPage=" +
+    page +
+    "#contacts";
+  return (
+    <section id="contacts" className={s.card} aria-label="Contact inbox">
+      <div className={s.row}>
+        <h2>Contact messages{data && " · " + data.unread + " unread"}</h2>
+        <span className={s.muted}>Private · Last 90 days</span>
+      </div>
+      {!data ? (
+        <p role="alert">
+          Contact messages are unavailable. Refresh to try again.
+        </p>
+      ) : (
+        <>
+          <nav className={s.chips} aria-label="Contact status">
+            {(["inbox", "unread", "reviewed", "archived"] as const).map((v) => (
+              <a
+                key={v}
+                href={url(v, 1)}
+                aria-current={data.status === v ? "page" : undefined}
+              >
+                {v}
+              </a>
+            ))}
+          </nav>
+          {data.items.length === 0 && (
+            <p className={s.empty}>No contact messages in this view.</p>
+          )}
+          {data.items.map((m) => (
+            <article className={s.note} key={m.id}>
+              <div>
+                <strong dir="auto">{m.name}</strong>
+                <time dateTime={m.at.toISOString()}>
+                  {prettyDay(m.at.toISOString())} ·{" "}
+                  {m.at.toISOString().slice(11, 16)} UTC
+                </time>
+              </div>
+              <a
+                href={
+                  "mailto:" + encodeURIComponent(m.email).replace("%40", "@")
+                }
+              >
+                {m.email}
+              </a>
+              <p dir="auto">{m.message}</p>
+              <NoteControls contact id={m.id} status={m.status} />
+            </article>
+          ))}
+          {(data.page > 1 || data.more) && (
+            <nav className={s.pager} aria-label="Contact pages">
+              {data.page > 1 && (
+                <a href={url(data.status, data.page - 1)}>Previous</a>
+              )}
+              <span>Page {data.page}</span>
+              {data.more && <a href={url(data.status, data.page + 1)}>Next</a>}
+            </nav>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
 export function DashboardView({
+  contacts,
   report,
   selection,
 }: {
+  contacts?: Contacts | null;
   report: Dashboard;
   selection: Filters;
 }) {
@@ -248,6 +326,11 @@ export function DashboardView({
       <div className={s.heading}>
         <div>
           <h1>Visitor overview</h1>
+          {contacts !== undefined && (
+            <a className={s.back} href="#contacts">
+              Contact inbox{contacts && " · " + contacts.unread + " unread"}
+            </a>
+          )}
           <p>
             {prettyDay(report.start)} – {prettyDay(report.end)} · UTC · Opted-in
             activity
@@ -307,6 +390,9 @@ export function DashboardView({
         <Rankings days={selection.days} rows={rankings} />
         <Inbox report={report} selection={selection} />
       </div>
+      {contacts !== undefined && (
+        <ContactInbox data={contacts} selection={selection} />
+      )}
       <footer>
         Visits restart after 30 minutes of inactivity. A browser may appear on
         multiple days. Feedback works without analytics consent.

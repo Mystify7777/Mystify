@@ -244,7 +244,6 @@ export function RecruiterDashboard({
               Download Resume
             </a>
             <Points>
-              <li>A short contact form</li>
               <li>LinkedIn and GitHub</li>
             </Points>
           </Module>

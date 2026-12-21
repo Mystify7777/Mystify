@@ -6,10 +6,13 @@ import type { Dashboard } from "@mystify/insights/dashboard";
 import { DashboardView } from "./dashboard-view";
 import { filters } from "./model";
 
-import { updateFeedback } from "./update";
+import { updateContact, updateFeedback } from "./update";
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
-vi.mock("./update", () => ({ updateFeedback: vi.fn() }));
+vi.mock("./update", () => ({
+  updateContact: vi.fn(),
+  updateFeedback: vi.fn(),
+}));
 vi.mock("@mystify/insights/dashboard", () => ({ PAGE_SIZE: 6 }));
 vi.mock("next-auth/react", () => ({ signOut: vi.fn(), signIn: vi.fn() }));
 
@@ -196,4 +199,44 @@ it("shows relative changes, percentage points and zero baselines", () => {
     "Jan 8 – Jan 14",
   ])
     expect(screen.getByText(label)).toBeTruthy();
+});
+
+it("renders private contacts as text and archives without changing feedback", async () => {
+  const id = crypto.randomUUID();
+  vi.mocked(updateContact).mockResolvedValue(true);
+  vi.mocked(updateFeedback).mockClear();
+  render(
+    <DashboardView
+      report={empty}
+      selection={filters({ category: "problem" })}
+      contacts={{
+        items: [
+          {
+            id,
+            name: "Ada",
+            email: "ada+jobs@example.org",
+            message: "<b>Contact inquiry</b>",
+            status: "unread",
+            at: new Date(empty.end),
+          },
+        ],
+        unread: 1,
+        status: "inbox",
+        page: 1,
+        more: true,
+      }}
+    />,
+  );
+  expect(screen.getByText("<b>Contact inquiry</b>")).toBeTruthy();
+  expect(screen.getByText("ada+jobs@example.org").getAttribute("href")).toBe(
+    "mailto:ada%2Bjobs@example.org",
+  );
+  expect(screen.getByText("Next").getAttribute("href")).toContain(
+    "contactPage=2#contacts",
+  );
+  await userEvent
+    .setup()
+    .click(screen.getByRole("button", { name: "Archive" }));
+  expect(updateContact).toHaveBeenCalledWith(id, "archived");
+  expect(updateFeedback).not.toHaveBeenCalled();
 });

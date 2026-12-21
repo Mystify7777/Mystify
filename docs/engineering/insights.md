@@ -79,9 +79,9 @@ This is a sample of consenting visitors. Very short visits, rejected requests, s
 ## Preview and production handoff
 
 1. Provision separate databases for development, preview and production. Use a managed Postgres endpoint with provider-required TLS and pooling. Keep preview test traffic isolated. Never point local tooling at production by default.
-2. Set `INSIGHTS_ADMIN_URL` in a trusted operator shell only. Check the host and intended database before running commands. Apply the repeatable `001-foundation.sql`, `002-public-summary.sql` and `003-feedback-status.sql` via `npm run db:migrate` from the release commit. Do not migrate in a build or request handler. Add subsequent migrations explicitly and keep changes backward compatible.
+2. Set `INSIGHTS_ADMIN_URL` in a trusted operator shell only. Check the host and intended database before running commands. Apply the repeatable `001-foundation.sql`, `002-public-summary.sql`, `003-feedback-status.sql` and `004-contact.sql` via `npm run db:migrate` from the release commit. Do not migrate in a build or request handler. Add subsequent migrations explicitly and keep changes backward compatible.
 3. Provision three separate runtime roles without inherited privileges and apply the grants below. Set their pooled URLs as `INSIGHTS_DATABASE_URL` (writer), `INSIGHTS_READER_URL` (owner) and `INSIGHTS_SUMMARY_URL` (optional public summary). Confirm the writer cannot read and the summary role cannot read feedback, raw activity or sessions. Verify the summary role cannot write and the owner can update only feedback status. Configure GitHub and the session secret as above. Enable `INSIGHTS_ENABLED=true` at build and runtime for accepted environments. Keep operator credentials out of Vercel. Use independent webhook destinations for contact tests and production.
-4. Schedule `npm run db:prune` daily from a trusted runner before launch. The command deletes activity older than 30 days and feedback older than 90 days. It has no effect until invoked. Monitor success and align backup retention and the visitor notice with the approved policy. No live schedule or managed database is configured by this change.
+4. Schedule `npm run db:prune` daily from a trusted runner before launch. The command deletes activity older than 30 days and both feedback and contact messages older than 90 days. It has no effect until invoked. Monitor success and align backup retention and the visitor notice with the approved policy. No live schedule or managed database is configured by this change.
 5. Run the [release checklist](../deployment-roadmap.md) on preview and again after promotion. Verify a broken database cannot prevent opening the portfolio. To stop collection disable the flag and redeploy. The CLI reads the environment first, then `.env.local`. CLI reports and pruning use the operator connection exclusively.
 
 ```sql
@@ -89,7 +89,15 @@ GRANT USAGE ON SCHEMA insights TO observatory_writer, observatory_reader, observ
 GRANT INSERT ON insights.activity TO observatory_writer;
 REVOKE INSERT ON insights.feedback FROM observatory_writer;
 GRANT INSERT (submission_id, mode, category, message) ON insights.feedback TO observatory_writer;
+GRANT INSERT (submission_id, name, email, message) ON insights.contact_messages TO observatory_writer;
+GRANT SELECT, UPDATE (status) ON insights.contact_messages TO observatory_reader;
 GRANT UPDATE (status) ON insights.feedback TO observatory_reader;
 GRANT SELECT ON insights.sessions, insights.feedback TO observatory_reader;
 GRANT SELECT ON insights.public_summary TO observatory_summary;
 ```
+
+## Private contact inbox
+
+After migration 004 and role grants, set CONTACT_DELIVERY=inbox and rebuild. This uses the writer and owner reader URLs independently of analytics consent. The webhook is bypassed. Without a configured destination at build time, the contact window offers direct links. A database failure preserves the draft for retry. Identical retries within the open form reuse the submission ID.
+
+Contact messages include the visitor's name, email and message. The owner can open an email draft, mark reviewed, archive or restore. Email addresses are visitor-supplied and unverified. Messages never enter feedback, exports or the public summary. Schedule daily pruning before launch. A missing or failed schedule leaves expired rows in storage even after the 90-day dashboard cutoff.

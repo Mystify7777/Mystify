@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, it, expect, vi } from "vitest";
 import { getServerSession } from "next-auth";
-import { updateFeedback } from "./update";
-import { ownerReport, setFeedbackStatus } from "@mystify/insights/dashboard";
+import { updateContact, updateFeedback } from "./update";
+import {
+  contactInbox,
+  setContactStatus,
+  ownerReport,
+  setFeedbackStatus,
+} from "@mystify/insights/dashboard";
 import { readDashboard } from "./access";
 import { ownerAuth, ownerSession } from "./auth";
 import { filters } from "./model";
@@ -10,6 +15,8 @@ vi.mock("server-only", () => ({}));
 vi.mock("next-auth", () => ({ getServerSession: vi.fn() }));
 vi.mock("@mystify/insights/dashboard", () => ({
   ownerReport: vi.fn(),
+  contactInbox: vi.fn(),
+  setContactStatus: vi.fn(),
   setFeedbackStatus: vi.fn(),
 }));
 const query = filters({});
@@ -33,6 +40,7 @@ it("fails closed on absent, weak or insecure configuration", async () => {
   vi.stubEnv("GITHUB_CLIENT_SECRET", "");
   expect(await readDashboard(query)).toEqual({ state: "unconfigured" });
   expect(getServerSession).not.toHaveBeenCalled();
+  expect(contactInbox).not.toHaveBeenCalled();
   expect(ownerReport).not.toHaveBeenCalled();
 });
 
@@ -69,7 +77,7 @@ it("does not run either private query for anonymous or non-owner requests", asyn
     { ownerId: "1234" },
   ]) {
     vi.mocked(getServerSession).mockResolvedValueOnce(session);
-    expect(await readDashboard(query)).toEqual({ state: "locked" });
+    expect(await readDashboard(query, query)).toEqual({ state: "locked" });
   }
   expect(ownerReport).not.toHaveBeenCalled();
 });
@@ -111,4 +119,21 @@ it("only permits owner updates to valid feedback statuses", async () => {
   vi.mocked(setFeedbackStatus).mockResolvedValueOnce(true);
   expect(await updateFeedback(id, "reviewed")).toBe(true);
   expect(setFeedbackStatus).toHaveBeenCalledExactlyOnceWith(id, "reviewed");
+});
+
+it("gates private contact reads and updates independently of feedback", async () => {
+  const id = crypto.randomUUID();
+  vi.mocked(getServerSession).mockResolvedValueOnce({ ownerId: "123" });
+  expect(await updateContact(id, "reviewed")).toBe(false);
+  expect(setContactStatus).not.toHaveBeenCalled();
+  vi.mocked(getServerSession).mockResolvedValue({ ownerId: "80870997" });
+  vi.mocked(contactInbox).mockRejectedValue(new Error("private"));
+  expect(await readDashboard(query, query)).toMatchObject({
+    state: "ready",
+    inbox: null,
+  });
+  expect(contactInbox).toHaveBeenCalledWith("inbox", 1);
+  vi.mocked(setContactStatus).mockResolvedValueOnce(true);
+  expect(await updateContact(id, "archived")).toBe(true);
+  expect(setFeedbackStatus).not.toHaveBeenCalled();
 });

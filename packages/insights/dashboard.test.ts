@@ -2,6 +2,8 @@ import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
 import { it, expect } from "vitest";
 import {
+  CONTACT_SQL,
+  CONTACT_STATUS_SQL,
   EXPORT_NOTES_SQL,
   WEEKS_SQL,
   METRICS_SQL,
@@ -296,6 +298,39 @@ it("exports matching inbox records across pages and excludes expired notes and I
     expect(await read("problem", "archived")).toMatchObject([
       { message: "hidden" },
     ]);
+  } finally {
+    await db.close();
+  }
+}, 30000);
+
+it("isolates contacts, deduplicates retries and hides expired messages", async () => {
+  const db = new PGlite();
+  try {
+    for (const file of [
+      "001-foundation.sql",
+      "004-contact.sql",
+      "004-contact.sql",
+    ])
+      await db.exec(readFileSync(new URL(file, import.meta.url), "utf8"));
+    const id = crypto.randomUUID();
+    for (const key of [id, id])
+      await db.query(
+        "INSERT INTO insights.contact_messages (submission_id,name,email,message) VALUES ($1,'Ada','ada@example.com','Private inquiry') ON CONFLICT DO NOTHING",
+        [key],
+      );
+    const list = async (status: string) =>
+      (await db.query(CONTACT_SQL, [status, 6, 0])).rows;
+    expect(await list("inbox")).toHaveLength(1);
+    expect(
+      (await db.query("SELECT * FROM insights.feedback")).rows,
+    ).toHaveLength(0);
+    await db.query(CONTACT_STATUS_SQL, [id, "archived"]);
+    expect(await list("inbox")).toHaveLength(0);
+    expect(await list("archived")).toHaveLength(1);
+    await db.exec(
+      "UPDATE insights.contact_messages SET received_at=now()-interval '91 days'",
+    );
+    expect(await list("archived")).toHaveLength(0);
   } finally {
     await db.close();
   }

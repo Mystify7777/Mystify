@@ -11,6 +11,7 @@ export interface ContactInput {
   message: string;
   /** Honeypot. Real visitors never see or fill this field. */
   website?: string;
+  submissionId?: string;
 }
 
 export type ContactField = "name" | "email" | "message";
@@ -48,7 +49,7 @@ export function validateContactInput(input: unknown): ContactValidation {
   else if (email.length > CONTACT_LIMITS.emailMax || !EMAIL_PATTERN.test(email))
     errors.email = "That email address doesn't look right.";
 
-  if (message.length < CONTACT_LIMITS.messageMin)
+  if (Array.from(message).length < CONTACT_LIMITS.messageMin)
     errors.message = `Please write at least ${CONTACT_LIMITS.messageMin} characters.`;
   else if (message.length > CONTACT_LIMITS.messageMax)
     errors.message = `Keep your message under ${CONTACT_LIMITS.messageMax} characters.`;

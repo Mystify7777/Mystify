@@ -20,7 +20,12 @@ export default async function OwnerPage({
 }) {
   const params = await searchParams;
   const selection = filters(params);
-  const result = await readDashboard(selection);
+  const result = await readDashboard(
+    selection,
+    process.env.CONTACT_DELIVERY === "inbox"
+      ? filters({ page: params.contactPage, status: params.contactStatus })
+      : undefined,
+  );
   const authenticated =
     result.state === "ready" || result.state === "unavailable";
 
@@ -42,7 +47,11 @@ export default async function OwnerPage({
         </div>
       </header>
       {result.state === "ready" ? (
-        <DashboardView report={result.report} selection={selection} />
+        <DashboardView
+          contacts={result.inbox}
+          report={result.report}
+          selection={selection}
+        />
       ) : (
         <div className={s.gate}>
           <section className={s.signin}>

@@ -1,9 +1,22 @@
 "use server";
 import { getServerSession } from "next-auth";
-import { setFeedbackStatus } from "@mystify/insights/dashboard";
+import {
+  setContactStatus,
+  setFeedbackStatus,
+} from "@mystify/insights/dashboard";
 import { ownerAuth, ownerSession } from "./auth";
 
 export async function updateFeedback(id: string, status: string) {
+  return update(id, status, setFeedbackStatus);
+}
+export async function updateContact(id: string, status: string) {
+  return update(id, status, setContactStatus);
+}
+async function update(
+  id: string,
+  status: string,
+  save: typeof setFeedbackStatus,
+) {
   const options = ownerAuth();
   if (!options || !ownerSession(await getServerSession(options))) return false;
   if (
@@ -13,7 +26,7 @@ export async function updateFeedback(id: string, status: string) {
   )
     return false;
   try {
-    return await setFeedbackStatus(id, status);
+    return await save(id, status);
   } catch {
     return false;
   }

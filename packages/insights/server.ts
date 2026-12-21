@@ -40,3 +40,14 @@ export async function saveFeedback(entry: Feedback) {
     [entry.submissionId, entry.mode, entry.category, entry.message],
   );
 }
+
+export async function saveContact(
+  id: string,
+  entry: { name: string; email: string; message: string },
+) {
+  await database().query(
+    `INSERT INTO insights.contact_messages (submission_id,name,email,message)
+ VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING`,
+    [id, entry.name, entry.email, entry.message],
+  );
+}
