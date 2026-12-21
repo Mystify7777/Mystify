@@ -128,8 +128,8 @@ a {
 
 /* Space the bottom chrome takes. The log strip appears only where it fits. */
 :root {
-  --dock-offset: 0.5rem;
-  --shell-bottom: 5rem;
+  --dock-offset: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+  --shell-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
   /*
    * Room for the floor reflection under the dock: the gap between the dock
    * and whatever is below it. With no log strip that is the space above the
@@ -385,7 +385,11 @@ html[data-motion="reduced"]
   background-image:
     radial-gradient(1px 1px at 20px 30px, rgb(255 255 255 / 0.8), transparent),
     radial-gradient(1px 1px at 90px 80px, rgb(255 255 255 / 0.6), transparent),
-    radial-gradient(1.5px 1.5px at 150px 20px, rgb(255 255 255 / 0.9), transparent),
+    radial-gradient(
+      1.5px 1.5px at 150px 20px,
+      rgb(255 255 255 / 0.9),
+      transparent
+    ),
     radial-gradient(2px 2px at 60px 100px, rgb(255 255 255 / 0.95), transparent);
 }
 

@@ -61,7 +61,8 @@ describe("JourneyApp", () => {
     const lesson = screen.getByText(
       "CyberShield taught: remove unnecessary product scope",
     ).parentElement!;
-    expect(within(lesson).getByText(/§5\.3/)).toBeTruthy();
+    expect(within(lesson).getByText(/Project lessons/)).toBeTruthy();
+    expect(document.body.textContent).not.toContain("Master Context");
     // One source line per statement: 33 in all (see the model's own test).
     expect(document.querySelectorAll("[data-source]")).toHaveLength(33);
     // A scope chapter shows one for its project name as well as its title.

@@ -70,7 +70,9 @@ function CredentialRow({ item }: { item: CredentialItem }) {
       ) : null}
       {item.origin ? (
         <p className="mt-1 text-xs leading-5 text-observatory-muted">
-          Recorded in {item.origin}
+          {item.origin === "Master Context v2 · Appendix"
+            ? "Source · Personal credential records"
+            : `Recorded in ${item.origin}`}
         </p>
       ) : null}
       {item.kind ? (

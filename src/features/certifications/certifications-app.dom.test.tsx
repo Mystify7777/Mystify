@@ -54,7 +54,7 @@ describe("Credentials App", () => {
     cleanup();
 
     renderApp("explorer");
-    expect(screen.getAllByText(/Recorded in Master Context v2/).length).toBe(1);
+    expect(screen.getAllByText(/Personal credential records/).length).toBe(1);
     expect(document.querySelector("[data-group='competition']")).toBeTruthy();
     expect(document.querySelector("[data-provenance]")).toBeNull();
     cleanup();

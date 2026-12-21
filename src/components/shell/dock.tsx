@@ -222,11 +222,15 @@ function Dot({ state }: { state: "active" | "open" | "none" }) {
 }
 
 /** A soft fade on each edge of a scrolling dock that has more beyond it. */
-function fadeEdges(more: { before: boolean; after: boolean }) {
+function fadeEdges(more: { before: boolean; after: boolean }, pinned: boolean) {
   if (!more.before && !more.after) return undefined;
+  const end =
+    pinned && more.after
+      ? "calc(100% - 4.75rem - 28px), transparent calc(100% - 4.75rem), #000 calc(100% - 4.75rem)"
+      : `calc(100% - ${more.after ? 28 : 0}px), transparent 100%`;
   const mask = `linear-gradient(90deg, transparent 0, #000 ${
     more.before ? 28 : 0
-  }px, #000 calc(100% - ${more.after ? 28 : 0}px), transparent 100%)`;
+  }px, #000 ${end})`;
   return { maskImage: mask, WebkitMaskImage: mask };
 }
 
@@ -827,7 +831,11 @@ export function Dock({
                   ? "before"
                   : undefined
           }
-          style={fadeEdges(more)}
+          style={{
+            ...fadeEdges(more, Boolean(onOpenPalette)),
+            scrollPaddingLeft: 28,
+            scrollPaddingRight: onOpenPalette ? "calc(4.75rem + 28px)" : 28,
+          }}
           onScroll={readMore}
           onPointerOver={(event) => {
             if (event.pointerType === "mouse" && !reorder.isDragging()) {
@@ -845,6 +853,14 @@ export function Dock({
             if (!button) return;
             stopRef.current = button;
             applyStops();
+            // Native focus scrolling can leave an app behind the sticky Commands button.
+            if (
+              arcFlat &&
+              (!onOpenPalette ||
+                button !== event.currentTarget.lastElementChild)
+            ) {
+              button.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+            }
             if (!button.matches(":focus-visible")) return;
             showTip(button, 0);
             if (!reorder.isDragging()) ripple(button);
@@ -934,7 +950,7 @@ export function Dock({
                 type="button"
                 data-tip="Command palette · Ctrl/⌘ K"
                 aria-haspopup="dialog"
-                className={look(false)}
+                className={`${look(false)} !sticky right-0 z-10 w-[4.5rem] ${arcFlat ? "rounded-l-none border-l border-white/15 bg-gradient-to-b from-observatory-panel to-observatory-surface" : ""}`}
                 onClick={onOpenPalette}
               >
                 <Face icon="grid" ring={ringFor(false)} />

@@ -68,14 +68,14 @@ export function SystemPanels({ startedAt }: { startedAt: number | null }) {
     <>
       <Panel title="System status">
         <p className="text-observatory-ink">Interface ready</p>
-        <p>Static portfolio. No live service monitoring.</p>
+        <p>This panel shows your current browser session.</p>
       </Panel>
       <Panel title="Session monitor">
         <Reading label="Time here" value={sessionTime} />
         <Reading label="Open windows" value={openWindows} />
         <Reading label="Viewport" value={viewport} />
         <Reading label="Motion" value={motion} />
-        <p>Read from this browser only. Not hardware telemetry.</p>
+        <p>Time here resets when you reload.</p>
       </Panel>
     </>
   );

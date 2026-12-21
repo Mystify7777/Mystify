@@ -680,7 +680,7 @@ export function ObservatoryShell() {
 
   return (
     <main
-      className={`relative isolate overflow-x-clip bg-observatory-surface font-sans text-observatory-ink ${observatoryBootComplete ? "min-h-screen" : "observatory-boot-shell"}`}
+      className={`relative isolate overflow-x-clip bg-observatory-surface font-sans text-observatory-ink ${showPanels ? "h-dvh" : observatoryBootComplete ? "min-h-screen" : "observatory-boot-shell"}`}
     >
       {observatoryBootComplete && (
         <ChaosGate id="background">
@@ -697,7 +697,7 @@ export function ObservatoryShell() {
       />
 
       <div
-        className={`relative ${observatoryBootComplete ? "min-h-[calc(100vh-2rem)]" : ""}`}
+        className={`relative ${showPanels ? "h-[calc(100dvh-2rem-var(--shell-bottom))] [@media(pointer:coarse)]:h-[calc(100dvh-2.5rem-var(--shell-bottom))] overflow-y-auto scroll-py-4" : observatoryBootComplete ? "min-h-[calc(100vh-2rem)]" : ""}`}
       >
         {intro === "checking" ? null : intro === "prompt" ? (
           <FullscreenPrompt onDone={startIntro} />
@@ -709,7 +709,7 @@ export function ObservatoryShell() {
               ref={surfaceRef}
               data-shell-surface
               tabIndex={-1}
-              className={`relative mx-auto flex min-h-[calc(100vh-2rem)] items-center justify-center has-[[data-desktop-icons]]:items-start gap-4 p-4 pb-[calc(var(--shell-bottom,5rem)+1rem)] outline-none sm:p-8 sm:pb-[calc(var(--shell-bottom,5rem)+1rem)] ${showPanels ? "max-w-[96rem]" : "max-w-7xl"}`}
+              className={`relative mx-auto flex items-center justify-center has-[[data-desktop-icons]]:items-start gap-4 p-4 outline-none sm:p-8 ${showPanels ? "min-h-full max-w-[96rem]" : "min-h-[calc(100vh-2rem)] max-w-7xl pb-[calc(var(--shell-bottom,5rem)+1rem)] sm:pb-[calc(var(--shell-bottom,5rem)+1rem)]"}`}
             >
               {showPanels ? (
                 <div className="hidden w-52 shrink-0 space-y-3 self-start xl:block">

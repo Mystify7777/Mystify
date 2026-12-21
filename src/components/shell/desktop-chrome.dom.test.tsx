@@ -275,7 +275,7 @@ describe("recruiter panels and log strip", () => {
     const user = renderShell("recruiter");
     const monitor = screen.getByRole("region", { name: "Session monitor" });
 
-    expect(monitor.textContent).toContain("Not hardware telemetry");
+    expect(monitor.textContent).toContain("Time here resets when you reload.");
     await user.click(
       within(monitor).getByRole("button", { name: "Session monitor" }),
     );

@@ -371,6 +371,26 @@ describe("dock arc", () => {
     }
   });
 
+  it("scrolls keyboard focus clear of Commands on a narrow dock", async () => {
+    const restore = layout(900, 360);
+    try {
+      const user = renderShell("engineer");
+      const commands = dockButton("Commands");
+      const apps = dock().getAllByRole("button");
+      const lastApp = apps[apps.length - 2]!;
+      lastApp.scrollIntoView = vi.fn();
+      act(() => commands.focus());
+      await user.keyboard("{ArrowLeft}");
+      expect(document.activeElement).toBe(lastApp);
+      expect(lastApp.scrollIntoView).toHaveBeenCalledWith({
+        block: "nearest",
+        inline: "nearest",
+      });
+    } finally {
+      restore();
+    }
+  });
+
   it("is flat when the dock scrolls", () => {
     const restore = layout(900, 360);
     try {
