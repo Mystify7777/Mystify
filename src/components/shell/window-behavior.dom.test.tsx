@@ -200,6 +200,37 @@ describe("floating windows (Explorer and Engineer)", () => {
     });
   });
 
+  it("offers all eight resize handles and anchors the opposite sides during pointer and keyboard resizing", async () => {
+    const user = start("engineer");
+    await user.click(dock().getByRole("button", { name: "Projects" }));
+    const el = win("projects");
+    expect(el.querySelectorAll("[data-resize-edge]")).toHaveLength(8);
+    const before = box(el);
+    drag(
+      screen.getByRole("button", {
+        name: /^Resize top-left corner of Projects/,
+      }),
+      [200, 200],
+      [232, 216],
+    );
+    expect(box(el)).toEqual({
+      x: before.x + 32,
+      y: before.y + 16,
+      width: before.width - 32,
+      height: before.height - 16,
+    });
+    screen
+      .getByRole("button", { name: /^Resize left edge of Projects/ })
+      .focus();
+    await user.keyboard("{ArrowLeft}");
+    expect(box(el)).toEqual({
+      x: before.x + 16,
+      y: before.y + 16,
+      width: before.width - 16,
+      height: before.height - 16,
+    });
+  });
+
   it("maximizes and restores", async () => {
     const user = start("explorer");
     await user.click(dock().getByRole("button", { name: "Projects" }));

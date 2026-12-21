@@ -19,6 +19,7 @@ import {
   resizeRect,
   snapToEdges,
   type Rect,
+  type ResizeEdge,
   type Size,
 } from "@/components/shell/window-geometry";
 import { useChaosOff } from "@/components/shell/chaos";
@@ -68,6 +69,61 @@ const ARROWS: Record<string, readonly [number, number]> = {
   ArrowUp: [0, -KEY_STEP],
   ArrowDown: [0, KEY_STEP],
 };
+
+const RESIZE_HANDLES: readonly {
+  edge: ResizeEdge;
+  name: string;
+  placement: string;
+}[] = [
+  {
+    edge: "se",
+    name: "bottom-right corner",
+    placement:
+      "bottom-0 right-0 h-5 w-5 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9 cursor-se-resize rounded-tl",
+  },
+  {
+    edge: "n",
+    name: "top edge",
+    placement:
+      "top-0 left-3 right-3 h-1.5 [@media(pointer:coarse)]:h-2.5 cursor-n-resize",
+  },
+  {
+    edge: "s",
+    name: "bottom edge",
+    placement:
+      "bottom-0 left-3 right-5 h-1.5 [@media(pointer:coarse)]:h-2.5 cursor-s-resize",
+  },
+  {
+    edge: "w",
+    name: "left edge",
+    placement:
+      "left-0 top-3 bottom-3 w-1.5 [@media(pointer:coarse)]:w-2.5 cursor-w-resize",
+  },
+  {
+    edge: "e",
+    name: "right edge",
+    placement:
+      "right-0 top-3 bottom-5 w-1.5 [@media(pointer:coarse)]:w-2.5 cursor-e-resize",
+  },
+  {
+    edge: "nw",
+    name: "top-left corner",
+    placement:
+      "top-0 left-0 h-3 w-3 [@media(pointer:coarse)]:h-5 [@media(pointer:coarse)]:w-5 cursor-nw-resize",
+  },
+  {
+    edge: "ne",
+    name: "top-right corner",
+    placement:
+      "top-0 right-0 h-3 w-3 [@media(pointer:coarse)]:h-5 [@media(pointer:coarse)]:w-5 cursor-ne-resize",
+  },
+  {
+    edge: "sw",
+    name: "bottom-left corner",
+    placement:
+      "bottom-0 left-0 h-3 w-3 [@media(pointer:coarse)]:h-5 [@media(pointer:coarse)]:w-5 cursor-sw-resize",
+  },
+];
 
 // Once a window leaves the screen, hand focus to the next one, or back to the
 // desktop. Deferred so a caller that restores focus itself goes first.
@@ -457,17 +513,32 @@ function Frame({
         >
           {children}
         </div>
-        {movable ? (
-          <button
-            type="button"
-            aria-label={`Resize ${item.title} (drag, or use the arrow keys)`}
-            className="absolute bottom-0 right-0 h-5 w-5 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9 cursor-se-resize touch-none rounded-tl text-observatory-muted focus-visible:outline focus-visible:outline-1"
-            onKeyDown={(event) => nudge(event, resizeRect)}
-            {...dragProps(resizeRect)}
-          >
-            <span aria-hidden="true">◢</span>
-          </button>
-        ) : null}
+        {movable &&
+          RESIZE_HANDLES.map(({ edge, name, placement }) => {
+            const resize = (
+              start: Rect,
+              dx: number,
+              dy: number,
+              bounds: Size,
+            ) => resizeRect(start, dx, dy, bounds, edge);
+            return (
+              <button
+                key={edge}
+                type="button"
+                aria-label={
+                  edge === "se"
+                    ? `Resize ${item.title} (drag, or use the arrow keys)`
+                    : `Resize ${name} of ${item.title} (drag, or use the arrow keys)`
+                }
+                data-resize-edge={edge}
+                className={`absolute z-10 touch-none text-observatory-muted focus-visible:bg-white/15 focus-visible:outline focus-visible:outline-1 ${placement}`}
+                onKeyDown={(event) => nudge(event, resize)}
+                {...dragProps(resize)}
+              >
+                {edge === "se" ? <span aria-hidden="true">◢</span> : null}
+              </button>
+            );
+          })}
       </section>
     </div>
   );

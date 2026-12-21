@@ -92,7 +92,7 @@ describe("windows on small screens", () => {
     screenWidth(width);
     await open("engineer", "Projects");
     expect(layout()).toBe("floating");
-    expect(screen.getByRole("button", { name: /^Resize / })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /^Resize / })).toHaveLength(8);
   });
 
   it("keeps only the foreground sheet accessible and restores focus on switching or closing", async () => {
