@@ -337,10 +337,10 @@ export const THEMES: readonly Theme[] = [
           ["frontend/src/App.jsx", 49, 98],
           ["frontend/src/App.jsx", 138, 170],
         ]),
-        story: story(
-          "cold-start-handling-comparison.md",
-          "Cold-start comparison",
-        ),
+        story: {
+          label: "The Server That Sleeps",
+          href: "https://github.com/Mystify7777/stories/blob/29f4ac76a157bc233aeda3ffca60ddd285bca714/stories/stocksphere/09-the-server-that-sleeps.md",
+        },
         limits: [
           "One 8-second check is shorter than the wait its own message mentions.",
         ],

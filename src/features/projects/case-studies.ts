@@ -65,9 +65,11 @@ const HALO = "https://github.com/Mystify7777/Halotask-Pro";
 const AQUA = "https://github.com/Mystify7777/aquaveda-v2";
 const SHIELD = "https://github.com/Mystify7777/CyberShield";
 const STOCK =
-  "https://github.com/Mystify7777/StockSphere/blob/12a9d85/backend/src/main/java/com/stocksphere";
+  "https://github.com/Mystify7777/StockSphere/blob/12a9d850567648a65895bac250ed6d7bb96973c2/backend/src/main/java/com/stocksphere";
+const STOCK_STORIES =
+  "https://github.com/Mystify7777/stories/blob/29f4ac76a157bc233aeda3ffca60ddd285bca714/stories/stocksphere";
 
-// Partial on purpose: a project with no entry (StockSphere, today) has no
+// Partial on purpose: a project with no entry has no
 // authored case study yet, and the page says so instead of filling the gap.
 export const CASE_STUDIES: Readonly<Partial<Record<RegistryId, CaseStudy>>> = {
   halotask: {
@@ -343,9 +345,9 @@ export const CASE_STUDIES: Readonly<Partial<Record<RegistryId, CaseStudy>>> = {
     contribution:
       "Built the full-stack inventory platform: Spring Boot, MySQL and React.",
     proof: {
-      label: "Every product query is scoped to the signed-in owner",
-      url: `${STOCK}/product/service/ProductService.java`,
-      kind: "source",
+      label: "Ownership Is a Query Shape",
+      url: `${STOCK_STORIES}/02-ownership-is-a-query-shape.md`,
+      kind: "story",
     },
     problem:
       "Stock tracked in notebooks and memory is hard to trust, more so across more than one shop.",
@@ -355,8 +357,13 @@ export const CASE_STUDIES: Readonly<Partial<Record<RegistryId, CaseStudy>>> = {
       {
         title: "Ownership boundaries",
         detail:
-          "Shop and product lookups require the signed-in owner to match, so one business cannot read or change another's stock.",
+          "Shop and product operations check the signed-in owner's identity. Transfers check both shops before looking up the destination SKU.",
         evidence: [
+          {
+            label: "Ownership Is a Query Shape",
+            url: `${STOCK_STORIES}/02-ownership-is-a-query-shape.md`,
+            kind: "story",
+          },
           {
             label: "ProductService.java",
             url: `${STOCK}/product/service/ProductService.java`,
@@ -367,14 +374,36 @@ export const CASE_STUDIES: Readonly<Partial<Record<RegistryId, CaseStudy>>> = {
       {
         title: "Stock movement history and transfers",
         detail:
-          "Stock changes are recorded as movements, and stock can be transferred between two shops with the same owner.",
+          "Stock changes are recorded as movements. Transfers between two shops owned by the caller save both product quantities and both movement rows in one transaction.",
         evidence: [
+          {
+            label: "Every Stock Change Leaves a Row",
+            url: `${STOCK_STORIES}/05-every-stock-change-leaves-a-row.md`,
+            kind: "story",
+          },
+          {
+            label: "A Transfer Is Two Rows and One Transaction",
+            url: `${STOCK_STORIES}/06-a-transfer-is-two-rows-and-one-transaction.md`,
+            kind: "story",
+          },
           {
             label: "StockTransferService.java",
             url: `${STOCK}/stocktransfer/service/StockTransferService.java`,
             kind: "source",
           },
         ],
+      },
+    ],
+    evidence: [
+      {
+        label: "StockSphere engineering book",
+        url: `${STOCK_STORIES}/README.md`,
+        kind: "story",
+      },
+      {
+        label: "One Test Class and a Self-Assessment",
+        url: `${STOCK_STORIES}/10-one-test-class-and-a-self-assessment.md`,
+        kind: "story",
       },
     ],
   },

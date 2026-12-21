@@ -9,6 +9,7 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { restorationRace } from "./content/aquaveda-restoration-race";
 import { halotaskQueuePromise } from "./content/halotask-queue-promise";
+import { stocksphereTransfer } from "./content/stocksphere-transfer";
 import { InvestigationPanel } from "./panel";
 
 afterEach(cleanup);
@@ -19,6 +20,44 @@ const record = (id: string) =>
     document.querySelector(`script[data-investigation-record="${id}"]`)!
       .textContent!,
   );
+
+describe("investigation panel: StockSphere", () => {
+  it("walks the transfer, shows a rejected foreign shop and links the reviewed story", () => {
+    const { container } = render(
+      <InvestigationPanel
+        investigation={stocksphereTransfer}
+        projectName="StockSphere"
+        defaultOpen
+      />,
+    );
+    for (const step of stocksphereTransfer.steps) {
+      expect(screen.getByRole("heading", { name: step.claim })).toBeTruthy();
+      press(step.id === "history" ? "See transfer cases" : "Next step");
+    }
+    press("Existing destination SKU");
+    press("2. after");
+    const frame = container.querySelector<HTMLElement>(
+      '[data-scenario="existing-destination"] [data-frame="after"]',
+    )!;
+    expect(frame.hidden).toBe(false);
+    expect(within(frame).getByText("41")).toBeTruthy();
+    expect(within(frame).getByText("16")).toBeTruthy();
+    expect(within(frame).getByText("2")).toBeTruthy();
+    press("Destination belongs to another owner");
+    const rejection = container.querySelector<HTMLElement>(
+      '[data-scenario="foreign-shop"] [data-frame="rejected"]',
+    )!;
+    expect(within(rejection).getByText("Access denied")).toBeTruthy();
+    expect(within(rejection).getByText("0")).toBeTruthy();
+    press("Evidence and limits");
+    expect(screen.getByText(/five tests passed/)).toBeTruthy();
+    expect(
+      screen
+        .getByRole("link", { name: /A Transfer Is Two Rows/ })
+        .getAttribute("href"),
+    ).toBe(stocksphereTransfer.source.story.href);
+  });
+});
 
 describe("investigation panel: HaloTask Pro", () => {
   const show = (defaultOpen = true) =>

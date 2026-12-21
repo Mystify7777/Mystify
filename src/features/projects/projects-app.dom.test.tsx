@@ -232,7 +232,12 @@ describe("Projects App: layers", () => {
     ).toBeTruthy();
     unmount();
 
-    render(<ProjectsApp projectId="stocksphere" />);
+    const stock = render(<ProjectsApp projectId="stocksphere" />);
+    expect(
+      document.querySelector("[data-investigation]")?.textContent,
+    ).toContain("Two shops, one stock transfer");
+    stock.unmount();
+    render(<ProjectsApp projectId="devlens" />);
     expect(document.querySelector("[data-investigation]")).toBeNull();
   });
 
