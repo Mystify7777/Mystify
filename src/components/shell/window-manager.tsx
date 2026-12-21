@@ -3,6 +3,7 @@
 import React, {
   useEffect,
   useLayoutEffect,
+  useId,
   useRef,
   useState,
   useSyncExternalStore,
@@ -17,9 +18,12 @@ import {
   KEY_STEP,
   moveRect,
   resizeRect,
+  snapRegionAtPoint,
+  snapRegionRect,
   snapToEdges,
   type Rect,
   type ResizeEdge,
+  type SnapRegion,
   type Size,
 } from "@/components/shell/window-geometry";
 import { useChaosOff } from "@/components/shell/chaos";
@@ -125,6 +129,15 @@ const RESIZE_HANDLES: readonly {
   },
 ];
 
+const SNAP_REGIONS: readonly { region: SnapRegion; label: string }[] = [
+  { region: "left", label: "Left half" },
+  { region: "right", label: "Right half" },
+  { region: "top-left", label: "Top left" },
+  { region: "top-right", label: "Top right" },
+  { region: "bottom-left", label: "Bottom left" },
+  { region: "bottom-right", label: "Bottom right" },
+];
+
 // Once a window leaves the screen, hand focus to the next one, or back to the
 // desktop. Deferred so a caller that restores focus itself goes first.
 function recoverFocus() {
@@ -204,6 +217,10 @@ function Frame({
   const [maximized, setMaximized] = useState(false);
   const [fillRestore, setFillRestore] = useState<Rect | null>(null);
   const [fillAdjusted, setFillAdjusted] = useState(false);
+  const [snapPreview, setSnapPreview] = useState<Rect | null>(null);
+  const [snapMenuOpen, setSnapMenuOpen] = useState(false);
+  const snapMenuId = useId();
+  const snapButtonRef = useRef<HTMLButtonElement>(null);
   const windowRef = useRef<HTMLElement>(null);
   const maximizeRef = useRef<HTMLButtonElement>(null);
   const wasShown = useRef(shown);
@@ -316,6 +333,17 @@ function Frame({
     setRect((current) => current && change(current, ...step, space));
   };
 
+  const tileAtPointer = (event: React.PointerEvent) => {
+    if (!space) return null;
+    const bounds = spaceRef.current?.getBoundingClientRect();
+    const region = snapRegionAtPoint(
+      event.clientX - (bounds?.left ?? 0),
+      event.clientY - (bounds?.top ?? 0),
+      space,
+    );
+    return region ? snapRegionRect(region, space) : null;
+  };
+
   const dragProps = (
     change: typeof moveRect | typeof resizeRect,
     snapOnRelease = false,
@@ -343,23 +371,33 @@ function Frame({
           space,
         ),
       );
+      if (snapOnRelease) setSnapPreview(tileAtPointer(event));
     },
-    onPointerUp: () => {
+    onPointerUp: (event: React.PointerEvent) => {
       const finished = drag.current;
       drag.current = null;
+      setSnapPreview(null);
       // Snap to an edge on release, and only after a real drag: a plain click
       // on the title bar must not move the window.
       if (snapOnRelease && finished?.moved && space) {
-        setRect((current) => current && snapToEdges(current, space));
+        const tile = tileAtPointer(event);
+        setRect((current) => tile ?? (current && snapToEdges(current, space)));
       }
     },
     onPointerCancel: () => {
       drag.current = null;
+      setSnapPreview(null);
     },
   });
 
   const movable = floating && !maximized;
   const placed = movable && rect;
+  useEffect(() => {
+    if (!movable || !shown) {
+      setSnapMenuOpen(false);
+      setSnapPreview(null);
+    }
+  }, [movable, shown]);
   const toggleMaximized = () => setMaximized((value) => !value);
   const toggleFromTitle = () => {
     maximizeRef.current?.focus({ preventScroll: true });
@@ -375,6 +413,15 @@ function Frame({
       setFillAdjusted(false);
       setRect({ x: 0, y: 0, ...space });
     }
+  };
+  const snapTo = (region: SnapRegion) => {
+    if (!space) return;
+    const tile = snapRegionRect(region, space);
+    if (!tile) return;
+    if (fillRestore) setFillAdjusted(true);
+    setRect(tile);
+    setSnapMenuOpen(false);
+    snapButtonRef.current?.focus({ preventScroll: true });
   };
 
   return (
@@ -396,6 +443,19 @@ function Frame({
       }`}
       style={{ zIndex }}
     >
+      {movable && snapPreview ? (
+        <div
+          aria-hidden="true"
+          data-snap-preview
+          className="pointer-events-none absolute z-20 rounded-lg border-2 border-observatory-cyan/70 bg-observatory-cyan/15"
+          style={{
+            left: snapPreview.x,
+            top: snapPreview.y,
+            width: snapPreview.width,
+            height: snapPreview.height,
+          }}
+        />
+      ) : null}
       <section
         ref={windowRef}
         aria-label={item.title}
@@ -468,6 +528,57 @@ function Frame({
           )}
           <div className="flex shrink-0 items-center">
             {actions}
+            {movable && space ? (
+              <div
+                onBlur={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget))
+                    setSnapMenuOpen(false);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape" && snapMenuOpen) {
+                    event.stopPropagation();
+                    setSnapMenuOpen(false);
+                    snapButtonRef.current?.focus();
+                  }
+                }}
+              >
+                <button
+                  ref={snapButtonRef}
+                  type="button"
+                  className={CONTROL}
+                  aria-label={`Snap ${item.title}`}
+                  title="Snap to a half or quadrant"
+                  aria-expanded={snapMenuOpen}
+                  aria-controls={snapMenuId}
+                  onClick={() => setSnapMenuOpen((open) => !open)}
+                >
+                  <span aria-hidden="true">▥</span>
+                </button>
+                <div
+                  id={snapMenuId}
+                  hidden={!snapMenuOpen}
+                  className="absolute right-2 top-9 [@media(pointer:coarse)]:top-11 z-30 w-52 max-w-[calc(100%-1rem)] rounded-lg border border-white/20 bg-observatory-elevated p-2 shadow-xl"
+                >
+                  <div
+                    role="group"
+                    aria-label="Window snap positions"
+                    className="grid grid-cols-2 gap-1"
+                  >
+                    {SNAP_REGIONS.map(({ region, label }) => (
+                      <button
+                        type="button"
+                        key={region}
+                        disabled={!snapRegionRect(region, space)}
+                        className="min-h-9 rounded border border-white/10 px-2 text-xs text-observatory-ink hover:bg-white/10 focus-visible:outline disabled:opacity-40"
+                        onClick={() => snapTo(region)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : null}
             {movable ? (
               <button
                 type="button"
