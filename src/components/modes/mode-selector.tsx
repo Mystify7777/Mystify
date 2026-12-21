@@ -306,7 +306,6 @@ export function ModeSelector() {
   const [secondsLeft, setSecondsLeft] = useState<number | null>(
     AUTO_ENTER_SECONDS,
   );
-  const [cancelled, setCancelled] = useState(false);
 
   useEffect(() => {
     if (secondsLeft === null) return;
@@ -328,7 +327,6 @@ export function ModeSelector() {
     if (!counting) return;
     const takeOver = () => {
       setSecondsLeft(null);
-      setCancelled(true);
     };
     window.addEventListener("pointerdown", takeOver, true);
     window.addEventListener("keydown", takeOver, true);
@@ -447,34 +445,40 @@ export function ModeSelector() {
           </button>
         </div>
 
-        {secondsLeft !== null ? (
-          <div
-            data-countdown
-            className="relative border-t px-5 py-3 sm:px-6 lg:px-8"
-            style={{ borderColor: tint(accent, 30) }}
+        {/* Keep the row's wrapped height on pointer down. Collapsing it can
+            scroll the Enter button out from under the pointer before click. */}
+        <div
+          aria-hidden="true"
+          className="relative grid border-t px-5 py-3 font-mono text-[11px] uppercase tracking-[0.14em] text-observatory-muted sm:px-6 lg:px-8"
+          style={{ borderColor: tint(accent, 30) }}
+        >
+          <p
+            data-countdown={counting ? "" : undefined}
+            className="col-start-1 row-start-1"
+            style={{ visibility: counting ? "visible" : "hidden" }}
           >
-            <p
-              aria-hidden="true"
-              className="font-mono text-[11px] uppercase tracking-[0.14em] text-observatory-muted"
-            >
-              Entering Recruiter mode in{" "}
-              <span className="tabular-nums" style={{ color: accent }}>
-                {secondsLeft}
-              </span>
-              s · click or press any key to choose for yourself
-            </p>
+            Entering Recruiter mode in{" "}
+            <span className="tabular-nums" style={{ color: accent }}>
+              {secondsLeft ?? AUTO_ENTER_SECONDS}
+            </span>
+            s · click or press any key to choose for yourself
+          </p>
+          {counting ? (
             <span
-              aria-hidden="true"
               className="absolute bottom-0 left-0 h-[2px] w-full origin-left transition-transform duration-[1000ms] ease-linear motion-reduce:transition-none"
               style={{
                 backgroundColor: accent,
-                transform: `scaleX(${secondsLeft / AUTO_ENTER_SECONDS})`,
+                transform: "scaleX(" + secondsLeft / AUTO_ENTER_SECONDS + ")",
               }}
             />
-          </div>
-        ) : null}
+          ) : (
+            <p className="col-start-1 row-start-1 self-center">
+              Automatic entry off
+            </p>
+          )}
+        </div>
         <p className="sr-only" role="status">
-          {cancelled
+          {!counting
             ? "Automatic entry cancelled. Choose a perspective when you are ready."
             : `Recruiter mode will start automatically in ${AUTO_ENTER_SECONDS} seconds unless you choose a perspective.`}
         </p>

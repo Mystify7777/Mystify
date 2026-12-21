@@ -59,6 +59,28 @@ describe("gateway auto-entry", () => {
     expect(useObservatoryStore.getState().mode).toBeNull();
   });
 
+  it("keeps countdown space until the first Enter click completes", () => {
+    render(<ModeSelector />);
+    const button = screen.getByRole("button", { name: /^Enter Recruiter/ });
+    const timer = screen.getByText(/Entering Recruiter mode in/);
+    fireEvent.pointerDown(button);
+    expect(timer.isConnected).toBe(true);
+    expect(timer.style.visibility).toBe("hidden");
+    expect(useObservatoryStore.getState().mode).toBeNull();
+    fireEvent.pointerUp(button);
+    fireEvent.click(button);
+    expect(useObservatoryStore.getState().mode).toBe("recruiter");
+  });
+
+  it("does not enter on a cancelled touch", () => {
+    render(<ModeSelector />);
+    const button = screen.getByRole("button", { name: /^Enter Recruiter/ });
+    fireEvent.pointerDown(button, { pointerType: "touch" });
+    fireEvent.pointerCancel(button);
+    tick(10);
+    expect(useObservatoryStore.getState().mode).toBeNull();
+  });
+
   it("stops when the visitor clicks or taps", () => {
     render(<ModeSelector />);
     tick(3);
