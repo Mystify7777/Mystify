@@ -319,6 +319,50 @@ describe("edge snap", () => {
   });
 });
 
+describe("half and quadrant snapping", () => {
+  it("previews a tile on a title drag, commits it on release, and stays resizable", async () => {
+    const user = start("explorer");
+    await user.click(dock().getByRole("button", { name: "Projects" }));
+    const title = moveHandle();
+    const el = win("projects");
+    pointer(title, "pointerdown", 400, 300);
+    pointer(title, "pointermove", 4, 300);
+    const preview = document.querySelector<HTMLElement>("[data-snap-preview]")!;
+    expect(preview.style.width).toBe("640px");
+    expect(preview.style.height).toBe("632px");
+    pointer(title, "pointerup", 4, 300);
+    expect(document.querySelector("[data-snap-preview]")).toBeNull();
+    expect(box(el)).toEqual({ x: 0, y: 0, width: 640, height: 632 });
+    drag(moveHandle(), [300, 120], [1275, 628]);
+    expect(box(el)).toEqual({ x: 640, y: 316, width: 640, height: 316 });
+    screen.getByRole("button", { name: /^Resize Projects/ }).focus();
+    await user.keyboard("{ArrowLeft}");
+    expect(box(el).width).toBe(624);
+  });
+  it("offers all six positions by keyboard and closes the snap controls after selection", async () => {
+    const user = start("engineer");
+    await user.click(dock().getByRole("button", { name: "Projects" }));
+    const snap = screen.getByRole("button", { name: "Snap Projects" });
+    snap.focus();
+    await user.keyboard("{Enter}");
+    const positions = screen.getByRole("group", {
+      name: "Window snap positions",
+    });
+    expect(within(positions).getAllByRole("button")).toHaveLength(6);
+    await user.keyboard("{Tab}{Tab}{Tab}{Enter}");
+    expect(box(win("projects"))).toEqual({
+      x: 0,
+      y: 0,
+      width: 640,
+      height: 316,
+    });
+    expect(snap.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(snap);
+    await user.keyboard("{Enter}{Escape}");
+    expect(snap.getAttribute("aria-expanded")).toBe("false");
+  });
+});
+
 describe("Recruiter windows", () => {
   it("does not maximize on double-clicking the title in fixed layouts", async () => {
     const user = start("recruiter");

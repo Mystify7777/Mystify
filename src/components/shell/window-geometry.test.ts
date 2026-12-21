@@ -5,6 +5,8 @@ import {
   MIN_WINDOW,
   moveRect,
   resizeRect,
+  snapRegionAtPoint,
+  snapRegionRect,
   snapToEdges,
 } from "@/components/shell/window-geometry";
 
@@ -127,5 +129,39 @@ describe("edge snap", () => {
       y: 0,
       ...space,
     });
+  });
+});
+
+describe("window tiling", () => {
+  const odd = { width: 1001, height: 601 };
+  it.each([
+    ["left", 0, 0, 500, 601],
+    ["right", 500, 0, 501, 601],
+    ["top-left", 0, 0, 500, 300],
+    ["top-right", 500, 0, 501, 300],
+    ["bottom-left", 0, 300, 500, 301],
+    ["bottom-right", 500, 300, 501, 301],
+  ] as const)(
+    "tiles the %s without gaps on an odd viewport",
+    (region, x, y, width, height) => {
+      expect(snapRegionRect(region, odd)).toEqual({ x, y, width, height });
+    },
+  );
+  it.each([
+    [1, 300, "left"],
+    [999, 300, "right"],
+    [5, 5, "top-left"],
+    [980, 6, "top-right"],
+    [5, 590, "bottom-left"],
+    [995, 590, "bottom-right"],
+    [500, 5, null],
+    [-1, 100, null],
+    [500, 300, null],
+  ] as const)("chooses a tile at pointer (%i,%i)", (x, y, expected) => {
+    expect(snapRegionAtPoint(x, y, space)).toBe(expected);
+  });
+  it("refuses a tile that would be smaller than the window minimum", () => {
+    expect(snapRegionRect("top-left", { width: 1000, height: 400 })).toBeNull();
+    expect(snapRegionRect("left", { width: 1000, height: 400 })).not.toBeNull();
   });
 });

@@ -113,3 +113,63 @@ export function snapToEdges(
     y: snap(rect.y, rect.height, space.height),
   };
 }
+
+export type SnapRegion =
+  "left" | "right" | "top-left" | "top-right" | "bottom-left" | "bottom-right";
+
+const CORNER_ZONE = 48;
+
+/** A pointer near a side chooses a half, and near a corner chooses a quadrant. */
+export function snapRegionAtPoint(
+  x: number,
+  y: number,
+  space: Size,
+): SnapRegion | null {
+  if (x < 0 || y < 0 || x > space.width || y > space.height) return null;
+  const nearLeft = x <= SNAP_DISTANCE;
+  const nearRight = space.width - x <= SNAP_DISTANCE;
+  const nearTop = y <= SNAP_DISTANCE;
+  const nearBottom = space.height - y <= SNAP_DISTANCE;
+  if ((nearLeft && y <= CORNER_ZONE) || (nearTop && x <= CORNER_ZONE))
+    return "top-left";
+  if (
+    (nearRight && y <= CORNER_ZONE) ||
+    (nearTop && space.width - x <= CORNER_ZONE)
+  )
+    return "top-right";
+  if (
+    (nearLeft && space.height - y <= CORNER_ZONE) ||
+    (nearBottom && x <= CORNER_ZONE)
+  )
+    return "bottom-left";
+  if (
+    (nearRight && space.height - y <= CORNER_ZONE) ||
+    (nearBottom && space.width - x <= CORNER_ZONE)
+  )
+    return "bottom-right";
+  if (nearLeft) return "left";
+  if (nearRight) return "right";
+  return null;
+}
+
+/** Returns an exact tile, including the remaining pixel on the right or bottom. */
+export function snapRegionRect(region: SnapRegion, space: Size): Rect | null {
+  const halfWidth = Math.floor(space.width / 2);
+  const halfHeight = Math.floor(space.height / 2);
+  const right = region.endsWith("right");
+  const bottom = region.startsWith("bottom");
+  const quadrant = region.includes("-");
+  const rect = {
+    x: right ? halfWidth : 0,
+    y: bottom ? halfHeight : 0,
+    width: right ? space.width - halfWidth : halfWidth,
+    height: quadrant
+      ? bottom
+        ? space.height - halfHeight
+        : halfHeight
+      : space.height,
+  };
+  return rect.width >= MIN_WINDOW.width && rect.height >= MIN_WINDOW.height
+    ? rect
+    : null;
+}
