@@ -244,6 +244,21 @@ describe("floating windows (Explorer and Engineer)", () => {
     expect(win("projects").dataset.layout).toBe("floating");
   });
 
+  it("double-clicks the title to maximize and restore without losing the original rectangle", async () => {
+    const user = start("explorer");
+    await user.click(dock().getByRole("button", { name: "Projects" }));
+    const el = win("projects");
+    const original = box(el);
+    await user.dblClick(el.querySelector<HTMLElement>("[data-window-title]")!);
+    expect(el.dataset.layout).toBe("maximized");
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Restore size of Projects" }),
+    );
+    await user.dblClick(el.querySelector<HTMLElement>("[data-window-title]")!);
+    expect(el.dataset.layout).toBe("floating");
+    expect(box(el)).toEqual(original);
+  });
+
   it("keeps a minimized window mounted, so the app keeps its state", async () => {
     const user = start("explorer");
     await user.click(dock().getByRole("button", { name: "Projects" }));
@@ -305,6 +320,13 @@ describe("edge snap", () => {
 });
 
 describe("Recruiter windows", () => {
+  it("does not maximize on double-clicking the title in fixed layouts", async () => {
+    const user = start("recruiter");
+    await user.click(dock().getByRole("button", { name: "Projects" }));
+    const el = win("projects");
+    await user.dblClick(el.querySelector<HTMLElement>("[data-window-title]")!);
+    expect(el.dataset.layout).toBe("single");
+  });
   it("splits two windows 70/30 and gives one window the whole desktop", async () => {
     const user = start("recruiter");
     await user.click(dock().getByRole("button", { name: "Projects" }));
