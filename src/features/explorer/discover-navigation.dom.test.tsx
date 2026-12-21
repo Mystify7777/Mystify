@@ -284,7 +284,10 @@ describe.each([
     expect(projects.getAttribute("aria-current")).toBe("true");
     expect(discoverButton().getAttribute("aria-current")).toBeNull();
     expect(dockState(discoverButton())).toBe("Open in the background");
-    expect(discoverWindow()).not.toBeNull();
+    const background = document.querySelector('[data-window="discover"]');
+    expect(background).not.toBeNull();
+    expect(Boolean(discoverWindow())).toBe(size.desktop);
+    expect(Boolean(background!.closest("[hidden]"))).toBe(!size.desktop);
 
     await userEvent.click(discoverButton());
     expect(discoverButton().getAttribute("aria-current")).toBe("true");

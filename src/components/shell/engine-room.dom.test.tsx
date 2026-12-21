@@ -205,8 +205,15 @@ describe("Engine Room questions", () => {
     await user.click(
       room().getByRole("button", { name: "Open HaloTask Pro in Projects" }),
     );
+    await user.click(
+      within(
+        screen.getByRole("navigation", { name: "Applications" }),
+      ).getByRole("button", { name: "Engine Room" }),
+    );
     await user.click(screen.getByRole("button", { name: "Close Engine Room" }));
-    await user.click(screen.getByRole("button", { name: "Open investigation" }));
+    await user.click(
+      screen.getByRole("button", { name: "Open investigation" }),
+    );
     expect(project()).toBe("halotask");
 
     await reopen(user);
