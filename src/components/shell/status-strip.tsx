@@ -72,7 +72,16 @@ function AmbientLog({
 }
 
 /** Explorer: reacts to activity, with ambient dots and the hint slot. */
-function ObservantLog({ entry }: { entry: LogEntry }) {
+function ObservantLog({
+  entry,
+  onOpenAssistant,
+}: {
+  entry: LogEntry;
+  /** Given only where the Assistant exists to open. */
+  onOpenAssistant?: () => void;
+}) {
+  const hintClass =
+    "rounded px-1 focus-visible:outline focus-visible:outline-1";
   return (
     <>
       <p className="min-w-0 flex-1 truncate">
@@ -89,15 +98,27 @@ function ObservantLog({ entry }: { entry: LogEntry }) {
           />
         ))}
       </span>
-      <button
-        type="button"
-        aria-label="Hint (none available yet)"
-        aria-disabled="true"
-        title="No hints yet."
-        className="rounded px-1 opacity-60 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:min-w-9 focus-visible:outline focus-visible:outline-1"
-      >
-        ◎
-      </button>
+      {onOpenAssistant ? (
+        <button
+          type="button"
+          aria-label="Hint: open the Assistant"
+          title="Open the Assistant"
+          onClick={onOpenAssistant}
+          className={`${hintClass} hover:text-observatory-ink [@media(pointer:coarse)]:inline-flex [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:min-w-9 [@media(pointer:coarse)]:items-center [@media(pointer:coarse)]:justify-center`}
+        >
+          ◎
+        </button>
+      ) : (
+        <button
+          type="button"
+          aria-label="Hint (none available yet)"
+          aria-disabled="true"
+          title="No hints yet."
+          className={`${hintClass} opacity-60`}
+        >
+          ◎
+        </button>
+      )}
     </>
   );
 }
@@ -123,7 +144,9 @@ function EngineerReadout({
 
   const log = (
     <>
-      <span className={`${label} hidden sm:inline`}>System log</span>{" "}
+      {/* Always in the name; shown only where there is room, so a phone's
+          voice-control user can say what they see and still reach it. */}
+      <span className={`${label} sr-only sm:not-sr-only`}>System log</span>{" "}
       <span className="text-observatory-ink">
         {entry.at ? `[${entry.at}] ` : ""}
         {entry.text}
@@ -137,7 +160,6 @@ function EngineerReadout({
       <button
         ref={logButtonRef}
         type="button"
-        aria-label="System log"
         aria-haspopup="dialog"
         aria-expanded={logOpen}
         title="Open the system log"
@@ -175,11 +197,14 @@ export function StatusStrip({
   mode,
   startedAt,
   onOpenTerminal,
+  onOpenAssistant,
 }: {
   mode: ObservatoryMode;
   startedAt: number | null;
   /** Given only where a Terminal exists to open. */
   onOpenTerminal?: () => void;
+  /** Given only where the Assistant exists to open (the Explorer hint). */
+  onOpenAssistant?: () => void;
 }) {
   const activeTitle = useObservatoryStore(
     (state) =>
@@ -246,6 +271,7 @@ export function StatusStrip({
   return (
     <>
       <footer
+        data-chrome-zone="bottom"
         aria-label="Session status"
         data-quiet={quiet}
         data-mode={mode}
@@ -258,7 +284,7 @@ export function StatusStrip({
             sessionTime={sessionTime}
           />
         ) : mode === "explorer" ? (
-          <ObservantLog entry={entry} />
+          <ObservantLog entry={entry} onOpenAssistant={onOpenAssistant} />
         ) : (
           <EngineerReadout
             logOpen={logOpen}
@@ -270,7 +296,7 @@ export function StatusStrip({
           />
         )}
         <span
-          className={`${MODE_TEXT[mode]} opacity-60`}
+          className={`${MODE_TEXT[mode]} opacity-75`}
           title="Portfolio version"
         >
           v{packageJson.version}

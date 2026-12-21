@@ -152,7 +152,7 @@ export function ProfileApp({ intent, mode }: AppProps) {
       data-mode={view.mode}
       data-lens={view.lens}
       aria-label="Profile"
-      className="max-h-[min(70vh,640px)] space-y-4 overflow-y-auto pr-1 [scroll-padding-top:3.5rem]"
+      className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1 [scroll-padding-top:3.5rem]"
     >
       <header
         data-hero={view.mode}

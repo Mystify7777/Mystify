@@ -13,6 +13,7 @@ Audited at `f5f4d1b`. The single source of truth is `VISITOR_STORAGE_KEYS` in `s
 | `observatory.mode`                                                     | local   | `use-observatory-store.ts`              | The perspective chosen last time                                                                     |
 | `observatory.motion`                                                   | local   | `motion-preference.ts`                  | The reduced-motion choice                                                                            |
 | `observatory.quickAccess`                                              | local   | `features/recruiter/quick-access.tsx`   | That the Recruiter Quick Access panel was dismissed                                                  |
+| `observatory.chrome`                                                   | local   | `components/shell/chrome-visibility.ts` | Whether the status bar and dock auto-hide (opt-in)                                                   |
 | `observatory.dockOrder`                                                | local   | `components/shell/dock-order.ts`        | How the visitor arranged the dock's icons (Engineer)                                                 |
 | `observatory.commandRecents`                                           | local   | `components/shell/command-recents.ts`   | The commands used recently in the command palette, per perspective (command IDs and timestamps only) |
 | `mystify-observatory:intro-seen`                                       | local   | `observatory-boot/boot-state.ts`        | The opening animation has been seen                                                                  |
@@ -47,7 +48,7 @@ The first visit also begins with the "Best in full screen" prompt. It is part of
 
 ## Related, and not the same thing
 
-- **The desktop context menu's "Reset the Observatory?"** (`context-menu-model.ts`, `hardReset`) is a second, separate reset that landed alongside this one. It asks for confirmation and reloads, but it deletes every key matching the two prefixes instead of using the list above, and it does not reset in-memory state. The two will disagree about any key that is not a visitor's choice, and about any in-memory copy. Unifying them (have the menu call `resetObservatory()` and delete `hardReset`) is the recommended follow-up; it is not done here.
+- **The desktop context menu's "Hard reset"** runs `resetObservatory()`, the same function as the command palette. It used to be a separate `hardReset` that deleted every key matching the two prefixes and left in-memory state alone; that function is gone, so there is one reset path.
 - **Reset intro skip** (an older command) clears only the intro flags. It is a subset of this reset and is left as it was.
 - The Terminal's `storage` command lists keys by the prefixes `observatory.` and `mystify-observatory:`. After a reset it shows nothing from the Observatory (other than keys the visitor created again since).
 

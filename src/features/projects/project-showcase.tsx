@@ -66,9 +66,9 @@ function Identity({
           {beat.statusLabel}
           {beat.identity ? ` · ${beat.identity}` : ""}
         </p>
-        <h3 className="text-3xl font-medium tracking-tight text-observatory-ink">
+        <h2 className="text-3xl font-medium tracking-tight text-observatory-ink">
           {beat.name}
-        </h3>
+        </h2>
         <p className="text-sm leading-6 text-observatory-ink/90">
           {beat.product}
         </p>
@@ -98,6 +98,7 @@ function Identity({
           <ProjectActionBar
             actions={actions}
             mode={mode}
+            name={beat.name}
             onLaunchLive={
               handlers.onLaunchLive
                 ? () => handlers.onLaunchLive?.(beat.projectId)
@@ -231,6 +232,7 @@ function History({ beat, mode }: { beat: HistoryBeat; mode: ShowcaseMode }) {
           <li key={version.id} data-version={version.id} className="space-y-2">
             <MediaFrame
               media={version.media}
+              sizes="auto, (min-width: 640px) 33vw, 100vw"
               label={`${version.label}: how it looked`}
               hint="A screenshot from this version, not a later one."
             />

@@ -22,6 +22,7 @@ import type { ModuleMap } from "../types";
  */
 export const devlensWorkspaceMap: ModuleMap = {
   projectId: "devlens",
+  tab: "Workspace",
   scope: "the DevLens workspace",
   unit: "package",
   folder: "",

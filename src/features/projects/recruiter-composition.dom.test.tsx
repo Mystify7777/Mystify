@@ -60,7 +60,7 @@ describe("Recruiter project detail: Level 1 snapshot", () => {
     render(<ProjectsApp projectId="cybershield" />);
 
     expect(document.querySelector("[data-layer]")).toBeNull();
-    expect(document.querySelector("figure")).toBeNull();
+    expect(document.querySelector("figure[data-lens]")).toBeNull();
   });
 
   it("offers launch from the shared actions, never on its own", () => {

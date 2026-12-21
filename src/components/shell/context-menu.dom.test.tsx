@@ -16,7 +16,10 @@ import {
   INTRO_SEEN_KEY,
   markIntroSeen,
 } from "@/features/observatory-boot/boot-state";
+import { returnToEntry } from "./return-to-entry";
 import { useObservatoryStore } from "@/state/use-observatory-store";
+
+vi.mock("./return-to-entry", () => ({ returnToEntry: vi.fn() }));
 
 function setup(
   props: Partial<React.ComponentProps<typeof ShellContextMenu>> = {},
@@ -309,21 +312,28 @@ describe("hard reset", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(window.localStorage.getItem("observatory.mode")).toBe("engineer");
     expect(reload).not.toHaveBeenCalled();
+    expect(returnToEntry).not.toHaveBeenCalled();
   });
 
-  it("clears saved state and reloads once confirmed", () => {
+  it("runs the one Reset Observatory path once confirmed", () => {
     const { reload } = setup();
     window.localStorage.setItem("observatory.mode", "engineer");
     window.localStorage.setItem("mystify-observatory:visits", "7");
     window.localStorage.setItem("unrelated", "keep");
+    // Looks like ours but is not on the visitor list: the reset never sweeps a prefix.
+    window.localStorage.setItem("observatory.not-a-visitor-key", "keep");
     openMenu();
     fireEvent.click(screen.getByRole("menuitem", { name: /Hard reset/ }));
     fireEvent.click(screen.getByRole("button", { name: "Reset everything" }));
+    expect(window.localStorage.getItem("observatory.not-a-visitor-key")).toBe(
+      "keep",
+    );
     expect(window.localStorage.getItem("observatory.mode")).toBeNull();
     expect(
       window.localStorage.getItem("mystify-observatory:visits"),
     ).toBeNull();
     expect(window.localStorage.getItem("unrelated")).toBe("keep");
-    expect(reload).toHaveBeenCalledOnce();
+    expect(returnToEntry).toHaveBeenCalledOnce();
+    expect(reload).not.toHaveBeenCalled();
   });
 });

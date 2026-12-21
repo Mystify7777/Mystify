@@ -93,6 +93,13 @@ export type ShowcaseBeat =
 
 type MediaMap = Readonly<Partial<Record<string, ProjectMedia>>>;
 
+function capabilityImage(media: ProjectMedia | undefined, title: string) {
+  return (
+    media?.features?.find((feature) => feature.capability === title) ??
+    (media?.hero?.capability === title ? media.hero : null)
+  );
+}
+
 function featureBeats(
   project: ProjectRecord,
   media: ProjectMedia | undefined,
@@ -108,7 +115,7 @@ function featureBeats(
     detail: point.detail,
     qualifier: point.qualifier ?? null,
     evidence: point.evidence,
-    media: media?.features?.find((f) => f.capability === point.title) ?? null,
+    media: capabilityImage(media, point.title),
     clip: media?.clip?.capability === point.title ? media.clip : null,
   }));
 }
@@ -189,12 +196,8 @@ export function buildShowcase(
           // manifest lists them in; none if the shown ones have no screenshot.
           media:
             points
-              .map((point) =>
-                projectMedia?.features?.find(
-                  (feature) => feature.capability === point.title,
-                ),
-              )
-              .find((feature) => feature !== undefined) ?? null,
+              .map((point) => capabilityImage(projectMedia, point.title))
+              .find((image) => image !== null) ?? null,
         });
       }
     }

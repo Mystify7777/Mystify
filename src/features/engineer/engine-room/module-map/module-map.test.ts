@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { getProject } from "@/data/registry/store";
+import { investigationsFor } from "../investigation/registry";
 import { layoutColumns } from "./layout";
-import { MODULE_MAPS, moduleMapFor, moduleUrl } from "./registry";
+import {
+  MODULE_MAPS,
+  citedModuleIds,
+  moduleMapFor,
+  moduleMapsFor,
+  moduleUrl,
+} from "./registry";
 
 describe("module maps", () => {
   it.each(MODULE_MAPS.map((map) => [map.projectId, map] as const))(
@@ -45,7 +52,69 @@ describe("module maps", () => {
     expect(moduleMapFor("stocksphere")?.modules.length).toBe(15);
     expect(moduleMapFor("aquaveda-v2")?.modules.length).toBe(18);
     expect(moduleMapFor("devlens")?.modules.length).toBe(7);
-    expect(moduleMapFor("mystify")).toBeUndefined();
+    expect(moduleMapFor("mystify")?.modules.length).toBe(14);
+    expect(moduleMapFor("shopstock")?.modules.length).toBe(11);
+    expect(moduleMapFor("sweety")).toBeUndefined();
+  });
+
+  it("Mystify: the shell's window core, 14 files and 25 links; the store is used by the shell and not the reverse of its windows", () => {
+    const map = moduleMapFor("mystify")!;
+    expect(map.links.length).toBe(25);
+    const has = (from: string, to: string) =>
+      map.links.some((link) => link.from === from && link.to === to);
+    expect(has("shell", "window-manager")).toBe(true);
+    expect(has("window-manager", "window-geometry")).toBe(true);
+    expect(has("store", "notification-model")).toBe(true);
+    expect(has("store", "shell")).toBe(false);
+  });
+
+  it("ShopStock: the stock-event path; the domain never imports the service or repositories", () => {
+    const map = moduleMapFor("shopstock")!;
+    expect(map.links.length).toBe(23);
+    const layer = (id: string) => map.modules.find((m) => m.id === id)!.file;
+    for (const link of map.links) {
+      if (layer(link.from).startsWith("domain/")) {
+        expect(layer(link.to).startsWith("domain/")).toBe(true);
+      }
+    }
+    expect(
+      map.links.some((l) => l.from === "service" && l.to === "event-repo"),
+    ).toBe(false); // the repository is handed to the service, not imported
+  });
+
+  it("ShopStock's investigation steps land on its map where they cite mapped files", () => {
+    const map = moduleMapFor("shopstock")!;
+    const inv = investigationsFor("shopstock")[0];
+    const onMap = inv.steps
+      .filter(
+        (step) =>
+          citedModuleIds(
+            map,
+            step.evidence.map((link) => link.href),
+          ).size > 0,
+      )
+      .map((step) => step.id);
+    // "replay" cites only recomputeQuantityFromEvents.js, which is outside the slice
+    expect(onMap).toEqual(["record", "project", "commit", "undo", "send"]);
+  });
+
+  it("DevLens has a workspace overview and a drill-down into @devlens/panel", () => {
+    const maps = moduleMapsFor("devlens");
+    expect(maps.map((m) => m.tab)).toEqual(["Workspace", "@devlens/panel"]);
+    expect(moduleMapFor("devlens")).toBe(maps[0]);
+    const panel = maps[1];
+    expect(panel.modules.length).toBe(18);
+    expect(panel.links.length).toBe(18);
+    expect(moduleUrl(panel, panel.modules[0])).toContain(
+      "/blob/6b5e2e15b9f1b283b896a670f0c0add57d2c8b5d/packages/panel/src/panel.ts",
+    );
+    expect([
+      ...citedModuleIds(panel, [
+        "https://github.com/Mystify7777/DevLens/blob/main/packages/panel/src/filters.ts#L10",
+      ]),
+    ]).toEqual(["filters"]);
+    // panel.ts is the root: nothing in the package imports it
+    expect(panel.links.some((l) => l.to === "panel")).toBe(false);
   });
 
   it("DevLens: packages shown by their entry files; only the playground uses the libraries", () => {
@@ -175,5 +244,21 @@ describe("module map layout", () => {
       ],
     };
     expect(() => layoutColumns(loop)).toThrow(/cycle/);
+  });
+
+  it("finds the modules a step cites by path, at any revision, and nothing else", () => {
+    const map = moduleMapFor("halotask")!;
+    const repo = "https://github.com/Mystify7777/HaloTask-Pro";
+    const path = "halotasks-client/src/offline/syncQueue.ts";
+    expect([
+      ...citedModuleIds(map, [`${repo}/blob/abc123/${path}#L10-L20`]),
+    ]).toEqual(["syncQueue"]);
+    expect(
+      citedModuleIds(map, [
+        `${repo}/issues/9`,
+        `${repo}/blob/abc123/halotasks-client/src/offline/syncQueue.test.ts`,
+        `${repo}/blob/abc123/other/syncQueue.ts`,
+      ]).size,
+    ).toBe(0);
   });
 });

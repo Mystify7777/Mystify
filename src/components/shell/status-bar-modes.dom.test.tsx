@@ -168,7 +168,7 @@ describe("StatusStrip mode variants", () => {
     expect(screen.getByText(/Session time: 00:00:12/)).toBeTruthy();
   });
 
-  it("logs activity for Explorer and keeps the hint unavailable", () => {
+  it("logs activity for Explorer and keeps the hint unavailable without an Assistant", () => {
     render(<StatusStrip mode="explorer" startedAt={null} />);
     act(() => store().openWindow(WINDOW));
     expect(screen.getByText(/Contact opened\./)).toBeTruthy();
@@ -180,6 +180,34 @@ describe("StatusStrip mode variants", () => {
         .getByRole("button", { name: /^Hint/ })
         .getAttribute("aria-disabled"),
     ).toBe("true");
+  });
+
+  it("makes the Explorer hint open the Assistant where one is offered", async () => {
+    const onOpenAssistant = vi.fn();
+    render(
+      <StatusStrip
+        mode="explorer"
+        startedAt={null}
+        onOpenAssistant={onOpenAssistant}
+      />,
+    );
+    const hint = screen.getByRole("button", { name: /^Hint/ });
+    expect(hint.getAttribute("aria-disabled")).toBeNull();
+
+    await userEvent.click(hint);
+
+    expect(onOpenAssistant).toHaveBeenCalledOnce();
+  });
+
+  it("offers no hint button at all outside Explorer", () => {
+    render(
+      <StatusStrip
+        mode="recruiter"
+        startedAt={null}
+        onOpenAssistant={() => {}}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: /^Hint/ })).toBeNull();
   });
 
   it("keeps the Engineer strip visible and reserves its space", () => {
@@ -205,7 +233,7 @@ describe("StatusStrip mode variants", () => {
           onOpenTerminal={onOpenTerminal}
         />,
       );
-      const button = screen.getByRole("button", { name: "System log" });
+      const button = screen.getByRole("button", { name: /^System log/ });
       await user.click(button);
       return { user, button };
     };
@@ -242,7 +270,7 @@ describe("StatusStrip mode variants", () => {
       await user.click(document.body);
       expect(panel()).toBeNull();
 
-      await user.click(screen.getByRole("button", { name: "System log" }));
+      await user.click(screen.getByRole("button", { name: /^System log/ }));
       await user.click(
         screen.getByRole("button", { name: "Close system log" }),
       );

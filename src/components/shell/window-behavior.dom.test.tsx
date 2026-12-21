@@ -138,11 +138,12 @@ describe("floating windows (Explorer and Engineer)", () => {
     await user.click(dock().getByRole("button", { name: "Projects" }));
     const before = box(win("projects"));
 
-    drag(moveHandle(), [400, 300], [450, 330]);
+    // Short of the snap distance from every edge, so only the drag is seen.
+    drag(moveHandle(), [400, 300], [420, 310]);
 
     expect(box(win("projects"))).toMatchObject({
-      x: before.x + 50,
-      y: before.y + 30,
+      x: before.x + 20,
+      y: before.y + 10,
     });
   });
 
@@ -202,6 +203,37 @@ describe("floating windows (Explorer and Engineer)", () => {
     });
   });
 
+  it("offers all eight resize handles and anchors the opposite sides during pointer and keyboard resizing", async () => {
+    const user = start("engineer");
+    await user.click(dock().getByRole("button", { name: "Projects" }));
+    const el = win("projects");
+    expect(el.querySelectorAll("[data-resize-edge]")).toHaveLength(8);
+    const before = box(el);
+    drag(
+      screen.getByRole("button", {
+        name: /^Resize top-left corner of Projects/,
+      }),
+      [200, 200],
+      [232, 216],
+    );
+    expect(box(el)).toEqual({
+      x: before.x + 32,
+      y: before.y + 16,
+      width: before.width - 32,
+      height: before.height - 16,
+    });
+    screen
+      .getByRole("button", { name: /^Resize left edge of Projects/ })
+      .focus();
+    await user.keyboard("{ArrowLeft}");
+    expect(box(el)).toEqual({
+      x: before.x + 16,
+      y: before.y + 16,
+      width: before.width - 16,
+      height: before.height - 16,
+    });
+  });
+
   it("maximizes and restores", async () => {
     const user = start("explorer");
     await user.click(dock().getByRole("button", { name: "Projects" }));
@@ -213,6 +245,21 @@ describe("floating windows (Explorer and Engineer)", () => {
       screen.getByRole("button", { name: "Restore size of Projects" }),
     );
     expect(win("projects").dataset.layout).toBe("floating");
+  });
+
+  it("double-clicks the title to maximize and restore without losing the original rectangle", async () => {
+    const user = start("explorer");
+    await user.click(dock().getByRole("button", { name: "Projects" }));
+    const el = win("projects");
+    const original = box(el);
+    await user.dblClick(el.querySelector<HTMLElement>("[data-window-title]")!);
+    expect(el.dataset.layout).toBe("maximized");
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Restore size of Projects" }),
+    );
+    await user.dblClick(el.querySelector<HTMLElement>("[data-window-title]")!);
+    expect(el.dataset.layout).toBe("floating");
+    expect(box(el)).toEqual(original);
   });
 
   it("keeps a minimized window mounted, so the app keeps its state", async () => {
@@ -264,7 +311,7 @@ describe("edge snap", () => {
     // Resizing does not snap, so a window can be left 6px short of the right
     // edge: inside the snap distance, though nothing has snapped it there.
     const corner = screen.getByRole("button", { name: /^Resize Projects/ });
-    drag(corner, [500, 400], [686, 400]);
+    drag(corner, [500, 400], [622, 400]);
     const parked = box(win("projects"));
     expect(window.innerWidth - (parked.x + parked.width)).toBe(6);
 
@@ -275,7 +322,58 @@ describe("edge snap", () => {
   });
 });
 
+describe("half and quadrant snapping", () => {
+  it("previews a tile on a title drag, commits it on release, and stays resizable", async () => {
+    const user = start("explorer");
+    await user.click(dock().getByRole("button", { name: "Projects" }));
+    const title = moveHandle();
+    const el = win("projects");
+    pointer(title, "pointerdown", 400, 300);
+    pointer(title, "pointermove", 4, 300);
+    const preview = document.querySelector<HTMLElement>("[data-snap-preview]")!;
+    expect(preview.style.width).toBe("640px");
+    expect(preview.style.height).toBe("632px");
+    pointer(title, "pointerup", 4, 300);
+    expect(document.querySelector("[data-snap-preview]")).toBeNull();
+    expect(box(el)).toEqual({ x: 0, y: 0, width: 640, height: 632 });
+    drag(moveHandle(), [300, 120], [1275, 628]);
+    expect(box(el)).toEqual({ x: 640, y: 316, width: 640, height: 316 });
+    screen.getByRole("button", { name: /^Resize Projects/ }).focus();
+    await user.keyboard("{ArrowLeft}");
+    expect(box(el).width).toBe(624);
+  });
+  it("offers all six positions by keyboard and closes the snap controls after selection", async () => {
+    const user = start("engineer");
+    await user.click(dock().getByRole("button", { name: "Projects" }));
+    const snap = screen.getByRole("button", { name: "Snap Projects" });
+    snap.focus();
+    await user.keyboard("{Enter}");
+    const positions = screen.getByRole("group", {
+      name: "Window snap positions",
+    });
+    expect(within(positions).getAllByRole("button")).toHaveLength(6);
+    await user.keyboard("{Tab}{Tab}{Tab}{Enter}");
+    expect(box(win("projects"))).toEqual({
+      x: 0,
+      y: 0,
+      width: 640,
+      height: 316,
+    });
+    expect(snap.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(snap);
+    await user.keyboard("{Enter}{Escape}");
+    expect(snap.getAttribute("aria-expanded")).toBe("false");
+  });
+});
+
 describe("Recruiter windows", () => {
+  it("does not maximize on double-clicking the title in fixed layouts", async () => {
+    const user = start("recruiter");
+    await user.click(dock().getByRole("button", { name: "Projects" }));
+    const el = win("projects");
+    await user.dblClick(el.querySelector<HTMLElement>("[data-window-title]")!);
+    expect(el.dataset.layout).toBe("single");
+  });
   it("splits two windows 70/30 and gives one window the whole desktop", async () => {
     const user = start("recruiter");
     await user.click(dock().getByRole("button", { name: "Projects" }));

@@ -406,7 +406,8 @@ describe("JourneyApp keeps the reader's place", () => {
     expect(navigate).not.toHaveBeenCalled();
 
     await readTo(chapterIds().indexOf("community"));
-    expect(navigate).toHaveBeenCalledTimes(1);
+    // The report can land a tick after the active chapter changes, so wait for it.
+    await waitFor(() => expect(navigate).toHaveBeenCalledTimes(1));
     expect(navigate).toHaveBeenCalledWith({ view: "community" });
   });
 

@@ -80,6 +80,16 @@ describe("dock", () => {
     },
   );
 
+  it("opens the Assistant from the Explorer log's hint button", async () => {
+    const user = renderShell("explorer");
+
+    await user.click(screen.getByRole("button", { name: /^Hint/ }));
+
+    expect(
+      screen.getByRole("region", { name: "Observatory Guide" }),
+    ).toBeTruthy();
+  });
+
   it("opens the Terminal from the dock in Recruiter too", async () => {
     const user = renderShell("recruiter");
 
@@ -173,12 +183,14 @@ describe("dock", () => {
 
     act(() => useObservatoryStore.getState().setMode("engineer"));
 
+    await user.click(dockButton("Engine Room"));
     expect(screen.getByRole("region", { name: "Engine Room" })).toBeTruthy();
     expect(
       screen
         .getByRole("button", { name: "Failure paths" })
         .getAttribute("aria-pressed"),
     ).toBe("true");
+    await user.click(dockButton("Lab"));
     expect(screen.getByRole("region", { name: "Lab" })).toBeTruthy();
   });
 

@@ -74,6 +74,13 @@ const projects: RegistryData["projects"] = [
       url: "https://stock-sphere-sable.vercel.app",
     },
     repository: { host: "GITHUB", owner: "Mystify7777", repo: "StockSphere" },
+    links: [
+      {
+        type: "WRITEUP",
+        label: "StockSphere engineering book",
+        url: "https://github.com/Mystify7777/stories/blob/29f4ac76a157bc233aeda3ffca60ddd285bca714/stories/stocksphere/README.md",
+      },
+    ],
     entryQuestion:
       "How do you prevent one business from seeing another's data?",
     thesis: "Business software succeeds by modeling ownership correctly.",

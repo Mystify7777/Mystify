@@ -74,8 +74,7 @@ const open = () =>
 // The project the detail is showing, by its registry ID.
 const shown = () =>
   document.querySelector("article[data-project]")?.getAttribute("data-project");
-const actionBar = () =>
-  screen.queryByRole("region", { name: "Project actions" });
+const actionBar = () => screen.queryByRole("region", { name: / actions$/ });
 
 describe("project selection is detail-first in every mode", () => {
   it.each(["recruiter", "explorer", "engineer"] as const)(
@@ -152,13 +151,13 @@ describe("project context across modes", () => {
 
   it("offers the investigation only where one is authored, and enters Engineer with the project", async () => {
     const user = start("explorer");
-    // StockSphere is live but has no authored investigation.
-    await user.click(icon("stocksphere"));
+    // AquaVeda v0 has no authored investigation.
+    await user.click(icon("aquaveda-v0"));
     expect(
       screen.queryByRole("button", { name: "Inspect in Engineer mode" }),
     ).toBeNull();
 
-    await user.click(icon("halotask"));
+    await user.click(icon("stocksphere"));
     await user.click(
       screen.getByRole("button", { name: "Inspect in Engineer mode" }),
     );
@@ -167,9 +166,9 @@ describe("project context across modes", () => {
     expect(open()).toContain("engine-room");
     // The Engine Room is on this project, and the detail is still there.
     expect(
-      screen.getByRole("button", { name: /Open .*HaloTask.* in Projects/ }),
+      screen.getByRole("button", { name: /Open .*StockSphere.* in Projects/ }),
     ).toBeTruthy();
-    expect(shown()).toBe("halotask");
+    expect(shown()).toBe("stocksphere");
   });
 
   it("returns to the Engine Room that a project was opened from", async () => {

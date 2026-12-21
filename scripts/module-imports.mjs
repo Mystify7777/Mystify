@@ -2,10 +2,16 @@
 //
 // Usage: node module-imports.mjs <checkout> <folder> [barrel ...]
 //        node module-imports.mjs <checkout> <folder> --reach <file ...>
+//        node module-imports.mjs <checkout> <folder> --only <file ...>
+//        ... [--prefix @/=src/ ...]   (tsconfig-style path aliases)
 //
 // With --reach the map is not a folder but a slice: the named files (relative
 // to <folder>) and everything they depend on, however deep. A dependency
 // outside <folder> is an error, not silently dropped.
+//
+// With --only the map is exactly the named files (relative to <folder>); links
+// between them are listed and every import of any other file is left out. Use
+// it when a hand-picked set is the point, and say so next to the data.
 //
 // Supported, and followed when the target is a relative path:
 //   import { a, b as c } from "./x"      import d from "./x"
@@ -33,24 +39,39 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 
-const args = process.argv.slice(2);
+// `--prefix @/=src/` (path from <checkout>): imports starting with the prefix
+// are followed, like a tsconfig `paths` alias. Write it once per alias.
+const prefixes = [];
+const args = [];
+const raw = process.argv.slice(2);
+for (let i = 0; i < raw.length; i++) {
+  if (raw[i] === "--prefix") {
+    const [name, path] = (raw[++i] ?? "").split("=");
+    if (!name || !path) throw new Error("--prefix needs name=path");
+    prefixes.push([name, path]);
+  } else args.push(raw[i]);
+}
 const [root, folder] = args;
 const reachAt = args.indexOf("--reach");
+const onlyAt = args.indexOf("--only");
 const reach = reachAt === -1 ? null : args.slice(reachAt + 1);
-const barrels = reach ? [] : args.slice(2);
+const only = onlyAt === -1 ? null : args.slice(onlyAt + 1);
+const barrels = reach || only ? [] : args.slice(2);
 const dir = resolve(root, folder);
 // One folder: its source files. With --reach: the starting files, and every file
 // they depend on, found as the imports are read.
 const files = reach
   ? [...reach]
-  : readdirSync(dir)
-      .filter(
-        (name) =>
-          /\.(js|ts|tsx)$/.test(name) &&
-          !name.includes(".test.") &&
-          !barrels.includes(name),
-      )
-      .sort();
+  : only
+    ? [...only]
+    : readdirSync(dir)
+        .filter(
+          (name) =>
+            /\.(js|ts|tsx)$/.test(name) &&
+            !name.includes(".test.") &&
+            !barrels.includes(name),
+        )
+        .sort();
 
 const read = (file) => readFileSync(file, "utf8");
 const here = (file) => relative(dir, file);
@@ -65,7 +86,11 @@ const EXTENSIONS = [
   "/index.ts",
   "/index.tsx",
 ];
+const prefixed = (spec) => prefixes.find(([name]) => spec.startsWith(name));
+const isLocal = (spec) => spec.startsWith(".") || !!prefixed(spec);
 const specFile = (from, spec) => {
+  const alias = prefixed(spec);
+  if (alias) spec = resolve(root, alias[1] + spec.slice(alias[0].length));
   const base = resolve(dirname(from), spec);
   for (const ext of EXTENSIONS) {
     const target = base + ext;
@@ -124,7 +149,7 @@ function definedIn(file, name, hops = [], seen = new Set()) {
   }
   const via = [...hops, here(file)];
   for (const [, type, clause, spec] of source.matchAll(EXPORT_FROM)) {
-    const next = !type && spec.startsWith(".") && specFile(file, spec);
+    const next = !type && isLocal(spec) && specFile(file, spec);
     if (!next) continue;
     if (clause.startsWith("{")) {
       const hit = specifiers(clause).find((item) => item.exported === name);
@@ -162,7 +187,14 @@ for (let index = 0; index < files.length; index++) {
   const path = join(dir, from);
   const source = read(path);
   const target = (spec, what) => {
-    if (!spec.startsWith(".")) return null;
+    if (!isLocal(spec)) {
+      // `@/x` or `~/x` that no --prefix explains is local code, not a package.
+      if (/^[@~]\//.test(spec))
+        unsupported.push(
+          `${from}: "${spec}" looks like a path alias; pass --prefix`,
+        );
+      return null;
+    }
     const found = specFile(path, spec);
     if (!found)
       unsupported.push(`${from}: ${what} "${spec}" does not resolve to a file`);

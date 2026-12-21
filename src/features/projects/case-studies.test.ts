@@ -52,6 +52,19 @@ describe("Recruiter case studies", () => {
     }
   });
 
+  it("links StockSphere to the pinned engineering book and its capability chapters", () => {
+    const study = getCaseStudy("stocksphere")!;
+    const book = getProject("stocksphere")!.links!.find(
+      (link) => link.label === "StockSphere engineering book",
+    )!;
+    const base = book.url.replace(/README\.md$/, "");
+    expect(study.proof?.url).toBe(base + "02-ownership-is-a-query-shape.md");
+    expect(study.capabilities?.[1].evidence.map((link) => link.url)).toContain(
+      base + "06-a-transfer-is-two-rows-and-one-transaction.md",
+    );
+    expect(base).toContain("/blob/29f4ac76a157bc233aeda3ffca60ddd285bca714/");
+  });
+
   it("link registry decisions to real records, each with a source", () => {
     const records = new Set(
       ["aquaveda-v2", "cybershield"].flatMap((id) =>

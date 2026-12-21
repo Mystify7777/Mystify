@@ -227,21 +227,21 @@ export function StatusBar({ onTogglePalette, onOpenProfile }: StatusBarProps) {
 
   return (
     <>
-      <header className="sticky top-0 z-[900] grid h-8 [@media(pointer:coarse)]:h-10 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-white/10 bg-observatory-panel/95 px-2 font-mono text-[11px] text-observatory-muted backdrop-blur sm:px-4 lg:grid-cols-[minmax(max-content,1fr)_minmax(0,2fr)_minmax(max-content,1fr)]">
+      <header
+        data-chrome-zone="top"
+        className="sticky top-0 z-[900] grid h-8 [@media(pointer:coarse)]:h-10 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-white/10 bg-observatory-panel/95 px-2 font-mono text-[11px] text-observatory-muted backdrop-blur sm:px-4 lg:grid-cols-[minmax(max-content,1fr)_minmax(0,2fr)_minmax(max-content,1fr)]"
+      >
         <style>{REDUCED_MOTION_CSS}</style>
         <div className="flex h-full items-center gap-2">
           <button
             type="button"
-            aria-label="Mystify Observatory: reload"
+            // Starts with the abbreviation shown on a phone, for voice control.
+            aria-label="My, Mystify Observatory: reload"
             className={`whitespace-nowrap rounded px-1 text-sm italic [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:min-w-11  text-observatory-ink/80 motion-safe:transition-transform motion-safe:hover:scale-[1.04] hover:drop-shadow-[0_0_6px_currentColor] focus-visible:outline focus-visible:outline-1 ${LOGO_HOVER[mode ?? "recruiter"]}`}
             onClick={() => window.location.reload()}
           >
-            <span aria-hidden="true" className="min-[500px]:hidden">
-              My
-            </span>
-            <span aria-hidden="true" className="hidden min-[500px]:inline">
-              Mystify
-            </span>
+            <span className="min-[500px]:hidden">My</span>
+            <span className="hidden min-[500px]:inline">Mystify</span>
           </button>
           <ModeSwitch />
         </div>
@@ -309,6 +309,13 @@ export function StatusBar({ onTogglePalette, onOpenProfile }: StatusBarProps) {
           </button>
         </div>
       </header>
+      {/* Holds the bar's place while it is out of the flow (auto-hide), so the
+          page below does not jump. Shown by CSS only in that state. */}
+      <div
+        aria-hidden="true"
+        data-chrome-spacer
+        className="hidden h-8 [@media(pointer:coarse)]:h-10"
+      />
       {mode === "engineer" && diagnostics ? <DiagnosticsOverlay /> : null}
     </>
   );

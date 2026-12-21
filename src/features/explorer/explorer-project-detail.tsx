@@ -1,4 +1,5 @@
 import React from "react";
+import { ProjectScreens } from "@/features/projects/project-screens";
 import { getProjects } from "@/data/registry/store";
 import type { ProjectRecord } from "@/data/registry/types";
 import { investigationsFor } from "@/features/engineer/engine-room/investigation/registry";
@@ -216,9 +217,11 @@ export function ExplorerProjectDetail({
             mode={mode}
             onLaunchLive={onLaunchLive}
             onInspect={onInspect}
+            name={label}
           />
         ) : null}
       </header>
+      <ProjectScreens key={model.projectId} model={model} />
 
       <ProjectVisualizationView visualization={visualization} mode={mode} />
 

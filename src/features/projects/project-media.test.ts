@@ -1,10 +1,11 @@
 import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { getProject } from "@/data/registry/store";
+import { getProject, getProjects } from "@/data/registry/store";
 import { getCaseStudy } from "@/features/projects/case-studies";
 import {
   PROJECT_MEDIA,
+  type MediaImage,
   type ProjectMedia,
 } from "@/features/projects/project-media";
 
@@ -26,11 +27,12 @@ function problems(
     else if (statSync(path).size > limit)
       found.push(`${id}: ${src} is too big`);
   };
-  const image = (
-    id: string,
-    media: { src: string; alt: string; width: number; height: number },
-  ) => {
+  const image = (id: string, media: MediaImage) => {
     file(id, media.src, MAX_IMAGE_BYTES);
+    if (media.preview) file(id, media.preview, MAX_IMAGE_BYTES);
+    else found.push(`${id}: ${media.src} has no preview`);
+    if (!media.caption?.trim())
+      found.push(`${id}: ${media.src} has no caption`);
     if (!media.alt.trim()) found.push(`${id}: ${media.src} has no alt text`);
     if (!(media.width > 0 && media.height > 0)) {
       found.push(`${id}: ${media.src} has no size`);
@@ -41,9 +43,13 @@ function problems(
     if (!media) continue;
     if (!getProject(id)) found.push(`${id}: not a registry project`);
     if (media.hero) image(id, media.hero);
+    for (const screen of media.screens ?? []) image(id, screen);
     const titles = new Set(
       getCaseStudy(id)?.capabilities?.map((point) => point.title),
     );
+    if (media.hero?.capability && !titles.has(media.hero.capability)) {
+      found.push(`${id}: no capability titled "${media.hero.capability}"`);
+    }
     for (const feature of media.features ?? []) {
       image(id, feature);
       if (!titles.has(feature.capability)) {
@@ -66,6 +72,12 @@ function problems(
 }
 
 describe("project media manifest", () => {
+  it("covers every registry entry with a UI, keeping the planned concept pending", () => {
+    const missing = getProjects().filter((p) => !PROJECT_MEDIA[p.id]?.hero);
+    expect(missing.map((p) => [p.id, p.status])).toEqual([
+      ["good-finds", "PLANNED"],
+    ]);
+  });
   it("lists only files that exist, sized and described, for real projects", () => {
     expect(problems(PROJECT_MEDIA)).toEqual([]);
   });

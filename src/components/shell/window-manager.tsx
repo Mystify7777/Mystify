@@ -3,6 +3,7 @@
 import React, {
   useEffect,
   useLayoutEffect,
+  useId,
   useRef,
   useState,
   useSyncExternalStore,
@@ -17,11 +18,20 @@ import {
   KEY_STEP,
   moveRect,
   resizeRect,
+  snapRegionAtPoint,
+  snapRegionRect,
   snapToEdges,
   type Rect,
+  type ResizeEdge,
+  type SnapRegion,
   type Size,
 } from "@/components/shell/window-geometry";
 import { useChaosOff } from "@/components/shell/chaos";
+import {
+  setWindowFilling,
+  useCanAutoHide,
+  useChromeAutoHides,
+} from "@/components/shell/chrome-visibility";
 import { useObservatoryStore } from "@/state/use-observatory-store";
 
 interface WindowManagerProps extends PropsWithChildren {
@@ -63,6 +73,70 @@ const ARROWS: Record<string, readonly [number, number]> = {
   ArrowUp: [0, -KEY_STEP],
   ArrowDown: [0, KEY_STEP],
 };
+
+const RESIZE_HANDLES: readonly {
+  edge: ResizeEdge;
+  name: string;
+  placement: string;
+}[] = [
+  {
+    edge: "se",
+    name: "bottom-right corner",
+    placement:
+      "bottom-0 right-0 h-5 w-5 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9 cursor-se-resize rounded-tl",
+  },
+  {
+    edge: "n",
+    name: "top edge",
+    placement:
+      "top-0 left-3 right-3 h-1.5 [@media(pointer:coarse)]:h-2.5 cursor-n-resize",
+  },
+  {
+    edge: "s",
+    name: "bottom edge",
+    placement:
+      "bottom-0 left-3 right-5 h-1.5 [@media(pointer:coarse)]:h-2.5 cursor-s-resize",
+  },
+  {
+    edge: "w",
+    name: "left edge",
+    placement:
+      "left-0 top-3 bottom-3 w-1.5 [@media(pointer:coarse)]:w-2.5 cursor-w-resize",
+  },
+  {
+    edge: "e",
+    name: "right edge",
+    placement:
+      "right-0 top-3 bottom-5 w-1.5 [@media(pointer:coarse)]:w-2.5 cursor-e-resize",
+  },
+  {
+    edge: "nw",
+    name: "top-left corner",
+    placement:
+      "top-0 left-0 h-3 w-3 [@media(pointer:coarse)]:h-5 [@media(pointer:coarse)]:w-5 cursor-nw-resize",
+  },
+  {
+    edge: "ne",
+    name: "top-right corner",
+    placement:
+      "top-0 right-0 h-3 w-3 [@media(pointer:coarse)]:h-5 [@media(pointer:coarse)]:w-5 cursor-ne-resize",
+  },
+  {
+    edge: "sw",
+    name: "bottom-left corner",
+    placement:
+      "bottom-0 left-0 h-3 w-3 [@media(pointer:coarse)]:h-5 [@media(pointer:coarse)]:w-5 cursor-sw-resize",
+  },
+];
+
+const SNAP_REGIONS: readonly { region: SnapRegion; label: string }[] = [
+  { region: "left", label: "Left half" },
+  { region: "right", label: "Right half" },
+  { region: "top-left", label: "Top left" },
+  { region: "top-right", label: "Top right" },
+  { region: "bottom-left", label: "Bottom left" },
+  { region: "bottom-right", label: "Bottom right" },
+];
 
 // Once a window leaves the screen, hand focus to the next one, or back to the
 // desktop. Deferred so a caller that restores focus itself goes first.
@@ -114,9 +188,8 @@ function Frame({
 }>) {
   const mode = useObservatoryStore((state) => state.mode);
   const windows = useObservatoryStore((state) => state.windows);
-  const active = useObservatoryStore(
-    (state) => state.activeWindowId === item.id,
-  );
+  const activeId = useObservatoryStore((state) => state.activeWindowId);
+  const active = activeId === item.id;
   const focusWindow = useObservatoryStore((state) => state.focusWindow);
   const minimizeWindow = useObservatoryStore((state) => state.minimizeWindow);
   const closeWindow = useObservatoryStore((state) => state.closeWindow);
@@ -124,49 +197,128 @@ function Frame({
   const desktop = useIsDesktop();
   // Recruiter uses fixed layouts; Explorer and Engineer float freely.
   const floating = desktop && effectiveMode(mode) !== "recruiter";
+  const visible = windows.filter(
+    (entry) => entry.isOpen && !entry.isMinimized && !entry.isSuspended,
+  );
+  const compactTop =
+    visible.find((entry) => entry.id === activeId) ??
+    visible.reduce<ShellWindow | undefined>(
+      (top, entry) => (!top || entry.zIndex > top.zIndex ? entry : top),
+      undefined,
+    );
+  const shown =
+    item.isOpen &&
+    !item.isMinimized &&
+    !item.isSuspended &&
+    (desktop || compactTop?.id === item.id);
   const spaceRef = useRef<HTMLDivElement>(null);
   const [space, setSpace] = useState<Size | null>(null);
   const [rect, setRect] = useState<Rect | null>(null);
   const [maximized, setMaximized] = useState(false);
+  const [fillRestore, setFillRestore] = useState<Rect | null>(null);
+  const [fillAdjusted, setFillAdjusted] = useState(false);
+  const [snapPreview, setSnapPreview] = useState<Rect | null>(null);
+  const [snapMenuOpen, setSnapMenuOpen] = useState(false);
+  const snapMenuId = useId();
+  const snapButtonRef = useRef<HTMLButtonElement>(null);
+  const windowRef = useRef<HTMLElement>(null);
+  const maximizeRef = useRef<HTMLButtonElement>(null);
+  const wasShown = useRef(shown);
+  const canAutoHide = useCanAutoHide();
+  const chromeHidden = useChromeAutoHides();
+
+  // Opening a window is the visitor's own act, and for a screen reader it is
+  // the only sign that anything happened. Focus goes into it, unless they are
+  // typing in a field elsewhere (the Terminal), which keeps it. A window brought
+  // back after a mode switch is not shown yet and does not take focus.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const focused = document.activeElement;
+      const typing =
+        focused instanceof HTMLElement &&
+        (focused.isContentEditable ||
+          /^(INPUT|TEXTAREA|SELECT)$/.test(focused.tagName)) &&
+        // The palette's own field is closing, not a place to stay.
+        !focused.closest('[role="dialog"]');
+      if (typing || !shown) return;
+      windowRef.current?.focus({ preventScroll: true });
+    }, 0);
+    return () => window.clearTimeout(timer);
+    // On mount only: this is "the window opened", not "the window changed".
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useLayoutEffect(() => {
+    const previouslyShown = wasShown.current;
+    wasShown.current = shown;
+    if (!desktop && shown && !previouslyShown) {
+      windowRef.current?.focus({ preventScroll: true });
+    }
+  }, [desktop, shown]);
   const drag = useRef<{
     x: number;
     y: number;
     from: Rect;
     moved: boolean;
   } | null>(null);
-  const shown = !item.isMinimized && !item.isSuspended;
 
   useLayoutEffect(() => {
     if (!floating || !shown) return;
     const measure = () => {
       const box = spaceRef.current?.getBoundingClientRect();
-      setSpace({
-        width: box?.width || window.innerWidth,
-        height: box?.height || window.innerHeight - 168,
-      });
+      const width = box?.width || window.innerWidth;
+      const height =
+        box?.height ||
+        (chromeHidden ? window.innerHeight : window.innerHeight - 168);
+      setSpace((current) =>
+        current && current.width === width && current.height === height
+          ? current
+          : { width, height },
+      );
     };
     measure();
     window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, [floating, shown]);
+    // The space also changes with no resize: the status bar and dock leaving
+    // or returning (auto-hide) gives windows the screen back, or takes it.
+    const watch =
+      typeof ResizeObserver === "undefined"
+        ? undefined
+        : new ResizeObserver(measure);
+    if (spaceRef.current) watch?.observe(spaceRef.current);
+    return () => {
+      window.removeEventListener("resize", measure);
+      watch?.disconnect();
+    };
+  }, [floating, shown, chromeHidden]);
+
+  // Remember the floating state across perspectives, but only an eligible
+  // floating frame can request the extra workspace.
+  const filling = floating && (maximized || fillRestore !== null);
+  useEffect(() => {
+    if (!filling || !shown) return;
+    setWindowFilling(item.id, true);
+    return () => setWindowFilling(item.id, false);
+  }, [filling, shown, item.id]);
+  // Edge to edge as soon as it is maximized, before the chrome has finished
+  // leaving, so there is no frame with a margin in it.
+  const bare = chromeHidden || (floating && maximized && shown && canAutoHide);
 
   useEffect(() => {
     if (!space) return;
     setRect((current) => {
+      if (fillRestore && !fillAdjusted) return { x: 0, y: 0, ...space };
       if (current) return clampRect(current, space);
       const index = useObservatoryStore
         .getState()
         .windows.findIndex((entry) => entry.id === item.id);
       return defaultRect(space, Math.max(index, 0));
     });
-  }, [space, item.id]);
+  }, [space, item.id, fillRestore, fillAdjusted]);
 
   // Stack by focus order, in a small range that stays under the status bar
   // and dock however often focus changes.
   const zIndex =
     10 + windows.filter((entry) => entry.zIndex < item.zIndex).length;
 
-  const visible = windows.filter((entry) => entry.isOpen && !entry.isMinimized);
   const split = desktop && !floating && visible.length > 1;
   const primary = visible[0]?.id === item.id;
 
@@ -177,7 +329,19 @@ function Frame({
     const step = ARROWS[event.key];
     if (!step || !space) return;
     event.preventDefault();
+    if (fillRestore) setFillAdjusted(true);
     setRect((current) => current && change(current, ...step, space));
+  };
+
+  const tileAtPointer = (event: React.PointerEvent) => {
+    if (!space) return null;
+    const bounds = spaceRef.current?.getBoundingClientRect();
+    const region = snapRegionAtPoint(
+      event.clientX - (bounds?.left ?? 0),
+      event.clientY - (bounds?.top ?? 0),
+      space,
+    );
+    return region ? snapRegionRect(region, space) : null;
   };
 
   const dragProps = (
@@ -198,6 +362,7 @@ function Frame({
       const start = drag.current;
       if (!start || !space) return;
       start.moved = true;
+      if (fillRestore) setFillAdjusted(true);
       setRect(
         change(
           start.from,
@@ -206,31 +371,68 @@ function Frame({
           space,
         ),
       );
+      if (snapOnRelease) setSnapPreview(tileAtPointer(event));
     },
-    onPointerUp: () => {
+    onPointerUp: (event: React.PointerEvent) => {
       const finished = drag.current;
       drag.current = null;
+      setSnapPreview(null);
       // Snap to an edge on release, and only after a real drag: a plain click
       // on the title bar must not move the window.
       if (snapOnRelease && finished?.moved && space) {
-        setRect((current) => current && snapToEdges(current, space));
+        const tile = tileAtPointer(event);
+        setRect((current) => tile ?? (current && snapToEdges(current, space)));
       }
     },
     onPointerCancel: () => {
       drag.current = null;
+      setSnapPreview(null);
     },
   });
 
   const movable = floating && !maximized;
   const placed = movable && rect;
+  useEffect(() => {
+    if (!movable || !shown) {
+      setSnapMenuOpen(false);
+      setSnapPreview(null);
+    }
+  }, [movable, shown]);
+  const toggleMaximized = () => setMaximized((value) => !value);
+  const toggleFromTitle = () => {
+    maximizeRef.current?.focus({ preventScroll: true });
+    toggleMaximized();
+  };
+  const toggleFill = () => {
+    if (!rect || !space) return;
+    if (fillRestore) {
+      setRect(clampRect(fillRestore, space));
+      setFillRestore(null);
+    } else {
+      setFillRestore(rect);
+      setFillAdjusted(false);
+      setRect({ x: 0, y: 0, ...space });
+    }
+  };
+  const snapTo = (region: SnapRegion) => {
+    if (!space) return;
+    const tile = snapRegionRect(region, space);
+    if (!tile) return;
+    if (fillRestore) setFillAdjusted(true);
+    setRect(tile);
+    setSnapMenuOpen(false);
+    snapButtonRef.current?.focus({ preventScroll: true });
+  };
 
   return (
     // Fixed between the status bar and the dock, so the title bar and its
-    // controls stay on screen. Content scrolls inside the window.
+    // controls stay on screen, or the whole screen while the chrome is out of
+    // the way (--window-top and --window-bottom, set in globals.css). Content
+    // scrolls inside the window.
     <div
       ref={spaceRef}
       hidden={!shown}
-      className={`pointer-events-none fixed inset-x-0 bottom-[var(--shell-bottom,5rem)] top-10 ${
+      className={`pointer-events-none fixed inset-x-0 bottom-[var(--window-bottom,var(--shell-bottom,5rem))] top-[var(--window-top,2.5rem)] ${
         !shown
           ? ""
           : floating
@@ -241,10 +443,25 @@ function Frame({
       }`}
       style={{ zIndex }}
     >
+      {movable && snapPreview ? (
+        <div
+          aria-hidden="true"
+          data-snap-preview
+          className="pointer-events-none absolute z-20 rounded-lg border-2 border-observatory-cyan/70 bg-observatory-cyan/15"
+          style={{
+            left: snapPreview.x,
+            top: snapPreview.y,
+            width: snapPreview.width,
+            height: snapPreview.height,
+          }}
+        />
+      ) : null}
       <section
+        ref={windowRef}
         aria-label={item.title}
         data-window={item.id}
         data-active={active || undefined}
+        data-workspace-filled={floating && fillRestore ? "true" : undefined}
         data-layout={
           floating
             ? maximized
@@ -262,7 +479,9 @@ function Frame({
         } ${
           floating
             ? maximized
-              ? "absolute inset-x-2 inset-y-0"
+              ? bare
+                ? "absolute inset-0 rounded-none"
+                : "absolute inset-x-2 inset-y-0"
               : "absolute"
             : split
               ? primary
@@ -289,18 +508,92 @@ function Frame({
           {movable ? (
             <button
               type="button"
+              data-window-title
               aria-label={`Move ${item.title} (drag, or use the arrow keys)`}
               className="h-full min-w-0 flex-1 cursor-move touch-none truncate text-left focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1"
               onKeyDown={(event) => nudge(event, moveRect)}
+              onDoubleClick={toggleFromTitle}
               {...dragProps(moveRect, true)}
             >
               {item.title}
             </button>
           ) : (
-            <span className="truncate">{item.title}</span>
+            <span
+              data-window-title
+              className="flex h-full min-w-0 flex-1 items-center truncate"
+              onDoubleClick={floating ? toggleFromTitle : undefined}
+            >
+              {item.title}
+            </span>
           )}
           <div className="flex shrink-0 items-center">
             {actions}
+            {movable && space ? (
+              <div
+                onBlur={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget))
+                    setSnapMenuOpen(false);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape" && snapMenuOpen) {
+                    event.stopPropagation();
+                    setSnapMenuOpen(false);
+                    snapButtonRef.current?.focus();
+                  }
+                }}
+              >
+                <button
+                  ref={snapButtonRef}
+                  type="button"
+                  className={CONTROL}
+                  aria-label={`Snap ${item.title}`}
+                  title="Snap to a half or quadrant"
+                  aria-expanded={snapMenuOpen}
+                  aria-controls={snapMenuId}
+                  onClick={() => setSnapMenuOpen((open) => !open)}
+                >
+                  <span aria-hidden="true">▥</span>
+                </button>
+                <div
+                  id={snapMenuId}
+                  hidden={!snapMenuOpen}
+                  className="absolute right-2 top-9 [@media(pointer:coarse)]:top-11 z-30 w-52 max-w-[calc(100%-1rem)] rounded-lg border border-white/20 bg-observatory-elevated p-2 shadow-xl"
+                >
+                  <div
+                    role="group"
+                    aria-label="Window snap positions"
+                    className="grid grid-cols-2 gap-1"
+                  >
+                    {SNAP_REGIONS.map(({ region, label }) => (
+                      <button
+                        type="button"
+                        key={region}
+                        disabled={!snapRegionRect(region, space)}
+                        className="min-h-9 rounded border border-white/10 px-2 text-xs text-observatory-ink hover:bg-white/10 focus-visible:outline disabled:opacity-40"
+                        onClick={() => snapTo(region)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : null}
+            {movable ? (
+              <button
+                type="button"
+                className={CONTROL}
+                aria-label={`${fillRestore ? "Restore workspace size of" : "Fill Workspace with"} ${item.title}`}
+                title={
+                  fillRestore
+                    ? "Restore size before filling the workspace"
+                    : "Fill Workspace (keep move and resize controls)"
+                }
+                onClick={toggleFill}
+              >
+                <span aria-hidden="true">{fillRestore ? "↙" : "⛶"}</span>
+              </button>
+            ) : null}
             <button
               type="button"
               className={CONTROL}
@@ -314,10 +607,16 @@ function Frame({
             </button>
             {floating ? (
               <button
+                ref={maximizeRef}
                 type="button"
                 className={CONTROL}
                 aria-label={`${maximized ? "Restore size of" : "Maximize"} ${item.title}`}
-                onClick={() => setMaximized((value) => !value)}
+                title={
+                  maximized || !canAutoHide
+                    ? undefined
+                    : "Maximize. The status bar and dock slide away; rest at the top or bottom edge to bring them back."
+                }
+                onClick={toggleMaximized}
               >
                 {maximized ? "❐" : "□"}
               </button>
@@ -340,17 +639,32 @@ function Frame({
         >
           {children}
         </div>
-        {movable ? (
-          <button
-            type="button"
-            aria-label={`Resize ${item.title} (drag, or use the arrow keys)`}
-            className="absolute bottom-0 right-0 h-5 w-5 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9 cursor-se-resize touch-none rounded-tl text-observatory-muted focus-visible:outline focus-visible:outline-1"
-            onKeyDown={(event) => nudge(event, resizeRect)}
-            {...dragProps(resizeRect)}
-          >
-            <span aria-hidden="true">◢</span>
-          </button>
-        ) : null}
+        {movable &&
+          RESIZE_HANDLES.map(({ edge, name, placement }) => {
+            const resize = (
+              start: Rect,
+              dx: number,
+              dy: number,
+              bounds: Size,
+            ) => resizeRect(start, dx, dy, bounds, edge);
+            return (
+              <button
+                key={edge}
+                type="button"
+                aria-label={
+                  edge === "se"
+                    ? `Resize ${item.title} (drag, or use the arrow keys)`
+                    : `Resize ${name} of ${item.title} (drag, or use the arrow keys)`
+                }
+                data-resize-edge={edge}
+                className={`absolute z-10 touch-none text-observatory-muted focus-visible:bg-white/15 focus-visible:outline focus-visible:outline-1 ${placement}`}
+                onKeyDown={(event) => nudge(event, resize)}
+                {...dragProps(resize)}
+              >
+                {edge === "se" ? <span aria-hidden="true">◢</span> : null}
+              </button>
+            );
+          })}
       </section>
     </div>
   );

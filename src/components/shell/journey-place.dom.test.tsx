@@ -139,26 +139,33 @@ describe("the Journey keeps its place in the shell", () => {
     expect(scrollTo).not.toHaveBeenCalled();
   });
 
-  it("goes to the evidence in Engineer mode, and is on the same chapter back in Explorer", async () => {
-    const user = await openJourney();
-    const chapter = chapterWith(/HaloTask Pro: The queue is a promise/);
-    expect(chapter).toBeGreaterThan(0);
-    await readTo(chapter);
+  it.each([
+    ["halotask", "HaloTask Pro: The queue is a promise"],
+    ["mystify", "Mystify Observatory: The visitor owns the Observatory state"],
+    ["stocksphere", "StockSphere: Two shops, one stock transfer"],
+  ])(
+    "opens the %s investigation in Engineer and returns to the same Explorer chapter",
+    async (projectId, title) => {
+      const user = await openJourney();
+      const chapter = chapterWith(new RegExp(title));
+      expect(chapter).toBeGreaterThan(0);
+      await readTo(chapter);
 
-    await user.click(
-      screen.getByRole("button", {
-        name: /Inspect: HaloTask Pro: The queue is a promise/,
-      }),
-    );
-    expect(useObservatoryStore.getState().mode).toBe("engineer");
-    expect(
-      document.querySelector('[data-engine-room="halotask"]'),
-    ).not.toBeNull();
+      await user.click(
+        screen.getByRole("button", {
+          name: `Inspect: ${title}`,
+        }),
+      );
+      expect(useObservatoryStore.getState().mode).toBe("engineer");
+      expect(
+        document.querySelector(`[data-engine-room="${projectId}"]`),
+      ).not.toBeNull();
 
-    // Hidden while Engineer, then shown again on the same chapter.
-    act(() => useObservatoryStore.getState().setMode("explorer"));
-    await waitFor(() => expect(story().dataset.active).toBe(String(chapter)));
-  });
+      // Hidden while Engineer, then shown again on the same chapter.
+      act(() => useObservatoryStore.getState().setMode("explorer"));
+      await waitFor(() => expect(story().dataset.active).toBe(String(chapter)));
+    },
+  );
 
   it("offers evidence only for projects that have an investigation", async () => {
     await openJourney();
@@ -166,11 +173,13 @@ describe("the Journey keeps its place in the shell", () => {
       .getAllByRole("button", { name: /^Inspect: / })
       .map((button) => button.textContent);
 
-    expect(offered).toHaveLength(3);
+    expect(offered).toHaveLength(5);
     expect(offered.join(" ")).toMatch(/CyberShield/);
     expect(offered.join(" ")).toMatch(/HaloTask Pro/);
     expect(offered.join(" ")).toMatch(/AquaVeda/);
-    expect(offered.join(" ")).not.toMatch(/StockSphere|DevLens/);
+    expect(offered.join(" ")).toMatch(/Mystify/);
+    expect(offered.join(" ")).toMatch(/StockSphere/);
+    expect(offered.join(" ")).not.toMatch(/DevLens/);
   });
 
   it("comes back from a project to the chapter that sent the reader there", async () => {

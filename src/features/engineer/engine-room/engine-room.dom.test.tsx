@@ -111,7 +111,82 @@ describe("Engine Room", () => {
     const { unmount } = render(<EngineRoom initialProjectId="cybershield" />);
     expect(screen.getByLabelText("Module map")).toBeTruthy();
     unmount();
-    render(<EngineRoom initialProjectId="mystify" />);
+    render(<EngineRoom initialProjectId="sweety" />);
     expect(screen.queryByLabelText("Module map")).toBeNull();
+  });
+
+  it("offers a drill-down only where a project has more than one map", () => {
+    const { container, unmount } = render(
+      <EngineRoom initialProjectId="devlens" />,
+    );
+    const tab = (name: string) => screen.getByRole("button", { name });
+    const files = () =>
+      container.querySelectorAll("[data-module-map-graph] [data-module]")
+        .length;
+    expect(tab("Workspace").getAttribute("aria-pressed")).toBe("true");
+    expect(files()).toBe(7);
+    press("@devlens/panel");
+    expect(tab("@devlens/panel").getAttribute("aria-pressed")).toBe("true");
+    expect(files()).toBe(18);
+    unmount();
+    render(<EngineRoom initialProjectId="cybershield" />);
+    expect(screen.queryByRole("group", { name: "Module map of" })).toBeNull();
+  });
+
+  it("outlines the files the open investigation step cites on the module map", () => {
+    const { container } = render(<EngineRoom initialProjectId="cybershield" />);
+    const cited = () =>
+      [...container.querySelectorAll("[data-module][data-cited]")]
+        .map((node) => node.getAttribute("data-module"))
+        .sort();
+    expect(cited()).toEqual([]); // the investigation is closed
+    press("Open investigation");
+    // Step 1 cites reportBuilder and networkUtils.
+    expect(cited()).toEqual(["networkUtils", "reportBuilder"]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Next step" })[0]!);
+    expect(cited()).toEqual([
+      "domainSignal",
+      "headerSignal",
+      "reputationSignal",
+      "sslSignal",
+    ]);
+  });
+
+  it("outlines nothing while the investigation is closed", () => {
+    const { container } = render(<EngineRoom initialProjectId="halotask" />);
+    expect(container.querySelector("[data-module][data-cited]")).toBeNull();
+    press("Open investigation");
+    expect(container.querySelector("[data-module][data-cited]")).not.toBeNull();
+    press("Close investigation");
+    expect(container.querySelector("[data-module][data-cited]")).toBeNull();
+  });
+
+  it("names the cited files that are on the map and scrolls the map into view", () => {
+    // jsdom has no scrollIntoView: stand one in for this test, then put things back.
+    const original = Element.prototype.scrollIntoView;
+    const scrolled: Element[] = [];
+    Element.prototype.scrollIntoView = function () {
+      scrolled.push(this);
+    };
+    try {
+      const { container } = render(
+        <EngineRoom initialProjectId="cybershield" />,
+      );
+      press("Open investigation");
+      const shown = container.querySelector("[data-step]:not([hidden])")!;
+      expect(shown.textContent).toMatch(
+        /On the module map: (reportBuilder, networkUtils|networkUtils, reportBuilder)\./,
+      );
+      fireEvent.click(shown.querySelector("button")!);
+      expect(scrolled).toHaveLength(1);
+      expect(
+        scrolled[0]!.contains(container.querySelector("[data-module-map]")),
+      ).toBe(true);
+    } finally {
+      if (original) Element.prototype.scrollIntoView = original;
+      else
+        delete (Element.prototype as { scrollIntoView?: unknown })
+          .scrollIntoView;
+    }
   });
 });

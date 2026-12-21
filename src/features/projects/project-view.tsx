@@ -1,4 +1,5 @@
 import React from "react";
+import { ProjectScreens } from "@/features/projects/project-screens";
 import { ExplorerProjectDetail } from "@/features/explorer/explorer-project-detail";
 import { EvolutionChain } from "@/features/projects/evolution-chain";
 import { MODE_ACCENT } from "@/features/projects/accent";
@@ -158,6 +159,7 @@ export function ProjectView({
             mode={mode}
             onLaunchLive={onLaunchLive}
             onInspect={onInspect}
+            name={header.name}
           />
         ) : null}
       </header>
@@ -168,6 +170,7 @@ export function ProjectView({
       />
 
       <ProjectVisualizationView visualization={visualization} mode={mode} />
+      <ProjectScreens key={model.projectId} model={model} />
 
       <div className="space-y-3">
         {layers.map((layer) => (

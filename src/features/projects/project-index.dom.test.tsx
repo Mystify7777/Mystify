@@ -80,6 +80,7 @@ describe("project index", () => {
       ].sort(),
     );
     expect(screen.getByText("12 projects")).toBeTruthy();
+    expect(document.querySelector("img[src^='/projects/']")).toBeNull();
   });
 
   it("groups projects under the tiers represented in the registry", () => {

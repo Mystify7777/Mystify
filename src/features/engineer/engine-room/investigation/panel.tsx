@@ -1,9 +1,50 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { choice, focus } from "../styles";
 import { investigationRecord, jsonForScript } from "./machine";
+import { citedModuleIds } from "../module-map/registry";
+import type { ModuleMap } from "../module-map/types";
 import type { ClaimBasis, Investigation } from "./types";
+
+function OnTheMap({
+  maps,
+  hrefs,
+  onShow,
+}: {
+  maps: ModuleMap[];
+  hrefs: string[];
+  onShow: (map: ModuleMap) => void;
+}) {
+  // The first map that has any of the cited files; a project's overview comes first.
+  const map = maps.find((item) => citedModuleIds(item, hrefs).size > 0);
+  if (!map) return null;
+  const ids = citedModuleIds(map, hrefs);
+  const names = map.modules
+    .filter((item) => ids.has(item.id))
+    .map(
+      (item) =>
+        item.label ??
+        item.file
+          .split("/")
+          .pop()!
+          .replace(/\.[^.]+$/, ""),
+    );
+  return (
+    <p className="flex flex-wrap items-center gap-2 text-xs text-observatory-muted">
+      <span>
+        On the module map{map.tab ? ` (${map.tab})` : ""}: {names.join(", ")}.
+      </span>
+      <button
+        type="button"
+        onClick={() => onShow(map)}
+        className={`${choice(false)} text-xs`}
+      >
+        Show on map
+      </button>
+    </p>
+  );
+}
 
 type View = "walkthrough" | "model" | "evidence";
 
@@ -42,10 +83,19 @@ export function InvestigationPanel({
   investigation,
   projectName,
   defaultOpen = false,
+  onCitedChange,
+  moduleMaps,
+  onShowMap,
 }: {
   investigation: Investigation;
   projectName: string;
   defaultOpen?: boolean;
+  /** Told which links the shown step cites, and [] when none is shown. */
+  onCitedChange?: (hrefs: string[]) => void;
+  /** The project's module map, to name the cited files that are on it. */
+  moduleMaps?: ModuleMap[];
+  /** Brings the map into view; offered only for a step that cites a mapped file. */
+  onShowMap?: (map: ModuleMap) => void;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const [view, setView] = useState<View>("walkthrough");
@@ -54,6 +104,14 @@ export function InvestigationPanel({
   const [frameIndex, setFrameIndex] = useState(0);
   const [copied, setCopied] = useState<"idle" | "done" | "unavailable">("idle");
   const id = useId();
+  const report = useRef(onCitedChange);
+  report.current = onCitedChange;
+  const shown = open && view === "walkthrough" ? stepIndex : -1;
+  useEffect(() => {
+    const step = investigation.steps[shown];
+    report.current?.(step ? step.evidence.map((link) => link.href) : []);
+    return () => report.current?.([]);
+  }, [investigation, shown]);
   const { source, steps, model, verification, limits, views } = investigation;
   const evidenceCount = steps.reduce((n, step) => n + step.evidence.length, 0);
 
@@ -161,6 +219,13 @@ export function InvestigationPanel({
                   </li>
                 ))}
               </ul>
+              {moduleMaps && onShowMap && (
+                <OnTheMap
+                  maps={moduleMaps}
+                  hrefs={item.evidence.map((link) => link.href)}
+                  onShow={onShowMap}
+                />
+              )}
             </div>
           ))}
           <div className="flex justify-between">

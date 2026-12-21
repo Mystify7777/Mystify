@@ -161,6 +161,8 @@ export function MediaFrame({
   clip,
   label,
   hint,
+  showFullSize = false,
+  sizes = "auto, (min-width: 640px) 50vw, 100vw",
 }: {
   media: MediaImage | null;
   clip?: MediaClip | null;
@@ -168,8 +170,11 @@ export function MediaFrame({
   label: string;
   /** What the missing shot should show. */
   hint?: string;
+  showFullSize?: boolean;
+  sizes?: string;
 }) {
-  const [failed, setFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string>();
+  const failed = !!media && failedSrc === media.src;
   const shown = media && !failed ? media : null;
   const caption = (clip ? clip.poster.caption : undefined) ?? shown?.caption;
 
@@ -183,12 +188,18 @@ export function MediaFrame({
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={shown.src}
+            srcSet={
+              shown.preview
+                ? `${shown.preview} 640w, ${shown.src} ${shown.width}w`
+                : undefined
+            }
+            sizes={shown.preview ? sizes : undefined}
             alt={shown.alt}
             width={shown.width}
             height={shown.height}
             loading="lazy"
             decoding="async"
-            onError={() => setFailed(true)}
+            onError={() => setFailedSrc(shown.src)}
             className="block h-auto w-full"
           />
         ) : (
@@ -199,9 +210,19 @@ export function MediaFrame({
           />
         )}
       </div>
-      {caption ? (
-        <figcaption className="mt-2 text-xs leading-5 text-observatory-muted">
+      {caption || (showFullSize && shown) ? (
+        <figcaption className="mt-2 flex items-center gap-3 text-xs leading-5 text-observatory-muted">
           {caption}
+          {showFullSize && shown && (
+            <a
+              className="ml-auto inline-flex min-h-11 shrink-0 items-center text-observatory-ink underline underline-offset-4"
+              href={shown.src}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Full size<span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          )}
         </figcaption>
       ) : null}
     </figure>
