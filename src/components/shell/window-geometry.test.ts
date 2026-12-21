@@ -35,6 +35,51 @@ describe("window geometry", () => {
     expect(rect).toEqual({ x: 0, y: 0, ...tiny });
   });
 
+  it.each([
+    ["n", 100, 120, 400, 280],
+    ["ne", 100, 120, 430, 280],
+    ["e", 100, 100, 430, 300],
+    ["se", 100, 100, 430, 320],
+    ["s", 100, 100, 400, 320],
+    ["sw", 130, 100, 370, 320],
+    ["w", 130, 100, 370, 300],
+    ["nw", 130, 120, 370, 280],
+  ] as const)(
+    "resizes the %s handle while anchoring the opposite edges",
+    (edge, x, y, width, height) => {
+      expect(
+        resizeRect(
+          { x: 100, y: 100, width: 400, height: 300 },
+          30,
+          20,
+          space,
+          edge,
+        ),
+      ).toEqual({ x, y, width, height });
+    },
+  );
+
+  it("clamps the north-west corner at both workspace edges and minimum dimensions", () => {
+    const rect = { x: 100, y: 100, width: 400, height: 300 };
+    expect(resizeRect(rect, -999, -999, space, "nw")).toEqual({
+      x: 0,
+      y: 0,
+      width: 500,
+      height: 400,
+    });
+    expect(resizeRect(rect, 999, 999, space, "nw")).toEqual({
+      x: 180,
+      y: 160,
+      ...MIN_WINDOW,
+    });
+    const tiny = { width: 200, height: 150 };
+    expect(resizeRect(rect, 999, 999, tiny, "nw")).toEqual({
+      x: 0,
+      y: 0,
+      ...tiny,
+    });
+  });
+
   it("cascades default positions and keeps them in bounds", () => {
     const first = defaultRect(space, 0);
     const second = defaultRect(space, 1);

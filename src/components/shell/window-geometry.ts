@@ -66,16 +66,30 @@ export function moveRect(rect: Rect, dx: number, dy: number, space: Size) {
   return clampRect({ ...rect, x: rect.x + dx, y: rect.y + dy }, space);
 }
 
-/** Grows from the bottom-right corner; the top-left corner stays put. */
-export function resizeRect(rect: Rect, dw: number, dh: number, space: Size) {
-  return clampRect(
-    {
-      ...rect,
-      width: Math.min(rect.width + dw, space.width - rect.x),
-      height: Math.min(rect.height + dh, space.height - rect.y),
-    },
-    space,
-  );
+export type ResizeEdge = "n" | "ne" | "e" | "se" | "s" | "sw" | "w" | "nw";
+
+/** Moves only the selected edges, keeping the opposite sides anchored. */
+export function resizeRect(
+  rect: Rect,
+  dx: number,
+  dy: number,
+  space: Size,
+  edge: ResizeEdge = "se",
+): Rect {
+  const start = clampRect(rect, space);
+  const minWidth = Math.min(MIN_WINDOW.width, space.width);
+  const minHeight = Math.min(MIN_WINDOW.height, space.height);
+  let left = start.x;
+  let right = start.x + start.width;
+  let top = start.y;
+  let bottom = start.y + start.height;
+  if (edge.includes("w")) left = between(left + dx, 0, right - minWidth);
+  if (edge.includes("e"))
+    right = between(right + dx, left + minWidth, space.width);
+  if (edge.includes("n")) top = between(top + dy, 0, bottom - minHeight);
+  if (edge.includes("s"))
+    bottom = between(bottom + dy, top + minHeight, space.height);
+  return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
 /**
