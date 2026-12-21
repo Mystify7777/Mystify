@@ -133,7 +133,11 @@ function Frame({
   const [space, setSpace] = useState<Size | null>(null);
   const [rect, setRect] = useState<Rect | null>(null);
   const [maximized, setMaximized] = useState(false);
+  const [fillRestore, setFillRestore] = useState<Rect | null>(null);
+  const [fillAdjusted, setFillAdjusted] = useState(false);
   const windowRef = useRef<HTMLElement>(null);
+  const canAutoHide = useCanAutoHide();
+  const chromeHidden = useChromeAutoHides();
 
   // Opening a window is the visitor's own act, and for a screen reader it is
   // the only sign that anything happened. Focus goes into it, unless they are
@@ -168,7 +172,9 @@ function Frame({
     const measure = () => {
       const box = spaceRef.current?.getBoundingClientRect();
       const width = box?.width || window.innerWidth;
-      const height = box?.height || window.innerHeight - 168;
+      const height =
+        box?.height ||
+        (chromeHidden ? window.innerHeight : window.innerHeight - 168);
       setSpace((current) =>
         current && current.width === width && current.height === height
           ? current
@@ -188,16 +194,15 @@ function Frame({
       window.removeEventListener("resize", measure);
       watch?.disconnect();
     };
-  }, [floating, shown]);
+  }, [floating, shown, chromeHidden]);
 
   // A maximized window asks for the whole screen while it is showing.
-  const canAutoHide = useCanAutoHide();
-  const chromeHidden = useChromeAutoHides();
+  const filling = maximized || fillRestore !== null;
   useEffect(() => {
-    if (!maximized || !shown) return;
+    if (!filling || !shown) return;
     setWindowFilling(item.id, true);
     return () => setWindowFilling(item.id, false);
-  }, [maximized, shown, item.id]);
+  }, [filling, shown, item.id]);
   // Edge to edge as soon as it is maximized, before the chrome has finished
   // leaving, so there is no frame with a margin in it.
   const bare = chromeHidden || (maximized && shown && canAutoHide);
@@ -205,13 +210,14 @@ function Frame({
   useEffect(() => {
     if (!space) return;
     setRect((current) => {
+      if (fillRestore && !fillAdjusted) return { x: 0, y: 0, ...space };
       if (current) return clampRect(current, space);
       const index = useObservatoryStore
         .getState()
         .windows.findIndex((entry) => entry.id === item.id);
       return defaultRect(space, Math.max(index, 0));
     });
-  }, [space, item.id]);
+  }, [space, item.id, fillRestore, fillAdjusted]);
 
   // Stack by focus order, in a small range that stays under the status bar
   // and dock however often focus changes.
@@ -229,6 +235,7 @@ function Frame({
     const step = ARROWS[event.key];
     if (!step || !space) return;
     event.preventDefault();
+    if (fillRestore) setFillAdjusted(true);
     setRect((current) => current && change(current, ...step, space));
   };
 
@@ -250,6 +257,7 @@ function Frame({
       const start = drag.current;
       if (!start || !space) return;
       start.moved = true;
+      if (fillRestore) setFillAdjusted(true);
       setRect(
         change(
           start.from,
@@ -275,6 +283,17 @@ function Frame({
 
   const movable = floating && !maximized;
   const placed = movable && rect;
+  const toggleFill = () => {
+    if (!rect || !space) return;
+    if (fillRestore) {
+      setRect(clampRect(fillRestore, space));
+      setFillRestore(null);
+    } else {
+      setFillRestore(rect);
+      setFillAdjusted(false);
+      setRect({ x: 0, y: 0, ...space });
+    }
+  };
 
   return (
     // Fixed between the status bar and the dock, so the title bar and its
@@ -300,6 +319,7 @@ function Frame({
         aria-label={item.title}
         data-window={item.id}
         data-active={active || undefined}
+        data-workspace-filled={floating && fillRestore ? "true" : undefined}
         data-layout={
           floating
             ? maximized
@@ -358,6 +378,21 @@ function Frame({
           )}
           <div className="flex shrink-0 items-center">
             {actions}
+            {movable ? (
+              <button
+                type="button"
+                className={CONTROL}
+                aria-label={`${fillRestore ? "Restore workspace size of" : "Fill Workspace with"} ${item.title}`}
+                title={
+                  fillRestore
+                    ? "Restore size before filling the workspace"
+                    : "Fill Workspace (keep move and resize controls)"
+                }
+                onClick={toggleFill}
+              >
+                <span aria-hidden="true">{fillRestore ? "↙" : "⛶"}</span>
+              </button>
+            ) : null}
             <button
               type="button"
               className={CONTROL}

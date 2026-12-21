@@ -138,6 +138,58 @@ describe("a maximized window", () => {
   });
 });
 
+describe("Fill Workspace", () => {
+  it.each(["explorer", "engineer"] as const)(
+    "fills the viewport in %s while retaining drag and resize and restores the old size",
+    async (mode) => {
+      const user = start(mode);
+      await openProjects(user);
+      const el = win("projects");
+      const original = [
+        el.style.left,
+        el.style.top,
+        el.style.width,
+        el.style.height,
+      ];
+      await user.click(
+        screen.getByRole("button", { name: "Fill Workspace with Projects" }),
+      );
+      expect(root.dataset.chrome).toBe("auto");
+      expect(el.dataset.layout).toBe("floating");
+      expect(el.style.left).toBe("0px");
+      expect(el.style.top).toBe("0px");
+      expect(el.style.width).toBe("1280px");
+      expect(el.style.height).toBe("800px");
+      const resize = screen.getByRole("button", { name: /^Resize Projects/ });
+      resize.focus();
+      await user.keyboard("{ArrowLeft}{ArrowUp}");
+      expect(el.style.width).toBe("1264px");
+      expect(el.style.height).toBe("784px");
+      screen.getByRole("button", { name: /^Move Projects/ }).focus();
+      await user.keyboard("{ArrowRight}{ArrowDown}");
+      expect(el.style.left).toBe("16px");
+      expect(el.style.top).toBe("16px");
+      await user.click(
+        screen.getByRole("button", {
+          name: "Restore workspace size of Projects",
+        }),
+      );
+      expect(root.dataset.chrome).toBeUndefined();
+      expect([
+        el.style.left,
+        el.style.top,
+        el.style.width,
+        el.style.height,
+      ]).toEqual(original);
+    },
+  );
+  it("is unavailable for Recruiter's fixed layout", async () => {
+    const user = start("recruiter");
+    await openProjects(user);
+    expect(screen.queryByRole("button", { name: /Fill Workspace/ })).toBeNull();
+  });
+});
+
 describe("Auto-hide Status Bar and Dock", () => {
   it("hides the chrome while a window is showing, and remembers the choice", async () => {
     const user = start("engineer");
