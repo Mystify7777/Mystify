@@ -205,6 +205,7 @@ function Frame({
   const [fillRestore, setFillRestore] = useState<Rect | null>(null);
   const [fillAdjusted, setFillAdjusted] = useState(false);
   const windowRef = useRef<HTMLElement>(null);
+  const maximizeRef = useRef<HTMLButtonElement>(null);
   const wasShown = useRef(shown);
   const canAutoHide = useCanAutoHide();
   const chromeHidden = useChromeAutoHides();
@@ -359,6 +360,11 @@ function Frame({
 
   const movable = floating && !maximized;
   const placed = movable && rect;
+  const toggleMaximized = () => setMaximized((value) => !value);
+  const toggleFromTitle = () => {
+    maximizeRef.current?.focus({ preventScroll: true });
+    toggleMaximized();
+  };
   const toggleFill = () => {
     if (!rect || !space) return;
     if (fillRestore) {
@@ -442,15 +448,23 @@ function Frame({
           {movable ? (
             <button
               type="button"
+              data-window-title
               aria-label={`Move ${item.title} (drag, or use the arrow keys)`}
               className="h-full min-w-0 flex-1 cursor-move touch-none truncate text-left focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1"
               onKeyDown={(event) => nudge(event, moveRect)}
+              onDoubleClick={toggleFromTitle}
               {...dragProps(moveRect, true)}
             >
               {item.title}
             </button>
           ) : (
-            <span className="truncate">{item.title}</span>
+            <span
+              data-window-title
+              className="flex h-full min-w-0 flex-1 items-center truncate"
+              onDoubleClick={floating ? toggleFromTitle : undefined}
+            >
+              {item.title}
+            </span>
           )}
           <div className="flex shrink-0 items-center">
             {actions}
@@ -482,6 +496,7 @@ function Frame({
             </button>
             {floating ? (
               <button
+                ref={maximizeRef}
                 type="button"
                 className={CONTROL}
                 aria-label={`${maximized ? "Restore size of" : "Maximize"} ${item.title}`}
@@ -490,7 +505,7 @@ function Frame({
                     ? undefined
                     : "Maximize. The status bar and dock slide away; rest at the top or bottom edge to bring them back."
                 }
-                onClick={() => setMaximized((value) => !value)}
+                onClick={toggleMaximized}
               >
                 {maximized ? "❐" : "□"}
               </button>
