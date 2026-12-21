@@ -190,6 +190,26 @@ describe("Fill Workspace", () => {
   });
 });
 
+describe("window chrome across perspectives", () => {
+  it.each(["Maximize Projects", "Fill Workspace with Projects"])(
+    "releases the %s chrome request on switching to Recruiter",
+    async (action) => {
+      const user = start("explorer");
+      await openProjects(user);
+      await user.click(screen.getByRole("button", { name: action }));
+      expect(root.dataset.chrome).toBe("auto");
+      act(() => useObservatoryStore.getState().setMode("recruiter"));
+      expect(win("projects").dataset.layout).toBe("single");
+      expect(root.dataset.chrome).toBeUndefined();
+      act(() => useObservatoryStore.getState().setMode("engineer"));
+      expect(root.dataset.chrome).toBe("auto");
+      expect(win("projects").dataset.layout).toBe(
+        action.startsWith("Maximize") ? "maximized" : "floating",
+      );
+    },
+  );
+});
+
 describe("Auto-hide Status Bar and Dock", () => {
   it("hides the chrome while a window is showing, and remembers the choice", async () => {
     const user = start("engineer");

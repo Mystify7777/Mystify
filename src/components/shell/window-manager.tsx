@@ -196,8 +196,9 @@ function Frame({
     };
   }, [floating, shown, chromeHidden]);
 
-  // A maximized window asks for the whole screen while it is showing.
-  const filling = maximized || fillRestore !== null;
+  // Remember the floating state across perspectives, but only an eligible
+  // floating frame can request the extra workspace.
+  const filling = floating && (maximized || fillRestore !== null);
   useEffect(() => {
     if (!filling || !shown) return;
     setWindowFilling(item.id, true);
@@ -205,7 +206,7 @@ function Frame({
   }, [filling, shown, item.id]);
   // Edge to edge as soon as it is maximized, before the chrome has finished
   // leaving, so there is no frame with a margin in it.
-  const bare = chromeHidden || (maximized && shown && canAutoHide);
+  const bare = chromeHidden || (floating && maximized && shown && canAutoHide);
 
   useEffect(() => {
     if (!space) return;
