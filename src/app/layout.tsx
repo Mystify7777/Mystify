@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { siteTitle, description } from "./site";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Mystify Observatory",
-  description: "A portfolio operating system for exploring engineering work.",
+  title: siteTitle,
+  description,
 };
 
 export default function RootLayout({

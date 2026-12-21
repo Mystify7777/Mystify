@@ -88,7 +88,7 @@ export const IDENTITY_CANDIDATE_NOTE =
   "Candidate. Not yet confirmed as a registry pattern.";
 
 export interface LinkItem {
-  id: string;
+  id: (typeof PROFILE_LINKS)[number]["id"];
   label: string;
   href: string;
   provenance?: Provenance;

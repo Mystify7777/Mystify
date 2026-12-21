@@ -87,3 +87,18 @@ describe("recruiter dashboard actions", () => {
     expect(screen.getByRole("textbox", { name: "Message" })).toBeTruthy();
   });
 });
+
+it("offers three named social shortcuts in the portfolio navigation", () => {
+  render(<ObservatoryShell />);
+  const group = within(screen.getByRole("group", { name: "Social profiles" }));
+  for (const [name, url] of [
+    ["GitHub", "https://github.com/Mystify7777"],
+    ["LinkedIn", "https://www.linkedin.com/in/aryan-kumar-mystify7777"],
+    ["Instagram", "https://www.instagram.com/primal._.chaos._.x/"],
+  ] as const) {
+    const link = group.getByRole("link", { name });
+    expect(link.getAttribute("href")).toBe(url);
+    expect(link.getAttribute("rel")).toContain("noopener");
+    expect(link.querySelector("svg")).toBeTruthy();
+  }
+});

@@ -1,20 +1,12 @@
 export interface ProfileLink {
-  readonly id: "linkedin" | "github";
+  readonly id: "linkedin" | "github" | "instagram";
   readonly label: string;
   readonly href: string;
   /** Where the owner wrote this link down. */
   readonly source: string;
 }
 
-/**
- * The single list of the engineer's external links. Add, change or remove a
- * link here and nowhere else. The Recruiter contact card still carries its own
- * copy of these two; `profile.test.ts` fails if the copies ever differ.
- *
- * Deliberately absent: the resume (the Evidence Card already carries its
- * button), an email address (the contact card is form-only by design) and a
- * portfolio URL (the source still lists it as TBD).
- */
+/** Shared by the desktop, Profile and Contact. */
 export const PROFILE_LINKS: readonly ProfileLink[] = Object.freeze([
   {
     id: "linkedin",
@@ -27,5 +19,11 @@ export const PROFILE_LINKS: readonly ProfileLink[] = Object.freeze([
     label: "GitHub",
     href: "https://github.com/Mystify7777",
     source: "Master Context v2 · Appendix",
+  },
+  {
+    id: "instagram",
+    label: "Instagram",
+    href: "https://www.instagram.com/primal._.chaos._.x/",
+    source: "Owner-confirmed Instagram profile",
   },
 ]);

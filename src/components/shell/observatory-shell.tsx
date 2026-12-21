@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
+import { SocialLinks } from "./social-links";
 import { ChaosGate } from "@/components/shell/chaos";
 import { ChaosPanel } from "@/components/shell/chaos-panel";
 import { CommandPalette } from "@/components/shell/command-palette";
@@ -748,6 +749,7 @@ export function ObservatoryShell({
                       aria-label="Portfolio"
                       className={`flex flex-wrap gap-2 ${mode === "recruiter" ? "justify-center" : "justify-end pl-32"}`}
                     >
+                      <SocialLinks />
                       {process.env.NEXT_PUBLIC_INSIGHTS_ENABLED === "true" && (
                         <VisitorTools
                           mode={mode}

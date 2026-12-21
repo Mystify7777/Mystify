@@ -1,5 +1,6 @@
 "use client";
 
+import { SocialIcon } from "@/components/shell/social-links";
 import React, { useRef, useState, type FormEvent } from "react";
 import {
   CONTACT_LIMITS,
@@ -271,12 +272,13 @@ export function RecruiterContactCard({
       <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-xs text-observatory-muted">
         {RECRUITER_CONTACT.links.map((link) => (
           <a
-            key={link.label}
+            key={link.id}
             href={link.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="underline-offset-4 transition duration-observatory ease-observatory hover:text-observatory-ink hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-observatory-amber"
+            className="inline-flex min-h-11 items-center gap-2 underline-offset-4 transition duration-observatory ease-observatory hover:text-observatory-ink hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-observatory-amber"
           >
+            <SocialIcon id={link.id} />
             {link.label}
           </a>
         ))}

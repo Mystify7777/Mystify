@@ -45,3 +45,11 @@ Closed scope stays closed. #6, #9 and #10 gave way to #90, #72 and #71. #14–#1
 Stop promotion for broken contact, leaked data, incorrect claims, inaccessible core paths, unexplained duplicate activity or failed gates. On an incident, turn off insight writes and redeploy or roll back to a compatible known-good Vercel deployment. On the first release with no predecessor, restrict traffic until recovered. An app rollback does not undo data changes. Keep the previous schema readable, restore from a tested backup only if needed, then rerun the checklist.
 
 Platform references for [npm workspaces on Vercel](https://vercel.com/docs/monorepos), [Node versions](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions), [Postgres integrations](https://vercel.com/docs/postgres) and [rollback](https://vercel.com/docs/deployments/rollback-production-deployment).
+
+## Search and sharing release check
+
+The homepage uses SITE_URL when supplied, otherwise the Vercel production project domain. Use the final HTTPS origin without a path and rebuild after domain changes. A preview deployment remains non-indexable even with SITE_URL set. Leave SITE_URL blank for local work.
+
+- On production, check that the canonical URL, Open Graph URL and sitemap point to the same public origin. Confirm the Open Graph and Twitter image resolves to /share as a 1200 × 630 PNG and that /icon.svg loads.
+- Only the homepage belongs in the sitemap. Confirm /owner still requires GitHub authentication and returns noindex, nofollow and noarchive. The API is excluded from crawling.
+- Confirm GitHub, LinkedIn and Instagram destinations in each mode. Update shared links in src/data/profile/links.ts.

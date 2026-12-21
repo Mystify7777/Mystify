@@ -1,3 +1,4 @@
+import { SocialIcon } from "@/components/shell/social-links";
 import type { CSSProperties, ReactNode } from "react";
 import { JourneyLink } from "@/features/profile/journey-link";
 import { PROFILE_ACCENT } from "@/features/profile/accent";
@@ -429,6 +430,7 @@ export function SectionBody({
                   rel="noopener noreferrer"
                   className={`group inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2 font-mono text-xs text-observatory-ink transition duration-observatory hover:-translate-y-px hover:bg-white/10 motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${accent.focus}`}
                 >
+                  <SocialIcon id={link.id} />
                   {link.label}
                   <span
                     aria-hidden="true"
