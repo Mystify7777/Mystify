@@ -4,6 +4,7 @@ import { cybershieldTrustscanConfidence } from "./content/cybershield-trustscan-
 import { halotaskQueuePromise } from "./content/halotask-queue-promise";
 import { mystifyVisitorState } from "./content/mystify-visitor-state";
 import { shopstockStockProjection } from "./content/shopstock-stock-projection";
+import { stocksphereTransfer } from "./content/stocksphere-transfer";
 import type { Investigation } from "./types";
 
 export const INVESTIGATIONS: readonly Investigation[] = [
@@ -11,6 +12,7 @@ export const INVESTIGATIONS: readonly Investigation[] = [
   restorationRace,
   cybershieldTrustscanConfidence,
   shopstockStockProjection,
+  stocksphereTransfer,
   mystifyVisitorState,
 ];
 
@@ -22,5 +24,6 @@ export {
   halotaskQueuePromise,
   cybershieldTrustscanConfidence,
   shopstockStockProjection,
+  stocksphereTransfer,
   mystifyVisitorState,
 };

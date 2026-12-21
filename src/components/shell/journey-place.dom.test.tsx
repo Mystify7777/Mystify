@@ -142,6 +142,7 @@ describe("the Journey keeps its place in the shell", () => {
   it.each([
     ["halotask", "HaloTask Pro: The queue is a promise"],
     ["mystify", "Mystify Observatory: The visitor owns the Observatory state"],
+    ["stocksphere", "StockSphere: Two shops, one stock transfer"],
   ])(
     "opens the %s investigation in Engineer and returns to the same Explorer chapter",
     async (projectId, title) => {
@@ -172,12 +173,13 @@ describe("the Journey keeps its place in the shell", () => {
       .getAllByRole("button", { name: /^Inspect: / })
       .map((button) => button.textContent);
 
-    expect(offered).toHaveLength(4);
+    expect(offered).toHaveLength(5);
     expect(offered.join(" ")).toMatch(/CyberShield/);
     expect(offered.join(" ")).toMatch(/HaloTask Pro/);
     expect(offered.join(" ")).toMatch(/AquaVeda/);
     expect(offered.join(" ")).toMatch(/Mystify/);
-    expect(offered.join(" ")).not.toMatch(/StockSphere|DevLens/);
+    expect(offered.join(" ")).toMatch(/StockSphere/);
+    expect(offered.join(" ")).not.toMatch(/DevLens/);
   });
 
   it("comes back from a project to the chapter that sent the reader there", async () => {
