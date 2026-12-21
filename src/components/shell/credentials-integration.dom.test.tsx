@@ -104,13 +104,7 @@ describe("window budget", () => {
     render(<ObservatoryShell />);
     const user = userEvent.setup();
     await user.click(await dock().findByRole("button", { name: "Projects" }));
-    act(() =>
-      useObservatoryStore.getState().openWindow({
-        id: "foundation",
-        title: "Foundation",
-        appId: "foundation",
-      }),
-    );
+    await user.click(dock().getByRole("button", { name: "Profile" }));
 
     await user.click(dock().getByRole("button", { name: "Credentials" }));
 

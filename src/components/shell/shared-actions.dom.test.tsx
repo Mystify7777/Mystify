@@ -110,7 +110,7 @@ describe("actions shared by the Palette and the Terminal", () => {
     ).toBeNull();
   });
 
-  it("replays this mode's entrance, resets the intro skip, and opens Foundation", async () => {
+  it("replays this mode's entrance, resets the intro skip, and opens Lab", async () => {
     const user = await openTerminal();
     window.localStorage.setItem("observatory.intro-seen", "1");
 
@@ -119,11 +119,11 @@ describe("actions shared by the Palette and the Terminal", () => {
       useObservatoryStore.getState().notifications.map((item) => item.message),
     ).toContain("Every intro will play on your next visit.");
 
-    await type(user, "open foundation");
+    await type(user, "open lab");
     expect(
       useObservatoryStore
         .getState()
-        .windows.some((item) => item.id === "foundation" && item.isOpen),
+        .windows.some((item) => item.id === "lab" && item.isOpen),
     ).toBe(true);
 
     expect(document.querySelector('[data-mode-boot="engineer"]')).toBeNull();
@@ -136,6 +136,23 @@ describe("actions shared by the Palette and the Terminal", () => {
     expect(
       document.querySelector('[data-mode-boot="engineer"]'),
     ).not.toBeNull();
+  });
+
+  it("keeps the retired Foundation window out of the Terminal and Palette", async () => {
+    const user = await openTerminal();
+    expect(registered().some((c) => c.id === "foundation.open")).toBe(false);
+    await type(user, "open foundation");
+    expect(
+      screen.getByText(/no app or project called "foundation"/i),
+    ).toBeTruthy();
+    expect(
+      useObservatoryStore.getState().windows.some((w) => w.id === "foundation"),
+    ).toBe(false);
+    await user.keyboard("{Control>}k{/Control}");
+    await user.type(screen.getByRole("combobox"), "foundation");
+    expect(
+      screen.queryByRole("option", { name: /Open Foundation/i }),
+    ).toBeNull();
   });
 
   it("opens a hosted project by id, as the Palette's live command does", async () => {

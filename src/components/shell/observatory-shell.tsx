@@ -73,12 +73,6 @@ import {
 } from "@/features/observatory-boot/boot-state";
 import { useObservatoryStore } from "@/state/use-observatory-store";
 
-const PLACEHOLDER_WINDOW = {
-  id: "foundation",
-  title: "Foundation",
-  appId: "foundation",
-};
-
 const CONTACT_WINDOW = {
   id: "contact",
   title: "Contact",
@@ -681,18 +675,6 @@ export function ObservatoryShell() {
   );
   useShellCommand(resetCommand);
 
-  const foundationCommand = useMemo(
-    () => ({
-      id: "foundation.open",
-      label: "Open Foundation",
-      description: "Open the placeholder application window.",
-      keywords: ["foundation", "window", "shell"],
-      execute: () => openWithinLimit(PLACEHOLDER_WINDOW),
-    }),
-    [openWithinLimit],
-  );
-  useShellCommand(foundationCommand);
-
   const chromeReady = observatoryBootComplete && mode !== null;
   const showPanels = mode === "recruiter" && recruiterBootComplete;
 
@@ -883,21 +865,6 @@ export function ObservatoryShell() {
               );
             })
           : null}
-
-        {observatoryBootComplete ? (
-          <WindowManager windowId={PLACEHOLDER_WINDOW.id}>
-            <div className="space-y-3">
-              <p className="text-sm text-observatory-ink">
-                Placeholder application surface.
-              </p>
-              <p className="text-xs leading-5 text-observatory-muted">
-                This window exists only to prove the shared lifecycle contract.
-                Project knowledge and mode-specific behavior do not belong in
-                the shell.
-              </p>
-            </div>
-          </WindowManager>
-        ) : null}
       </div>
 
       {observatoryBootComplete ? (
