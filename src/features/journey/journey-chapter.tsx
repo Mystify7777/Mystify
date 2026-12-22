@@ -16,6 +16,13 @@ const ACTION_STYLE = {
   outlineColor: "hsl(var(--story-hue, 262) 80% 76%)",
 };
 
+const profileSources: Record<string, string> = {
+  "Master Context v2 §5.1": "Profile · Engineering principles",
+  "Master Context v2 §5.2": "Profile · Project scope",
+  "Master Context v2 §5.3": "Profile · Project lessons",
+  "Master Context v2 §5.4": "Profile · Emerging patterns",
+};
+
 /** What a statement rests on, shown with the statement and nowhere else. */
 function Source({ statement }: { statement: Statement }) {
   const source = statement.source;
@@ -25,7 +32,9 @@ function Source({ statement }: { statement: Statement }) {
       data-source=""
       className="mt-1 block font-mono text-[10px] text-observatory-muted/80"
     >
-      {provenanceLabel(source)}
+      {source.kind === "AUTHORED" && profileSources[source.ref]
+        ? "Authored · " + profileSources[source.ref]
+        : provenanceLabel(source)}
     </span>
   );
 }

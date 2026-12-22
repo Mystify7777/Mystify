@@ -1,3 +1,4 @@
+import { PROFILE_LINKS } from "@/data/profile/links";
 import type { RegistryCounts } from "@/data/registry/store";
 import type { ProjectRecord } from "@/data/registry/types";
 
@@ -25,7 +26,7 @@ export const RECRUITER_CREDENTIALS = [
   },
   {
     label: "Credential",
-    value: "CGPA 8.4 · SIH 2024 Finalist",
+    value: "CGPA 8.4 · SIH 2024 Software Grand Finale Participant",
   },
 ] as const;
 
@@ -38,13 +39,7 @@ export const CATEGORY_INTEGRITY = {
 export const RECRUITER_CONTACT = {
   headline: "Interested in working together?",
   responseTime: "Typically within 48 hours",
-  links: [
-    {
-      label: "LinkedIn",
-      href: "https://www.linkedin.com/in/aryan-kumar-mystify7777",
-    },
-    { label: "GitHub", href: "https://github.com/Mystify7777" },
-  ],
+  links: PROFILE_LINKS,
 } as const;
 
 export function getRecruiterQuickSignals(counts: RegistryCounts) {

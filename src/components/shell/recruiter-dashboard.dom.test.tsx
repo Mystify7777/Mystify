@@ -65,9 +65,20 @@ describe("recruiter dashboard actions", () => {
     },
   );
 
-  it("opens the contact form ready to type in", async () => {
+  it("offers only direct links without delivery", async () => {
     const user = userEvent.setup();
     render(<ObservatoryShell />);
+    await user.click(
+      screen.getByRole("button", { name: /Start conversation/ }),
+    );
+    const card = within(screen.getByRole("region", { name: "Contact" }));
+    expect(card.queryByRole("textbox")).toBeNull();
+    expect(card.getByRole("link", { name: "LinkedIn" })).toBeTruthy();
+    expect(card.getByRole("link", { name: "GitHub" })).toBeTruthy();
+  });
+  it("opens the contact form ready to type in", async () => {
+    const user = userEvent.setup();
+    render(<ObservatoryShell delivery="inbox" />);
 
     await user.click(
       screen.getByRole("button", { name: /Start conversation/ }),
@@ -75,4 +86,19 @@ describe("recruiter dashboard actions", () => {
 
     expect(screen.getByRole("textbox", { name: "Message" })).toBeTruthy();
   });
+});
+
+it("offers three named social shortcuts in the portfolio navigation", () => {
+  render(<ObservatoryShell />);
+  const group = within(screen.getByRole("group", { name: "Social profiles" }));
+  for (const [name, url] of [
+    ["GitHub", "https://github.com/Mystify7777"],
+    ["LinkedIn", "https://www.linkedin.com/in/aryan-kumar-mystify7777"],
+    ["Instagram", "https://www.instagram.com/primal._.chaos._.x/"],
+  ] as const) {
+    const link = group.getByRole("link", { name });
+    expect(link.getAttribute("href")).toBe(url);
+    expect(link.getAttribute("rel")).toContain("noopener");
+    expect(link.querySelector("svg")).toBeTruthy();
+  }
 });

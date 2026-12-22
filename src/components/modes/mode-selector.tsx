@@ -490,9 +490,11 @@ export function ModeSelector() {
           <div
             aria-hidden="true"
             data-countdown-space
-            className="border-t border-transparent"
-            style={{ height: reservedHeight }}
-          />
+            className="flex items-center border-t px-5 font-mono text-[11px] uppercase tracking-[0.14em] text-observatory-muted sm:px-6 lg:px-8"
+            style={{ height: reservedHeight, borderColor: tint(accent, 30) }}
+          >
+            Automatic entry off
+          </div>
         ) : null}
         <p className="sr-only" role="status">
           {cancelled

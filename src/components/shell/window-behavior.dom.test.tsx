@@ -183,7 +183,10 @@ describe("floating windows (Explorer and Engineer)", () => {
     await user.keyboard("{ArrowRight}");
     expect(box(win("projects")).width).toBe(before.width + 16);
 
-    await user.keyboard("{ArrowLeft>200/}{ArrowUp>200/}");
+    // Cross each limit by one step without queuing hundreds of redundant key events.
+    const left = Math.ceil((before.width + 16 - 320) / 16) + 1;
+    const up = Math.ceil((before.height - 240) / 16) + 1;
+    await user.keyboard(`{ArrowLeft>${left}/}{ArrowUp>${up}/}`);
     expect(box(win("projects"))).toMatchObject({ width: 320, height: 240 });
   });
 
@@ -441,15 +444,15 @@ describe("the window limit", () => {
   async function openThreeInEngineer(user: ReturnType<typeof userEvent.setup>) {
     await user.click(dock().getByRole("button", { name: "Projects" }));
     await user.click(dock().getByRole("button", { name: "Profile" }));
-    await runCommand(user, "Foundation");
-    expect(showing()).toEqual(["projects", "profile", "foundation"]);
+    await runCommand(user, "Open Lab");
+    expect(showing()).toEqual(["projects", "profile", "lab"]);
   }
 
   it("is explained, and refuses the window, in Recruiter", async () => {
     const user = start("recruiter");
     await user.click(dock().getByRole("button", { name: "Projects" }));
     await user.click(dock().getByRole("button", { name: "Profile" }));
-    await runCommand(user, "Foundation");
+    await runCommand(user, "Open Lab");
 
     expect(showing()).toEqual(["projects", "profile"]);
     const dialog = screen.getByRole("dialog", { name: "Window limit reached" });
@@ -460,7 +463,7 @@ describe("the window limit", () => {
     const user = start("recruiter");
     await user.click(dock().getByRole("button", { name: "Projects" }));
     await user.click(dock().getByRole("button", { name: "Profile" }));
-    await runCommand(user, "Foundation");
+    await runCommand(user, "Open Lab");
 
     const dialog = screen.getByRole("dialog", { name: "Window limit reached" });
     await user.click(within(dialog).getByText(/up to 2 windows/));
@@ -475,7 +478,7 @@ describe("the window limit", () => {
     await openThreeInEngineer(user);
     act(() => store().setMode("recruiter"));
     // Switching minimizes the least recently used; the mode switch explains it.
-    expect(showing()).toEqual(["profile", "foundation"]);
+    expect(showing()).toEqual(["profile", "lab"]);
     await user.click(screen.getByRole("button", { name: "Got it" }));
     expect(store().notifications).toHaveLength(0);
 

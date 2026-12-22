@@ -2,7 +2,7 @@
 
 The Observatory remembers a few things about the visitor in their own browser. **Reset Observatory** is the command that forgets all of them, so the next screen is a genuine first visit. It is run only by the visitor, from the command palette, after a confirmation. Nothing else triggers it: not a mode switch, not navigation, not a reload.
 
-There is no backend. Everything below lives in the visitor's browser.
+Reset clears browser state only. When a visitor opts in, `observatory.analytics` holds a random browser ID and expiry in local storage. Reset clears that key and stops further collection. Existing server samples and separately submitted feedback follow the [insights retention policy](engineering/insights.md).
 
 ## What is visitor-owned
 
@@ -44,7 +44,7 @@ The first visit also begins with the "Best in full screen" prompt. It is part of
 
 - **Index and Explorer discovery progress.** `DiscoveryState` exists as a type in `features/observatory-index` (#126 will persist it) but nothing stores it yet. When it does, its key goes in the list (below). The guard test makes sure that cannot be forgotten.
 - Dismissed notifications, contact form drafts, window positions and sizes: all held in memory only (component state or the stores above), never in storage. The full page load that ends the reset clears them.
-- IndexedDB, caches, service workers, cookies: the Observatory uses none.
+- The portfolio stores no visitor preferences in cookies, IndexedDB, caches or service workers. GitHub sign-in uses authentication cookies. Use **Sign out** on `/owner` to end that session separately.
 
 ## Related, and not the same thing
 

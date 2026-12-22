@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
+import { SocialLinks } from "./social-links";
 import { ChaosGate } from "@/components/shell/chaos";
 import { ChaosPanel } from "@/components/shell/chaos-panel";
 import { CommandPalette } from "@/components/shell/command-palette";
@@ -25,6 +26,8 @@ import {
   type DesktopIcon,
 } from "@/components/shell/desktop-icons";
 import { useWindowBudget } from "@/components/shell/use-window-budget";
+import { SummaryCommand } from "@/features/insights/summary-overlay";
+import { VisitorTools } from "@/features/insights/visitor-tools";
 import { ModalOverlay } from "@/components/shell/modal-overlay";
 import { resetObservatory } from "@/components/shell/reset-observatory";
 import { ResetObservatoryDialog } from "@/components/shell/reset-observatory-dialog";
@@ -71,12 +74,6 @@ import {
 } from "@/features/observatory-boot/boot-state";
 import { useObservatoryStore } from "@/state/use-observatory-store";
 
-const PLACEHOLDER_WINDOW = {
-  id: "foundation",
-  title: "Foundation",
-  appId: "foundation",
-};
-
 const CONTACT_WINDOW = {
   id: "contact",
   title: "Contact",
@@ -100,7 +97,9 @@ function launchTitle(appId: string, mode: ObservatoryMode | null): string {
   return app ? appTitle(app, mode) : appId;
 }
 
-export function ObservatoryShell() {
+export function ObservatoryShell({
+  delivery = null,
+}: { delivery?: "inbox" | "webhook" | null } = {}) {
   const mode = useObservatoryStore((state) => state.mode);
   const hydrateMode = useObservatoryStore((state) => state.hydrateMode);
   const setMode = useObservatoryStore((state) => state.setMode);
@@ -124,6 +123,13 @@ export function ObservatoryShell() {
   // a window is open, since the dock is where that window is found again.
   const showDock = mode !== null || windows.some((item) => item.isOpen);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const showSummary =
+    process.env.NEXT_PUBLIC_SUMMARY_ENABLED === "true" &&
+    (mode === "engineer" || mode === "explorer");
+  useEffect(() => {
+    if (!showSummary) setSummaryOpen(false);
+  }, [showSummary]);
   // Reset Observatory asks first; nothing is cleared until this is confirmed.
   const [resetPending, setResetPending] = useState(false);
   // "checking" keeps the intro out of the server markup, so a returning
@@ -676,24 +682,12 @@ export function ObservatoryShell() {
   );
   useShellCommand(resetCommand);
 
-  const foundationCommand = useMemo(
-    () => ({
-      id: "foundation.open",
-      label: "Open Foundation",
-      description: "Open the placeholder application window.",
-      keywords: ["foundation", "window", "shell"],
-      execute: () => openWithinLimit(PLACEHOLDER_WINDOW),
-    }),
-    [openWithinLimit],
-  );
-  useShellCommand(foundationCommand);
-
   const chromeReady = observatoryBootComplete && mode !== null;
   const showPanels = mode === "recruiter" && recruiterBootComplete;
 
   return (
     <main
-      className={`relative isolate overflow-x-clip bg-observatory-surface font-sans text-observatory-ink ${observatoryBootComplete ? "min-h-screen" : "observatory-boot-shell"}`}
+      className={`relative isolate overflow-x-clip bg-observatory-surface font-sans text-observatory-ink ${showPanels ? "h-dvh" : observatoryBootComplete ? "min-h-screen" : "observatory-boot-shell"}`}
     >
       {observatoryBootComplete && (
         <ChaosGate id="background">
@@ -710,7 +704,7 @@ export function ObservatoryShell() {
       />
 
       <div
-        className={`relative ${observatoryBootComplete ? "min-h-[calc(100vh-2rem)]" : ""}`}
+        className={`relative ${showPanels ? "h-[calc(100dvh-2rem-var(--shell-bottom))] [@media(pointer:coarse)]:h-[calc(100dvh-2.5rem-var(--shell-bottom))] overflow-y-auto scroll-py-4" : observatoryBootComplete ? "min-h-[calc(100vh-2rem)]" : ""}`}
       >
         {intro === "checking" ? null : intro === "prompt" ? (
           <FullscreenPrompt onDone={startIntro} />
@@ -722,7 +716,7 @@ export function ObservatoryShell() {
               ref={surfaceRef}
               data-shell-surface
               tabIndex={-1}
-              className={`relative mx-auto flex min-h-[calc(100vh-2rem)] items-center justify-center has-[[data-desktop-icons]]:items-start gap-4 p-4 pb-[calc(var(--shell-bottom,5rem)+1rem)] outline-none sm:p-8 sm:pb-[calc(var(--shell-bottom,5rem)+1rem)] ${showPanels ? "max-w-[96rem]" : "max-w-7xl"}`}
+              className={`relative mx-auto flex items-center justify-center has-[[data-desktop-icons]]:items-start gap-4 p-4 outline-none sm:p-8 ${showPanels ? "min-h-full max-w-[96rem]" : "min-h-[calc(100vh-2rem)] max-w-7xl pb-[calc(var(--shell-bottom,5rem)+1rem)] sm:pb-[calc(var(--shell-bottom,5rem)+1rem)]"}`}
             >
               {showPanels ? (
                 <div className="hidden w-52 shrink-0 space-y-3 self-start xl:block">
@@ -755,7 +749,22 @@ export function ObservatoryShell() {
                   />
                 ) : (
                   <div className="space-y-4">
-                    <nav aria-label="Portfolio" className="flex justify-end">
+                    <nav
+                      aria-label="Portfolio"
+                      className={`flex flex-wrap gap-2 ${mode === "recruiter" ? "justify-center" : "justify-end pl-32"}`}
+                    >
+                      <SocialLinks />
+                      {process.env.NEXT_PUBLIC_INSIGHTS_ENABLED === "true" && (
+                        <VisitorTools
+                          mode={mode}
+                          project={requestedProjectId}
+                          palette={paletteOpen}
+                          paused={
+                            resetPending || summaryOpen || Boolean(notice)
+                          }
+                          buttonClass={SHELL_BUTTON}
+                        />
+                      )}
                       <button
                         type="button"
                         className={SHELL_BUTTON}
@@ -841,7 +850,7 @@ export function ObservatoryShell() {
 
         {observatoryBootComplete ? (
           <WindowManager windowId={CONTACT_WINDOW.id}>
-            <RecruiterContactCard defaultOpen />
+            <RecruiterContactCard delivery={delivery} defaultOpen />
           </WindowManager>
         ) : null}
 
@@ -864,21 +873,6 @@ export function ObservatoryShell() {
               );
             })
           : null}
-
-        {observatoryBootComplete ? (
-          <WindowManager windowId={PLACEHOLDER_WINDOW.id}>
-            <div className="space-y-3">
-              <p className="text-sm text-observatory-ink">
-                Placeholder application surface.
-              </p>
-              <p className="text-xs leading-5 text-observatory-muted">
-                This window exists only to prove the shared lifecycle contract.
-                Project knowledge and mode-specific behavior do not belong in
-                the shell.
-              </p>
-            </div>
-          </WindowManager>
-        ) : null}
       </div>
 
       {observatoryBootComplete ? (
@@ -932,6 +926,9 @@ export function ObservatoryShell() {
               }
             />
           ) : null}
+          {showSummary && (
+            <SummaryCommand open={summaryOpen} onChange={setSummaryOpen} />
+          )}
           {resetPending ? (
             <ResetObservatoryDialog
               onCancel={() => setResetPending(false)}

@@ -103,11 +103,6 @@ const ACCENT: Record<
   },
 };
 
-// In the locked design but not built. Listed so the gap is visible, never
-// presented as working. Empty now that the Assistant is a registered app; add a
-// launcher here again for any future placeholder.
-const NOT_BUILT: readonly { id: IconName; title: string }[] = [];
-
 export const ICON_FOR: Record<string, IconName> = {
   "engine-room": "engine",
   discover: "search",
@@ -134,11 +129,6 @@ const ORDER = [
   "assistant",
   "trash",
 ];
-
-type Notice = "engine-room" | (typeof NOT_BUILT)[number]["title"];
-
-// Built, but only for Engineer. Locked elsewhere, with a way to switch.
-const ENGINEER_ONLY = new Set<Notice>(["engine-room"]);
 
 // Hover names. Only the name changes with the mode; no counts or statuses
 // are shown, because the dock has no live data to back them. Trash's names come
@@ -256,7 +246,7 @@ export function Dock({
   );
   const restoreWindow = useObservatoryStore((state) => state.restoreWindow);
   const focusWindow = useObservatoryStore((state) => state.focusWindow);
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const [notice, setNotice] = useState(false);
   const noticeRef = useRef<HTMLDivElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const primaryRef = useRef<HTMLButtonElement>(null);
@@ -394,15 +384,15 @@ export function Dock({
   };
 
   const dismiss = () => {
-    setNotice(null);
+    setNotice(false);
     openerRef.current?.focus();
   };
-  const explain = (next: Notice, opener: HTMLElement) => {
+  const explainRestriction = (opener: HTMLElement) => {
     openerRef.current = opener;
-    setNotice(next);
+    setNotice(true);
   };
 
-  useEffect(() => setNotice(null), [mode]);
+  useEffect(() => setNotice(false), [mode]);
   useEffect(() => {
     clearTimeout(tipTimer.current);
     setTip(null);
@@ -435,14 +425,14 @@ export function Dock({
     primaryRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      setNotice(null);
+      setNotice(false);
       openerRef.current?.focus();
     };
     const onPointer = (event: PointerEvent) => {
       const target = event.target as Node;
       if (noticeRef.current?.contains(target)) return;
       if (openerRef.current?.contains(target)) return;
-      setNotice(null);
+      setNotice(false);
     };
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onPointer);
@@ -489,7 +479,6 @@ export function Dock({
     active: `${id}-active`,
     open: `${id}-open`,
     restricted: `${id}-restricted`,
-    unbuilt: `${id}-unbuilt`,
     reorder: `${id}-reorder`,
   };
 
@@ -516,7 +505,7 @@ export function Dock({
         aria-describedby={state === "none" ? undefined : describe[state]}
         className={look(state === "active")}
         onClick={() => {
-          setNotice(null);
+          setNotice(false);
           markAppRead(windowId);
           onOpen();
         }}
@@ -563,8 +552,8 @@ export function Dock({
           aria-describedby={available ? undefined : describe.restricted}
           className={available ? look(active) : `${BUTTON} ${BLOCKED}`}
           onClick={(event) => {
-            if (!available) return explain("engine-room", event.currentTarget);
-            setNotice(null);
+            if (!available) return explainRestriction(event.currentTarget);
+            setNotice(false);
             onOpenEngineRoom();
           }}
         >
@@ -585,27 +574,7 @@ export function Dock({
         </button>
       );
     }
-    const missing = NOT_BUILT.find((item) => item.id === entryId);
-    if (!missing) return null;
-    return (
-      <button
-        key={entryId}
-        type="button"
-        data-state="unavailable"
-        data-tip={`${tipName(entryId, missing.title)} · Not built yet`}
-        aria-disabled="true"
-        aria-haspopup="dialog"
-        aria-describedby={describe.unbuilt}
-        className={`${BUTTON} ${BLOCKED}`}
-        onClick={(event) => explain(missing.title, event.currentTarget)}
-      >
-        <Face
-          icon={missing.id}
-          ring={`border-dashed border-white/15 ${DIM_RING}`}
-        />
-        {missing.title}
-      </button>
-    );
+    return null;
   };
 
   // Launchers the visitor may rearrange, in the default order. Trash stays
@@ -717,7 +686,6 @@ export function Dock({
         <span id={describe.active}>Active window</span>
         <span id={describe.open}>Open in the background</span>
         <span id={describe.restricted}>Available in Engineer mode</span>
-        <span id={describe.unbuilt}>Not built yet</span>
         <span id={describe.reorder}>
           Press Alt and the left or right arrow to rearrange. With a pointer,
           drag, or press and hold on a touch screen.
@@ -734,57 +702,42 @@ export function Dock({
           onBlur={(event) => {
             const next = event.relatedTarget;
             if (!next || next === openerRef.current) return;
-            if (!event.currentTarget.contains(next)) setNotice(null);
+            if (!event.currentTarget.contains(next)) setNotice(false);
           }}
         >
-          <p className={ENGINEER_ONLY.has(notice) ? "px-5" : undefined}>
-            {ENGINEER_ONLY.has(notice)
-              ? `Engine Room is available in ${MODE_GATEWAY_CONTENT.engineer.title} mode.`
-              : `${notice} isn't built yet.`}
+          <p className="px-5">
+            Engine Room is available in {MODE_GATEWAY_CONTENT.engineer.title}{" "}
+            mode.
           </p>
-          {ENGINEER_ONLY.has(notice) ? (
-            <div className="flex flex-col gap-2 font-mono">
-              <button
-                ref={primaryRef}
-                type="button"
-                className={`min-h-10 rounded-lg px-3 text-observatory-surface ${accent.solid}`}
-                onClick={() => {
-                  setMode("engineer");
-                  setNotice(null);
-                  (notice === "engine-room"
-                    ? engineRef.current
-                    : openerRef.current
-                  )?.focus();
-                }}
-              >
-                Switch Mode
-              </button>
-              <button
-                type="button"
-                className="min-h-10 rounded-lg border border-white/10 px-3 hover:bg-white/5"
-                onClick={dismiss}
-              >
-                Maybe Later
-              </button>
-              <button
-                type="button"
-                aria-label="Dismiss"
-                className="absolute right-1 top-0 h-8 w-8 rounded-lg text-base text-observatory-muted hover:bg-white/5"
-                onClick={dismiss}
-              >
-                ×
-              </button>
-            </div>
-          ) : (
+          <div className="flex flex-col gap-2 font-mono">
             <button
               ref={primaryRef}
               type="button"
-              className="min-h-10 rounded-lg border border-white/10 px-4 font-mono hover:bg-white/5"
+              className={`min-h-10 rounded-lg px-3 text-observatory-surface ${accent.solid}`}
+              onClick={() => {
+                setMode("engineer");
+                setNotice(false);
+                engineRef.current?.focus();
+              }}
+            >
+              Switch Mode
+            </button>
+            <button
+              type="button"
+              className="min-h-10 rounded-lg border border-white/10 px-3 hover:bg-white/5"
               onClick={dismiss}
             >
-              Close
+              Maybe Later
             </button>
-          )}
+            <button
+              type="button"
+              aria-label="Dismiss"
+              className="absolute right-1 top-0 h-8 w-8 rounded-lg text-base text-observatory-muted hover:bg-white/5"
+              onClick={dismiss}
+            >
+              ×
+            </button>
+          </div>
         </div>
       ) : null}
 
@@ -816,12 +769,15 @@ export function Dock({
         onFocus={(event) => {
           const button = (event.target as Element).closest("button");
           if (!button) return;
+          if (arcFlat && navRef.current?.contains(button)) {
+            button.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+          }
           stopRef.current = button;
           applyStops();
           if (!button.matches(":focus-visible")) return;
           showTip(button, 0);
           if (!reorder.isDragging()) ripple(button);
-          // Buttons that already describe themselves (locked, unbuilt) say
+          // Buttons that already describe themselves (locked) say
           // why in that description; only add a name they don't have.
           const text = button.dataset.tip ?? "";
           setAnnounce(
@@ -959,7 +915,7 @@ export function Dock({
                     ? "before"
                     : undefined
             }
-            style={fadeEdges(more)}
+            style={{ ...fadeEdges(more), scrollPaddingInline: 28 }}
             onScroll={readMore}
           >
             {orderedIds.map((entryId) => entry(entryId))}

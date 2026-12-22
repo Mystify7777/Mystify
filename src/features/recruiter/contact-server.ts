@@ -102,3 +102,12 @@ export function resetContactRateLimiter() {
   limiter = null;
   limiterKey = "";
 }
+
+export function contactDelivery(env: Env) {
+  if (env.CONTACT_DELIVERY === "inbox")
+    return env.INSIGHTS_DATABASE_URL && env.INSIGHTS_READER_URL
+      ? "inbox"
+      : null;
+  if (env.CONTACT_DELIVERY && env.CONTACT_DELIVERY !== "webhook") return null;
+  return parseWebhookUrl(env.CONTACT_WEBHOOK_URL) ? "webhook" : null;
+}

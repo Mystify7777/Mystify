@@ -175,7 +175,7 @@ export function DesktopIcons({
     >
       <p className="sr-only">{hint}</p>
       <ul
-        className={`flex h-full flex-col flex-wrap content-start gap-1 ${
+        className={`flex h-full flex-col content-start gap-1 max-md:pointer-events-auto max-md:overflow-y-auto md:flex-wrap ${
           side === "right" ? "content-end" : ""
         }`}
       >

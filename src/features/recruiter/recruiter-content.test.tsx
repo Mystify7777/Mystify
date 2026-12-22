@@ -38,7 +38,7 @@ describe("recruiter content contracts", () => {
       },
       {
         label: "Credential",
-        value: "CGPA 8.4 · SIH 2024 Finalist",
+        value: "CGPA 8.4 · SIH 2024 Software Grand Finale Participant",
       },
     ]);
     expect(RECRUITER_IDENTITY.thesis).toContain(

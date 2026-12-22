@@ -50,6 +50,7 @@ export const SKY_GROUPS: readonly SkyGroup[] = [
 export const DECLARED_GROUP: Readonly<Record<string, SkyGroupId>> = {
   palette: "wayfinding",
   live: "wayfinding",
+  insights: "instruments",
   replay: "instruments",
   "reset-intro": "instruments",
 };

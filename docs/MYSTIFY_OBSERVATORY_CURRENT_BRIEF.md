@@ -8,6 +8,8 @@
 
 > This is the current working brief for product direction and implementation. It is not a constitution, a complete architecture specification, or proof that every described feature exists. Repository reality records what was present at the snapshot commit; product direction records the user's current decisions. Where they differ, preserve the product decision and record the implementation gap.
 
+> **19 December 2026 update.** The owner has moved visitor measurement and feedback into the first release. The [deployment roadmap](deployment-roadmap.md) supersedes the original backend deferral below. Keep portfolio facts and discovery state independent of reporting.
+
 ## 1. Product definition
 
 Mystify Observatory is a portfolio website presented as an interactive observatory environment. It should make Aryan Kumar's engineering work easy to evaluate, explore, and inspect.

@@ -65,7 +65,7 @@ export function useIsDesktop() {
 }
 
 const CONTROL =
-  "flex h-7 w-7 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 items-center justify-center rounded hover:bg-white/10 hover:text-observatory-ink focus-visible:outline focus-visible:outline-1";
+  "flex h-11 w-11 shrink-0 sm:h-7 sm:w-7 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 items-center justify-center rounded hover:bg-white/10 hover:text-observatory-ink focus-visible:outline focus-visible:outline-1";
 
 const ARROWS: Record<string, readonly [number, number]> = {
   ArrowLeft: [-KEY_STEP, 0],
@@ -504,7 +504,7 @@ function Frame({
         onPointerDown={() => focusWindow(item.id)}
         onFocus={() => focusWindow(item.id)}
       >
-        <div className="flex h-9 [@media(pointer:coarse)]:h-11 shrink-0 items-center justify-between gap-2 border-b border-white/10 pl-3 pr-1 font-mono text-[11px] text-observatory-muted">
+        <div className="flex h-11 sm:h-9 [@media(pointer:coarse)]:h-11 shrink-0 items-center justify-between gap-2 border-b border-white/10 pl-3 pr-1 font-mono text-[11px] text-observatory-muted">
           {movable ? (
             <button
               type="button"

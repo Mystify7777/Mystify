@@ -320,3 +320,23 @@ describe("contact card: keyboard", () => {
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
   });
 });
+
+it("reuses the inbox submission ID only for unchanged retries", async () => {
+  const mock = stubFetch(respond(503), respond(503), respond(200));
+  const user = userEvent.setup();
+  render(<RecruiterContactCard defaultOpen delivery="inbox" />);
+  await fillValid(user);
+  const button = screen.getByRole("button", { name: "Send message" });
+  await user.click(button);
+  await screen.findByRole("alert");
+  await user.click(button);
+  await user.type(screen.getByLabelText("Message"), " Revised");
+  await user.click(button);
+  await screen.findByText(/Message sent/);
+  const ids = mock.mock.calls.map(
+    (call) => JSON.parse(call[1].body).submissionId,
+  );
+  expect(ids[0]).toBeTruthy();
+  expect(ids[1]).toBe(ids[0]);
+  expect(ids[2]).not.toBe(ids[1]);
+});

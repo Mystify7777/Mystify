@@ -60,6 +60,27 @@ describe("gateway auto-entry", () => {
     expect(useObservatoryStore.getState().mode).toBeNull();
   });
 
+  it("keeps countdown space until the first Enter click completes", () => {
+    render(<ModeSelector />);
+    const button = screen.getByRole("button", { name: /^Enter Recruiter/ });
+    measureCountdownRow(42);
+    fireEvent.pointerDown(button);
+    expect(space()?.textContent).toBe("Automatic entry off");
+    expect(useObservatoryStore.getState().mode).toBeNull();
+    fireEvent.pointerUp(button);
+    fireEvent.click(button);
+    expect(useObservatoryStore.getState().mode).toBe("recruiter");
+  });
+
+  it("does not enter on a cancelled touch", () => {
+    render(<ModeSelector />);
+    const button = screen.getByRole("button", { name: /^Enter Recruiter/ });
+    fireEvent.pointerDown(button, { pointerType: "touch" });
+    fireEvent.pointerCancel(button);
+    tick(10);
+    expect(useObservatoryStore.getState().mode).toBeNull();
+  });
+
   it("stops when the visitor clicks or taps", () => {
     render(<ModeSelector />);
     tick(3);
@@ -141,14 +162,14 @@ describe("gateway layout when the countdown is cancelled", () => {
     expect((space() as HTMLElement).style.height).toBe("41.5px");
   });
 
-  it("is hidden from assistive technology, text-free and not animated", () => {
+  it("is hidden from assistive technology, visibly labelled and not animated", () => {
     measureCountdownRow(42);
     render(<ModeSelector />);
     fireEvent.pointerDown(screen.getByRole("radio", { name: /Explorer/ }));
 
     const reserved = space() as HTMLElement;
     expect(reserved.getAttribute("aria-hidden")).toBe("true");
-    expect(reserved.textContent).toBe("");
+    expect(reserved.textContent).toBe("Automatic entry off");
     expect(reserved.className).not.toMatch(/transition|animate/);
     // The cancellation is still announced, once, through the status region.
     expect(screen.getByRole("status").textContent).toContain("cancelled");

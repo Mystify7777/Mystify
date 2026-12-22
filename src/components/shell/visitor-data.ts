@@ -1,3 +1,4 @@
+import { CONSENT_KEY } from "@/features/insights/measurement";
 import { useChaos } from "@/components/shell/chaos";
 import {
   BACKGROUND_STORAGE_KEY,
@@ -56,6 +57,11 @@ const INTROS_REMEMBERED =
   "which opening animations and entrances you have already seen";
 
 export const VISITOR_STORAGE_KEYS: readonly OwnedKey[] = [
+  {
+    key: CONSENT_KEY,
+    area: "local",
+    remembers: "your usage statistics preference and random browser ID",
+  },
   {
     key: MODE_STORAGE_KEY,
     area: "local",

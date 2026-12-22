@@ -1,3 +1,4 @@
+import { saveContact } from "@mystify/insights/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/contact/route";
 import {
@@ -6,6 +7,7 @@ import {
   resetContactRateLimiter,
 } from "@/features/recruiter/contact-server";
 
+vi.mock("@mystify/insights/server", () => ({ saveContact: vi.fn() }));
 const WEBHOOK = "https://hook.example/contact";
 const valid = {
   name: "Ada Lovelace",
@@ -34,6 +36,8 @@ const upstreamOk = () =>
 
 beforeEach(() => {
   resetContactRateLimiter();
+  vi.stubEnv("CONTACT_DELIVERY", "webhook");
+  vi.mocked(saveContact).mockReset();
   vi.stubEnv("CONTACT_WEBHOOK_URL", WEBHOOK);
 });
 
@@ -388,5 +392,43 @@ describe("POST /api/contact: delivery", () => {
 
     expect(signal?.aborted).toBe(true);
     expect((await pending).status).toBe(502);
+  });
+});
+
+describe("private contact inbox", () => {
+  beforeEach(() => {
+    vi.stubEnv("CONTACT_DELIVERY", "inbox");
+    vi.stubEnv("INSIGHTS_DATABASE_URL", "writer");
+    vi.stubEnv("INSIGHTS_READER_URL", "reader");
+  });
+  it("requires a submission ID, stores trimmed fields only and bypasses webhook", async () => {
+    const send = upstreamOk();
+    const submissionId = crypto.randomUUID();
+    expect((await post(valid)).status).toBe(400);
+    expect(
+      (
+        await post({
+          ...valid,
+          submissionId,
+          name: " Ada Lovelace ",
+          extra: true,
+        })
+      ).status,
+    ).toBe(200);
+    expect(saveContact).toHaveBeenCalledExactlyOnceWith(submissionId, valid);
+    expect(send).not.toHaveBeenCalled();
+  });
+  it("never forwards or claims success on configuration and storage errors", async () => {
+    const send = upstreamOk();
+    vi.mocked(saveContact).mockRejectedValue(new Error("private"));
+    const response = await post({
+      ...valid,
+      submissionId: crypto.randomUUID(),
+    });
+    expect(response.status).toBe(503);
+    expect(await response.text()).not.toContain("private");
+    vi.stubEnv("INSIGHTS_READER_URL", "");
+    expect((await post(valid)).status).toBe(503);
+    expect(send).not.toHaveBeenCalled();
   });
 });
