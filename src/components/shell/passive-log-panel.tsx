@@ -12,6 +12,28 @@ const PAGE_STEP = 10;
 /** The status strip the panel sits on (h-9). */
 const STRIP_PX = 36;
 
+/** Room kept clear above the panel for the top bar. */
+const TOP_CLEAR_PX = 56;
+/** Gap between the panel and the dock it clears. */
+const DOCK_GAP_PX = 4;
+/** Tailwind's `sm`: below it the dock can be tall enough to cover the log. */
+const NARROW_QUERY = "(max-width: 639px)";
+
+/**
+ * How far up from the screen bottom a narrow-screen panel must sit to clear
+ * the dock, or null when the panel can stay on the status strip (wide
+ * screens, or no dock on screen).
+ */
+function measureClearance(): number | null {
+  if (!window.matchMedia?.(NARROW_QUERY).matches) return null;
+  const dock = document.querySelector("[data-dock]");
+  if (!dock) return null;
+  const top = dock.getBoundingClientRect().top;
+  if (!top) return null;
+  const clearance = Math.ceil(window.innerHeight - top) + DOCK_GAP_PX;
+  return Math.max(clearance, STRIP_PX);
+}
+
 const clamp = (value: number) =>
   Math.min(MAX_PERCENT, Math.max(MIN_PERCENT, Math.round(value)));
 
@@ -41,6 +63,26 @@ export function PassiveLogPanel({
   const panelRef = useRef<HTMLElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
   const stuckToEnd = useRef(true);
+  const [clearance, setClearance] = useState<number | null>(null);
+
+  // On a narrow screen the dock stands over the lower part of the panel, so
+  // the panel is lifted to sit on top of it instead.
+  useLayoutEffect(() => {
+    const measure = () => setClearance(measureClearance());
+    measure();
+    window.addEventListener("resize", measure);
+    const dock = document.querySelector("[data-dock]");
+    const observer =
+      dock && typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(measure)
+        : null;
+    if (dock) observer?.observe(dock);
+    return () => {
+      window.removeEventListener("resize", measure);
+      observer?.disconnect();
+    };
+  }, []);
+  const bottom = clearance ?? STRIP_PX;
 
   useEffect(() => {
     logRef.current?.focus({ preventScroll: true });
@@ -89,7 +131,7 @@ export function PassiveLogPanel({
 
   const dragTo = (event: React.PointerEvent) => {
     if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
-    const available = window.innerHeight - event.clientY - STRIP_PX;
+    const available = window.innerHeight - event.clientY - bottom;
     setPercent(clamp((available / window.innerHeight) * 100));
   };
 
@@ -101,8 +143,13 @@ export function PassiveLogPanel({
       ref={panelRef}
       role="dialog"
       aria-label="System log, read-only"
-      style={{ height: `${percent}vh` }}
-      className="fixed inset-x-0 bottom-9 z-[940] flex flex-col border-t border-observatory-cyan/40 bg-observatory-surface/95 font-mono text-xs text-observatory-muted shadow-[0_-12px_32px_rgba(0,0,0,0.45)] backdrop-blur"
+      style={{
+        height: `${percent}vh`,
+        bottom,
+        maxHeight: `calc(100dvh - ${bottom + TOP_CLEAR_PX}px)`,
+      }}
+      data-clears-dock={clearance === null ? undefined : ""}
+      className="fixed inset-x-0 z-[940] flex flex-col border-t border-observatory-cyan/40 bg-observatory-surface/95 font-mono text-xs text-observatory-muted shadow-[0_-12px_32px_rgba(0,0,0,0.45)] backdrop-blur"
     >
       <div
         role="separator"
@@ -164,7 +211,7 @@ export function PassiveLogPanel({
           stuckToEnd.current =
             el.scrollHeight - el.scrollTop - el.clientHeight < 24;
         }}
-        className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-4 py-2 pb-20 focus-visible:outline focus-visible:outline-1 focus-visible:outline-observatory-cyan"
+        className={`min-h-0 flex-1 space-y-0.5 overflow-y-auto px-4 py-2 ${clearance === null ? "pb-20" : ""} focus-visible:outline focus-visible:outline-1 focus-visible:outline-observatory-cyan`}
       >
         {entries.length ? (
           entries.map((entry, index) => (

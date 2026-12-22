@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { provenanceLabel } from "@/features/profile/provenance-label";
 import { investigationsFor } from "@/features/engineer/engine-room/investigation/registry";
 import type {
   JourneyChapter,
@@ -31,9 +32,9 @@ function Source({ statement }: { statement: Statement }) {
       data-source=""
       className="mt-1 block font-mono text-[10px] text-observatory-muted/80"
     >
-      {source.kind === "REGISTRY"
-        ? `Project record · ${source.ref}`
-        : (profileSources[source.ref] ?? source.ref)}
+      {source.kind === "AUTHORED" && profileSources[source.ref]
+        ? "Authored · " + profileSources[source.ref]
+        : provenanceLabel(source)}
     </span>
   );
 }

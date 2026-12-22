@@ -78,9 +78,12 @@ describe("CommandPalette", () => {
     for (const option of screen.getAllByRole("option")) {
       expect(option.className).toContain("h-12");
     }
-    const title = screen.getByText("Open Projects");
-    expect(title.className).toContain("truncate");
-    expect(screen.getByText("Browse every project.").className).toContain(
+    // The row's own text is cut to one line; the full text is in the detail.
+    const row = screen.getByRole("option", { name: /Open Projects/ });
+    expect(within(row).getByText("Open Projects").className).toContain(
+      "truncate",
+    );
+    expect(within(row).getByText("Browse every project.").className).toContain(
       "truncate",
     );
   });
@@ -290,7 +293,14 @@ describe("CommandPalette", () => {
       expect(within(recent).getByText("Open Lab")).toBeTruthy();
       expect(within(recent).getByText("now")).toBeTruthy();
 
-      await user.click(within(recent).getByRole("button", { name: "Clear" }));
+      // Clear is a control beside the list, not inside the Recent group.
+      expect(within(recent).queryByRole("button")).toBeNull();
+      await user.tab({ shift: true });
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Clear recent commands" }),
+      );
+      await user.keyboard("{Enter}");
+      expect(document.activeElement).toBe(box());
       expect(
         screen.queryByRole("group", { name: "Recent commands" }),
       ).toBeNull();
@@ -397,5 +407,264 @@ describe("CommandPalette", () => {
         "dialog",
       );
     });
+  });
+});
+
+describe("CommandPalette ARIA structure", () => {
+  const stubNarrow = (matches: boolean) =>
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn(() => ({
+        matches,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    );
+  const many: CommandAction[] = [
+    { id: "lab.refresh", label: "Refresh Lab", execute: vi.fn() },
+    { id: "shell.reset", label: "Reset layout", execute: vi.fn() },
+    {
+      id: "lab.sector",
+      label: "Sector #####",
+      type: "DIS",
+      unavailable: "locked",
+      execute: vi.fn(),
+    },
+  ];
+  const listbox = () => screen.getByRole("listbox", { name: "Actions" });
+  const detail = () => document.querySelector("[data-active-detail]");
+
+  /**
+   * What axe's aria-required-children rule asks of a listbox: it owns options,
+   * directly or through groups, and nothing else that is exposed. Groups hold
+   * options and a hidden title, no controls.
+   */
+  function expectOnlyOptions(list: HTMLElement) {
+    expect(list.querySelector("button, input, a, [role='status']")).toBeNull();
+    for (const child of Array.from(list.children)) {
+      expect(child.getAttribute("role"), child.outerHTML).toBe("group");
+      for (const inner of Array.from(child.children)) {
+        const exposed = inner.getAttribute("aria-hidden") !== "true";
+        if (exposed) expect(inner.getAttribute("role")).toBe("option");
+      }
+    }
+  }
+
+  it.each([
+    ["wide", false],
+    ["narrow", true],
+  ])("keeps controls out of the listbox (%s)", async (_, narrow) => {
+    const user = userEvent.setup();
+    stubNarrow(narrow);
+    setup("recruiter", many);
+    // Something recent, so the Clear control exists too.
+    const first = render(<CommandPalette open onClose={() => {}} />);
+    await user.click(screen.getByRole("option", { name: /Open Lab/ }));
+    first.unmount();
+    render(<CommandPalette open onClose={() => {}} />);
+
+    expectOnlyOptions(listbox());
+    expect(
+      screen.getByRole("button", { name: "Clear recent commands" }),
+    ).toBeTruthy();
+    expect(
+      listbox().contains(
+        screen.getByRole("button", { name: "Clear recent commands" }),
+      ),
+    ).toBe(false);
+  });
+
+  it.each(["recruiter", "explorer", "engineer"] as const)(
+    "has only options and groups in the listbox in %s",
+    (mode) => {
+      stubNarrow(false);
+      setup(mode, many);
+      render(<CommandPalette open onClose={() => {}} />);
+      expectOnlyOptions(listbox());
+    },
+  );
+
+  it("names each group from its hidden title, and still reads the options", () => {
+    stubNarrow(false);
+    setup("recruiter", many);
+    render(<CommandPalette open onClose={() => {}} />);
+
+    const group = screen.getByRole("group", { name: "Navigation commands" });
+    expect(group.querySelector("[aria-hidden='true']")).not.toBeNull();
+    expect(within(group).getAllByRole("option").length).toBeGreaterThan(0);
+  });
+
+  it("puts the collapse toggles in a labelled control group beside the list", async () => {
+    const user = userEvent.setup();
+    stubNarrow(true);
+    setup("recruiter", many);
+    render(<CommandPalette open onClose={() => {}} />);
+
+    const controls = screen.getByRole("group", { name: "Category controls" });
+    expect(controls.contains(listbox())).toBe(false);
+    const toggle = within(controls).getByRole("button", {
+      name: /Action commands/,
+    });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(within(listbox()).queryByText("Refresh Lab")).toBeNull();
+
+    await user.click(toggle);
+
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(within(listbox()).getByText("Refresh Lab")).toBeTruthy();
+    // It controls a group that is really in the list.
+    const target = document.getElementById(
+      toggle.getAttribute("aria-controls")!,
+    );
+    expect(target?.getAttribute("role")).toBe("group");
+    expect(listbox().contains(target)).toBe(true);
+    // Focus goes back to the search field, so the keys still work.
+    expect(document.activeElement).toBe(box());
+  });
+
+  it("offers no toggles on a wide screen or while searching", async () => {
+    const user = userEvent.setup();
+    stubNarrow(false);
+    setup("recruiter", many);
+    render(<CommandPalette open onClose={() => {}} />);
+    expect(
+      screen.queryByRole("group", { name: "Category controls" }),
+    ).toBeNull();
+    cleanup();
+
+    stubNarrow(true);
+    render(<CommandPalette open onClose={() => {}} />);
+    expect(
+      screen.getByRole("group", { name: "Category controls" }),
+    ).toBeTruthy();
+    await user.type(box(), "refresh");
+    expect(
+      screen.queryByRole("group", { name: "Category controls" }),
+    ).toBeNull();
+  });
+
+  it("lets Enter and Escape do their own job on a control", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    stubNarrow(true);
+    setup("recruiter", many);
+    render(<CommandPalette open onClose={onClose} />);
+    const toggle = screen.getByRole("button", { name: /Action commands/ });
+
+    // Enter on a control activates it; it does not run the selected command.
+    await user.tab({ shift: true });
+    const buttons = within(
+      screen.getByRole("group", { name: "Category controls" }),
+    ).getAllByRole("button");
+    for (let i = buttons.length - 1; i > buttons.indexOf(toggle); i--) {
+      await user.tab({ shift: true });
+    }
+    expect(document.activeElement).toBe(toggle);
+    await user.keyboard("{Enter}");
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(run).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+
+    // Escape still closes from there.
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the arrows, Enter and Tab working from the search field", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    stubNarrow(true);
+    setup("recruiter", many);
+    render(<CommandPalette open onClose={onClose} />);
+
+    await user.keyboard("{ArrowDown}{ArrowUp}{Enter}");
+    expect(run).toHaveBeenCalledOnce();
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("has no listbox, and says so, when nothing matches", async () => {
+    const user = userEvent.setup();
+    stubNarrow(false);
+    setup("explorer", many);
+    render(<CommandPalette open onClose={() => {}} />);
+    expect(box().getAttribute("aria-expanded")).toBe("true");
+
+    await user.type(box(), "zzzz");
+
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(box().getAttribute("aria-expanded")).toBe("false");
+    expect(box().hasAttribute("aria-controls")).toBe(false);
+    expect(screen.getByRole("status").textContent).toContain(
+      "The observatory finds nothing.",
+    );
+    expect(detail()).toBeNull();
+  });
+
+  it("drops the listbox, not its structure, when every category is collapsed", async () => {
+    const user = userEvent.setup();
+    stubNarrow(true);
+    setup("recruiter", many);
+    render(<CommandPalette open onClose={() => {}} />);
+
+    const first = screen.getAllByRole("button", { name: /\(\d+\)$/ })[0];
+    await user.click(first);
+
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(box().getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByRole("status").textContent).toContain("collapsed");
+    expect(first.hasAttribute("aria-controls")).toBe(false);
+
+    await user.click(first);
+    expect(
+      document.getElementById(first.getAttribute("aria-controls")!),
+    ).toBeTruthy();
+    expect(listbox()).toBeTruthy();
+    expect(box().getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("shows the whole description of the selected entry, and follows the selection", async () => {
+    const user = userEvent.setup();
+    const long =
+      "Opens the portfolio index with every project, grouped by how far along it is, including archived and planned work.";
+    stubNarrow(false);
+    setup("recruiter", [
+      {
+        id: "zzz.open",
+        label: "Open the Very Long Named Destination Window",
+        description: long,
+        execute: vi.fn(),
+      },
+    ]);
+    render(<CommandPalette open onClose={() => {}} />);
+
+    const row = (name: RegExp) => screen.getByRole("option", { name });
+    // The row cuts its text to one line...
+    expect(
+      within(row(/Open Projects/)).getByText("Browse every project.").className,
+    ).toContain("truncate");
+    // ...and the detail carries the selected entry in full.
+    expect(detail()!.textContent).toContain("Open Projects");
+    expect(detail()!.textContent).toContain("Browse every project.");
+
+    await user.keyboard("{End}");
+    expect(detail()!.textContent).toContain(long);
+    expect(detail()!.textContent).toContain(
+      "Open the Very Long Named Destination Window",
+    );
+    expect(detail()!.className).not.toContain("truncate");
+    expect(detail()!.querySelector(".truncate")).toBeNull();
+
+    await user.hover(row(/Open Lab/));
+    expect(detail()!.textContent).toContain("Open Lab");
+  });
+
+  it("hides the detail from assistive technology, since the option already says it", () => {
+    stubNarrow(false);
+    setup("recruiter", many);
+    render(<CommandPalette open onClose={() => {}} />);
+
+    expect(detail()!.getAttribute("aria-hidden")).toBe("true");
+    const option = screen.getByRole("option", { name: /Open Projects/ });
+    expect(option.textContent).toContain("Browse every project.");
   });
 });

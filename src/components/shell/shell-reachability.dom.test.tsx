@@ -41,7 +41,11 @@ afterEach(() => {
 });
 
 const dock = () =>
-  within(screen.getByRole("navigation", { name: "Applications" }));
+  within(
+    screen
+      .getByRole("navigation", { name: "Applications" })
+      .closest("[data-chrome-zone='bottom']") as HTMLElement,
+  );
 const projectsWindow = () => screen.queryByRole("region", { name: "Projects" });
 
 describe.each(MODE_ORDER)("shell entry points in %s mode", (mode) => {
@@ -117,9 +121,11 @@ describe("dock", () => {
     ).not.toBeNull();
   });
 
-  it("offers no launchers before a mode is chosen", () => {
+  it("offers no launchers before a mode is chosen, and no empty dock either", () => {
     render(<ObservatoryShell />);
 
-    expect(dock().queryByRole("button")).toBeNull();
+    expect(
+      screen.queryByRole("navigation", { name: "Applications" }),
+    ).toBeNull();
   });
 });

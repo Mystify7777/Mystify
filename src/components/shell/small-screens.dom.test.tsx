@@ -149,7 +149,10 @@ describe("the dock on a screen too narrow for it", () => {
 
     scrollTo(nav, { left: 0, width: 600, visible: 300 });
     expect(nav.dataset.more).toBe("after");
-    expect(nav.style.maskImage).toContain("calc(100% - 4.75rem - 28px)");
+    expect(nav.style.maskImage).toContain("calc(100% - 28px)");
+    const commands = screen.getByRole("button", { name: "Commands" });
+    expect(nav.contains(commands)).toBe(false);
+    expect(nav.closest("[data-dock]")?.contains(commands)).toBe(true);
 
     scrollTo(nav, { left: 120, width: 600, visible: 300 });
     expect(nav.dataset.more).toBe("both");

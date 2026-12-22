@@ -310,3 +310,37 @@ describe("direct project navigation", () => {
     expect(command("projects.open.cybershield")).toBeUndefined();
   });
 });
+
+describe("the dock at the gateway", () => {
+  const atGateway = () => {
+    window.localStorage.removeItem("observatory.mode");
+    act(() => useObservatoryStore.setState({ mode: null, windows: [] }));
+  };
+  const dock = () => screen.queryByRole("navigation", { name: "Applications" });
+
+  it("is left out when there is no mode and no window", async () => {
+    atGateway();
+    render(<ObservatoryShell />);
+    await screen.findByRole("radiogroup", { name: "Observatory perspectives" });
+    expect(dock()).toBeNull();
+    expect(screen.queryByText("no open windows")).toBeNull();
+  });
+
+  it("is kept at the gateway while a window is open", async () => {
+    atGateway();
+    act(() =>
+      useObservatoryStore
+        .getState()
+        .openWindow({ id: "demo", title: "Demo", appId: "demo" }),
+    );
+    render(<ObservatoryShell />);
+    await screen.findByRole("radiogroup", { name: "Observatory perspectives" });
+    expect(dock()).not.toBeNull();
+  });
+
+  it("is present in every mode, with or without windows", async () => {
+    render(<ObservatoryShell />);
+    await screen.findByRole("button", { name: "View Project: CyberShield" });
+    expect(dock()).not.toBeNull();
+  });
+});

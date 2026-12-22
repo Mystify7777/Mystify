@@ -223,7 +223,11 @@ export function ExplorerProjectDetail({
       </header>
       <ProjectScreens key={model.projectId} model={model} />
 
-      <ProjectVisualizationView visualization={visualization} mode={mode} />
+      <ProjectVisualizationView
+        visualization={visualization}
+        mode={mode}
+        onSelectProject={onSelectProject}
+      />
 
       {opening.entryQuestion || opening.thesis || opening.capability ? (
         <section aria-label="Overview" className="space-y-2">

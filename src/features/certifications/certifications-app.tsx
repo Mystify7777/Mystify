@@ -6,6 +6,7 @@ import { CERTIFICATIONS_ACCENT } from "@/features/certifications/accent";
 import {
   buildCertificationsView,
   type CredentialItem,
+  PROVENANCE_LABEL,
   type Provenance,
 } from "@/features/certifications/view-model";
 
@@ -19,7 +20,7 @@ function ProvenanceTag({ provenance }: { provenance?: Provenance }) {
       data-provenance={provenance.kind}
       className="mt-1 block font-mono text-[10px] text-observatory-muted"
     >
-      {provenance.kind} · {provenance.ref}
+      {PROVENANCE_LABEL[provenance.kind]}
     </span>
   );
 }
@@ -70,17 +71,15 @@ function CredentialRow({ item }: { item: CredentialItem }) {
       ) : null}
       {item.origin ? (
         <p className="mt-1 text-xs leading-5 text-observatory-muted">
-          {item.origin === "Master Context v2 · Appendix"
-            ? "Source · Personal credential records"
-            : `Recorded in ${item.origin}`}
+          {item.origin}
         </p>
       ) : null}
       {item.kind ? (
         <p className="mt-1 font-mono text-[10px] text-observatory-muted">
-          id {item.id} · kind {item.kind}
+          Record {item.id} · type {item.kind}
           {v.referenceId
-            ? ` · reference ${v.referenceId}`
-            : " · reference none"}
+            ? ` · verification reference ${v.referenceId}`
+            : " · no verification reference"}
         </p>
       ) : null}
       <ProvenanceTag provenance={item.provenance} />

@@ -1,233 +1,287 @@
-import React from "react";
+import React, { useId } from "react";
 import { MODE_ACCENT } from "@/features/projects/accent";
-import type { ProjectVisualization } from "@/features/projects/visualization";
+import {
+  arrangeVisualization,
+  type ProjectVisualization,
+  type VisualizationPlate,
+  type RenderedVisualizationNode,
+} from "@/features/projects/visualization";
 import type { ObservatoryMode } from "@/state/use-observatory-store";
-
-const WIDTH = 640;
-const HEIGHT = 280;
-const CX = WIDTH / 2;
-const CY = HEIGHT / 2;
-const RX = 235;
-const RY = 92;
-
-// Phones get their own geometry. Scaling the wide drawing down to a 390px
-// screen leaves its labels at about 5px, so this one is drawn near 1:1: the
-// project on top, its connections in two columns off a central spine.
-const NARROW_WIDTH = 320;
-const NARROW_CX = NARROW_WIDTH / 2;
-const NARROW_FIRST_ROW = 92;
-const NARROW_ROW_GAP = 40;
 
 interface ProjectVisualizationViewProps {
   visualization: ProjectVisualization;
   mode: ObservatoryMode;
+  /** Opens a neighbouring version's record. Without it, versions are text. */
+  onSelectProject?: (projectId: string) => void;
 }
 
-function NarrowDrawing({ visualization, mode }: ProjectVisualizationViewProps) {
-  const accent = MODE_ACCENT[mode];
-  const { nodes, center } = visualization;
-  const rowY = (index: number) =>
-    NARROW_FIRST_ROW + Math.floor(index / 2) * NARROW_ROW_GAP;
-  const lastRowY = rowY(nodes.length - 1);
+const LABEL =
+  "font-mono text-[11px] uppercase tracking-[0.16em] text-observatory-muted";
+const FOCUS =
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current";
+
+type Accent = (typeof MODE_ACCENT)[ObservatoryMode];
+
+interface RailStopProps {
+  /** The version, e.g. "v1". */
+  title: string;
+  /** What it is to this record. */
+  caption: string;
+  identifier: string | null;
+  current?: boolean;
+  accent: Accent;
+  onOpen?: () => void;
+  /** Accessible name for the link, when it is one. */
+  openLabel?: string;
+}
+
+function RailStop({
+  title,
+  caption,
+  identifier,
+  current,
+  accent,
+  onOpen,
+  openLabel,
+}: RailStopProps) {
+  const interactive = Boolean(onOpen);
+  const body = (
+    <span className="flex items-start gap-3 text-left sm:block sm:text-center">
+      <span
+        aria-hidden="true"
+        className={`mt-1 block h-3 w-3 shrink-0 rounded-full border-2 sm:mx-auto sm:mt-0 ${accent.text} ${
+          current
+            ? "bg-current ring-4 ring-current/20"
+            : "bg-observatory-surface"
+        }`}
+      />
+      <span className="min-w-0 sm:mt-2 sm:block">
+        <span
+          className={`block text-sm text-observatory-ink ${current ? "font-medium" : ""} ${interactive ? "underline-offset-4 group-hover:underline" : ""}`}
+        >
+          {title}
+        </span>
+        <span className="block text-xs text-observatory-muted">{caption}</span>
+        {identifier ? (
+          <span className="mt-0.5 block break-all font-mono text-[11px] text-observatory-muted">
+            {identifier}
+          </span>
+        ) : null}
+      </span>
+    </span>
+  );
 
   return (
-    <svg
-      data-layout="narrow"
-      viewBox={`0 0 ${NARROW_WIDTH} ${lastRowY + 24}`}
-      aria-hidden="true"
-      className="mx-auto block h-auto w-full max-w-[360px] sm:hidden"
+    <li
+      className="min-w-0 sm:shrink-0"
+      aria-current={current ? "true" : undefined}
     >
-      <line
-        x1={NARROW_CX}
-        y1={62}
-        x2={NARROW_CX}
-        y2={lastRowY}
-        className="stroke-white/15"
-      />
-      <circle
-        cx={NARROW_CX}
-        cy={24}
-        r={18}
-        className={`fill-observatory-panel ${accent.stroke}`}
-        strokeWidth={1.5}
-      />
-      <text
-        x={NARROW_CX}
-        y={57}
-        textAnchor="middle"
-        className="fill-observatory-ink text-[13px]"
-      >
-        {center.label}
-      </text>
+      {onOpen ? (
+        <button
+          type="button"
+          aria-label={openLabel}
+          onClick={onOpen}
+          className={`group block w-full rounded-md px-2 py-1 text-left hover:bg-white/5 sm:w-auto [@media(pointer:coarse)]:min-h-11 ${FOCUS} ${accent.text}`}
+        >
+          {body}
+        </button>
+      ) : (
+        <span className={`block px-2 py-1 ${accent.text}`}>{body}</span>
+      )}
+    </li>
+  );
+}
 
-      {nodes.map((node, index) => {
-        const side = index % 2 === 0 ? -1 : 1;
-        const y = rowY(index);
-        const textX = NARROW_CX + side * 22;
-
-        return (
-          <g key={node.id}>
-            <line
-              x1={NARROW_CX}
-              y1={y}
-              x2={NARROW_CX + side * 14}
-              y2={y}
-              className="stroke-white/15"
-            />
-            <circle
-              cx={NARROW_CX + side * 14}
-              cy={y}
-              r={4}
-              className={accent.fill}
-              opacity={0.85}
-            />
-            <text
-              y={y}
-              textAnchor={side < 0 ? "end" : "start"}
-              className="fill-observatory-ink text-[12px]"
-            >
-              <tspan x={textX}>{node.label}</tspan>
-              <tspan
-                x={textX}
-                dy={13}
-                className="fill-observatory-muted font-mono text-[10px]"
-              >
-                {node.tag}
-              </tspan>
-            </text>
-          </g>
-        );
-      })}
-    </svg>
+/** A line between two stops. The one thing in this figure that is a connection. */
+function RailLine() {
+  return (
+    <li
+      aria-hidden="true"
+      className="my-0.5 ml-[1.0625rem] h-5 w-px bg-white/25 sm:mx-0 sm:mb-0 sm:ml-0 sm:mt-[1.0625rem] sm:h-px sm:w-auto sm:min-w-6 sm:flex-1"
+    />
   );
 }
 
 /**
- * Primary visualization. The lens (summary / constellation / structure) is
- * chosen by mode upstream; this component only draws what the model contains.
- * The drawing is decorative, so the same content is exposed as a text list;
- * for the Structure lens that list is visible and carries registry ids, which
- * are too long to place legibly inside the drawing.
+ * Earlier version, this record, later version. It is the only relationship
+ * the registry records between things, so it is the only thing drawn as
+ * connected.
+ */
+function Lineage({
+  plate,
+  accent,
+  onSelectProject,
+}: {
+  plate: VisualizationPlate;
+  accent: Accent;
+  onSelectProject?: (projectId: string) => void;
+}) {
+  const { earlier, later } = plate;
+  if (!earlier && !later) return null;
+
+  const stop = (node: RenderedVisualizationNode, which: string) => (
+    <RailStop
+      title={node.label}
+      caption={node.tag}
+      identifier={node.identifier}
+      accent={accent}
+      onOpen={
+        onSelectProject && node.projectId
+          ? () => onSelectProject(node.projectId!)
+          : undefined
+      }
+      openLabel={`Open ${node.label}, the ${which} version`}
+    />
+  );
+
+  return (
+    <div>
+      <p className={LABEL}>Version history</p>
+      <ol
+        aria-label="Version lineage"
+        className="mt-3 flex flex-col sm:max-w-xl sm:flex-row sm:items-start sm:gap-1"
+      >
+        {earlier ? (
+          <>
+            {stop(earlier, "earlier")}
+            <RailLine />
+          </>
+        ) : null}
+        <RailStop
+          current
+          title={plate.version ?? plate.title}
+          caption="This record"
+          identifier={plate.lens === "structure" ? plate.title : null}
+          accent={accent}
+        />
+        {later ? (
+          <>
+            <RailLine />
+            {stop(later, "later")}
+          </>
+        ) : null}
+      </ol>
+    </div>
+  );
+}
+
+function Fact({ node }: { node: RenderedVisualizationNode }) {
+  return (
+    <dl className="min-w-0 rounded-lg border border-white/10 bg-white/[0.03] p-3">
+      <dt className={LABEL}>{node.tag}</dt>
+      <dd className="mt-1.5 text-base text-observatory-ink">{node.label}</dd>
+      {node.detail ? (
+        <dd className="mt-0.5 break-words font-mono text-xs text-observatory-muted">
+          {node.detail}
+        </dd>
+      ) : null}
+      {node.identifier ? (
+        <dd className="mt-1 font-mono text-[11px] text-observatory-muted">
+          {node.identifier}
+        </dd>
+      ) : null}
+    </dl>
+  );
+}
+
+function Technologies({
+  technologies,
+  hiddenCount,
+  label,
+  showIdentifiers,
+}: {
+  technologies: readonly RenderedVisualizationNode[];
+  hiddenCount: number;
+  label: string;
+  showIdentifiers: boolean;
+}) {
+  if (technologies.length === 0) return null;
+  return (
+    <div>
+      <p className={LABEL}>{label}</p>
+      <ul
+        aria-label="Technologies"
+        className={
+          showIdentifiers
+            ? "mt-2 grid grid-cols-[repeat(auto-fill,minmax(min(100%,11rem),1fr))] gap-2"
+            : "mt-2 flex flex-wrap gap-2"
+        }
+      >
+        {technologies.map((node) => (
+          <li
+            key={node.id}
+            className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-sm text-observatory-ink"
+          >
+            {node.label}
+            {node.identifier ? (
+              <span className="ml-2 font-mono text-[11px] text-observatory-muted">
+                {node.identifier}
+              </span>
+            ) : null}
+          </li>
+        ))}
+        {hiddenCount > 0 ? (
+          <li className="rounded-full border border-dashed border-white/15 px-3 py-1 text-sm text-observatory-muted">
+            +{hiddenCount} more
+          </li>
+        ) : null}
+      </ul>
+    </div>
+  );
+}
+
+/**
+ * What the registry records about the project, arranged by kind of fact.
+ * It does not draw the facts as a diagram: they are attributes, not parts of
+ * a system, and nothing connects them. Only version neighbours are linked.
  */
 export function ProjectVisualizationView({
   visualization,
   mode,
+  onSelectProject,
 }: ProjectVisualizationViewProps) {
   const accent = MODE_ACCENT[mode];
-  const { nodes, center, caption, hiddenCount } = visualization;
-
-  const placed = nodes.map((node, index) => {
-    const angle = -Math.PI / 2 + (2 * Math.PI * index) / nodes.length;
-    return {
-      node,
-      x: CX + RX * Math.cos(angle),
-      y: CY + RY * Math.sin(angle),
-      cos: Math.cos(angle),
-    };
-  });
+  const captionId = useId();
+  const plate = arrangeVisualization(visualization);
+  const technologyLabel = plate.technologies[0]?.tag ?? "Stack";
 
   return (
-    <figure data-lens={visualization.lens}>
-      {nodes.length === 0 ? (
-        <p className="text-sm text-observatory-muted">
-          No connections have been recorded for this project yet.
-        </p>
-      ) : (
-        <>
-          <svg
-            data-layout="wide"
-            viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-            aria-hidden="true"
-            className="hidden h-auto w-full sm:block"
-          >
-            {placed.map(({ node, x, y }) => (
-              <line
-                key={`edge-${node.id}`}
-                x1={CX}
-                y1={CY}
-                x2={x}
-                y2={y}
-                className="stroke-white/15"
-                strokeWidth={1}
-              />
-            ))}
-
-            <circle
-              cx={CX}
-              cy={CY}
-              r={20}
-              className={`fill-observatory-panel ${accent.stroke}`}
-              strokeWidth={1.5}
-            />
-            <text
-              x={CX}
-              y={CY + 38}
-              textAnchor="middle"
-              className="fill-observatory-ink text-[12px]"
-            >
-              {center.label}
-            </text>
-
-            {placed.map(({ node, x, y, cos }) => {
-              const anchor =
-                cos > 0.3 ? "start" : cos < -0.3 ? "end" : "middle";
-              const dx = anchor === "start" ? 10 : anchor === "end" ? -10 : 0;
-              const dy = anchor === "middle" ? (y < CY ? -22 : 20) : 0;
-
-              return (
-                <g key={node.id}>
-                  <circle
-                    cx={x}
-                    cy={y}
-                    r={4.5}
-                    className={accent.fill}
-                    opacity={0.85}
-                  />
-                  <text
-                    x={x + dx}
-                    y={y + dy}
-                    textAnchor={anchor}
-                    className="fill-observatory-ink text-[11px]"
-                  >
-                    <tspan x={x + dx}>{node.label}</tspan>
-                    <tspan
-                      x={x + dx}
-                      dy={12}
-                      className="fill-observatory-muted font-mono text-[9px]"
-                    >
-                      {node.tag}
-                    </tspan>
-                  </text>
-                </g>
-              );
-            })}
-          </svg>
-          <NarrowDrawing visualization={visualization} mode={mode} />
-        </>
-      )}
-
-      <figcaption className="mt-2 font-mono text-[11px] text-observatory-muted">
-        {caption}
-        {hiddenCount > 0 ? ` · ${hiddenCount} more recorded` : ""}
+    <figure
+      data-lens={plate.lens}
+      data-empty={plate.empty || undefined}
+      aria-labelledby={captionId}
+      className="rounded-observatory border border-white/10 bg-white/[0.02] p-4 sm:p-5"
+    >
+      <figcaption id={captionId} className={LABEL}>
+        {plate.caption}
       </figcaption>
 
-      <ul
-        className={
-          visualization.lens === "structure"
-            ? "mt-3 grid gap-x-6 gap-y-1 font-mono text-[10px] text-observatory-muted sm:grid-cols-2"
-            : "sr-only"
-        }
-      >
-        {nodes.map((node) => (
-          <li key={node.id}>
-            {node.tag}: {node.label}
-            {node.detail ? `, ${node.detail}` : ""}
-            {node.identifier ? (
-              <span className={`ml-2 ${accent.text}`}>{node.identifier}</span>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+      {plate.empty ? (
+        <p className="mt-3 text-sm text-observatory-muted">
+          No deployment, repository, technology or version is recorded for{" "}
+          {plate.title}.
+        </p>
+      ) : (
+        <div className="mt-4 space-y-5">
+          <Lineage
+            plate={plate}
+            accent={accent}
+            onSelectProject={onSelectProject}
+          />
+          {plate.deployment || plate.repository ? (
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-3">
+              {plate.deployment ? <Fact node={plate.deployment} /> : null}
+              {plate.repository ? <Fact node={plate.repository} /> : null}
+            </div>
+          ) : null}
+          <Technologies
+            technologies={plate.technologies}
+            hiddenCount={plate.hiddenCount}
+            label={technologyLabel}
+            showIdentifiers={plate.lens === "structure"}
+          />
+        </div>
+      )}
     </figure>
   );
 }

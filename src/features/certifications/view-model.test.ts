@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Credential } from "@/data/certifications/types";
 import {
+  ORIGIN_LABEL,
   UNVERIFIED_NOTE,
   buildCertificationsView,
 } from "@/features/certifications/view-model";
@@ -80,7 +81,8 @@ describe("certifications view: depth", () => {
     expect(view.groups.map((g) => g.kind)).toEqual(["certification", "award"]);
     const cert = view.groups[0].items[0];
     expect(cert.when).toBe("2025");
-    expect(cert.origin).toBe("Test source");
+    expect(cert.origin).toBe(ORIGIN_LABEL);
+    expect(cert.origin).not.toContain("Test source");
     expect(cert.projects).toEqual([{ id: "cybershield", name: "CyberShield" }]);
     expect(cert.provenance).toBeUndefined();
   });

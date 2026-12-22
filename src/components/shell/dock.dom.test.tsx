@@ -3,6 +3,7 @@ import React from "react";
 import {
   act,
   cleanup,
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -53,8 +54,12 @@ afterEach(() => {
   reset(null);
 });
 
-const dock = () =>
-  within(screen.getByRole("navigation", { name: "Applications" }));
+const dockRoot = () =>
+  screen
+    .getByRole("navigation", { name: "Applications" })
+    .closest<HTMLElement>("[data-chrome-zone='bottom']") as HTMLElement;
+// The whole dock: the scrolling app buttons plus Commands beside them.
+const dock = () => within(dockRoot());
 const dockButton = (name: string) => dock().getByRole("button", { name });
 const notice = () =>
   screen.queryByRole("dialog", { name: "Not available here" });
@@ -352,7 +357,7 @@ describe("dock arc", () => {
     };
   };
   const rises = () =>
-    dock()
+    within(screen.getByRole("navigation", { name: "Applications" }))
       .getAllByRole("button")
       .map((button) => parseFloat(button.style.getPropertyValue("--arc-y")));
 
@@ -597,9 +602,8 @@ describe("dock notices", () => {
 describe("dock floor reflection", () => {
   it("is decorative and sized from the free space below the dock", () => {
     renderShell("engineer");
-    const nav = screen.getByRole("navigation", { name: "Applications" });
-    const reflection = Array.from(nav.parentElement?.children ?? []).find(
-      (el) => el.className.includes("top-full"),
+    const reflection = Array.from(dockRoot().children).find((el) =>
+      el.className.includes("top-full"),
     );
 
     expect(reflection?.getAttribute("aria-hidden")).toBe("true");
@@ -654,5 +658,58 @@ describe("restricted Engine Room notice", () => {
     expect(useObservatoryStore.getState().mode).toBe("engineer");
     expect(useObservatoryStore.getState().windows[0]?.isOpen).toBe(true);
     expect(document.activeElement).toBe(dockButton("Engine Room"));
+  });
+});
+
+describe("dock on a narrow screen", () => {
+  it("keeps Commands outside the scrolling app buttons", () => {
+    renderShell("engineer");
+    const nav = screen.getByRole("navigation", { name: "Applications" });
+    const commands = dockButton("Commands");
+
+    expect(nav.contains(commands)).toBe(false);
+    expect(dockRoot().contains(commands)).toBe(true);
+  });
+
+  it("shows an overflow cue only on the side that has more buttons", () => {
+    renderShell("engineer");
+    const nav = screen.getByRole("navigation", { name: "Applications" });
+    const cue = (side: string) =>
+      dockRoot().querySelector(`[data-overflow-cue='${side}']`);
+    const size = (width: number, scroll: number, left: number) => {
+      Object.defineProperty(nav, "clientWidth", {
+        configurable: true,
+        value: width,
+      });
+      Object.defineProperty(nav, "scrollWidth", {
+        configurable: true,
+        value: scroll,
+      });
+      nav.scrollLeft = left;
+      fireEvent.scroll(nav);
+    };
+
+    size(300, 300, 0);
+    expect(cue("before")).toBeNull();
+    expect(cue("after")).toBeNull();
+
+    size(300, 640, 0);
+    expect(cue("after")?.getAttribute("aria-hidden")).toBe("true");
+    expect(cue("before")).toBeNull();
+
+    size(300, 640, 340);
+    expect(cue("before")).not.toBeNull();
+    expect(cue("after")).toBeNull();
+  });
+
+  it("reaches Commands with End and leaves it with Home", async () => {
+    renderShell("engineer");
+    const user = userEvent.setup();
+    dockButton("Profile").focus();
+
+    await user.keyboard("{End}");
+    expect(document.activeElement).toBe(dockButton("Commands"));
+    await user.keyboard("{Home}");
+    expect(document.activeElement).toBe(dockButton("Profile"));
   });
 });

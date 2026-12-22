@@ -138,7 +138,7 @@ function ModeIllustration({
         />
         <circle cx="60" cy="60" r="12" stroke="currentColor" strokeWidth="2" />
         <path
-          d="m66 50-18 8-4 18 18-8 4-18Z"
+          d="M73 47 65 65 47 73 55 55Z"
           fill="currentColor"
           fillOpacity="0.18"
           stroke="currentColor"
@@ -306,6 +306,10 @@ export function ModeSelector() {
   const [secondsLeft, setSecondsLeft] = useState<number | null>(
     AUTO_ENTER_SECONDS,
   );
+  const [cancelled, setCancelled] = useState(false);
+  // The countdown row's height, kept once the visitor takes over (see below).
+  const countdownRef = useRef<HTMLDivElement>(null);
+  const [reservedHeight, setReservedHeight] = useState(0);
 
   useEffect(() => {
     if (secondsLeft === null) return;
@@ -326,7 +330,15 @@ export function ModeSelector() {
   useEffect(() => {
     if (!counting) return;
     const takeOver = () => {
+      // The row sits below the Enter button, so removing it shortens the page
+      // and, at the end of a scroll, moves the button before the pointer is
+      // released: the tap lands beside it. Keep its height instead, measured
+      // now, so cancelling never changes the layout.
+      setReservedHeight(
+        countdownRef.current?.getBoundingClientRect().height ?? 0,
+      );
       setSecondsLeft(null);
+      setCancelled(true);
     };
     window.addEventListener("pointerdown", takeOver, true);
     window.addEventListener("keydown", takeOver, true);
@@ -359,9 +371,12 @@ export function ModeSelector() {
 
   return (
     // Bottom padding keeps the action clear of the dock pill on small screens.
+    // The shell's surface already reserves that clearance, so on a short screen
+    // adding it again here only stacks empty space under the panel, and the
+    // page then ends with the action scrolled up beneath the sticky header.
     <section
       aria-labelledby="mode-selector-heading"
-      className="relative mx-auto w-full max-w-6xl pb-32 sm:pb-36"
+      className="relative mx-auto w-full max-w-6xl pb-32 sm:pb-36 [@media(max-height:30rem)]:pb-4 sm:[@media(max-height:30rem)]:pb-4"
     >
       <header className="relative mx-auto max-w-3xl text-center">
         <p className="font-mono text-[10px] uppercase tracking-[0.32em] text-observatory-muted">
@@ -435,7 +450,7 @@ export function ModeSelector() {
           <button
             type="button"
             onClick={() => setMode(selectedMode)}
-            className="min-h-12 w-full shrink-0 rounded-xl border px-6 py-3 font-mono text-xs font-semibold uppercase tracking-[0.16em] text-observatory-surface transition duration-observatory hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-observatory-panel motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:w-auto sm:min-w-52"
+            className="min-h-12 w-full shrink-0 scroll-mb-[calc(var(--shell-bottom,5rem)+0.5rem)] scroll-mt-14 rounded-xl border px-6 py-3 font-mono text-xs font-semibold uppercase tracking-[0.16em] text-observatory-surface transition duration-observatory hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-observatory-panel motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:w-auto sm:min-w-52"
             style={{ borderColor: accent, backgroundColor: accent }}
           >
             Enter {selectedContent.title}
@@ -445,40 +460,44 @@ export function ModeSelector() {
           </button>
         </div>
 
-        {/* Keep the row's wrapped height on pointer down. Collapsing it can
-            scroll the Enter button out from under the pointer before click. */}
-        <div
-          aria-hidden="true"
-          className="relative grid border-t px-5 py-3 font-mono text-[11px] uppercase tracking-[0.14em] text-observatory-muted sm:px-6 lg:px-8"
-          style={{ borderColor: tint(accent, 30) }}
-        >
-          <p
-            data-countdown={counting ? "" : undefined}
-            className="col-start-1 row-start-1"
-            style={{ visibility: counting ? "visible" : "hidden" }}
+        {secondsLeft !== null ? (
+          <div
+            ref={countdownRef}
+            data-countdown
+            className="relative border-t px-5 py-3 sm:px-6 lg:px-8"
+            style={{ borderColor: tint(accent, 30) }}
           >
-            Entering Recruiter mode in{" "}
-            <span className="tabular-nums" style={{ color: accent }}>
-              {secondsLeft ?? AUTO_ENTER_SECONDS}
-            </span>
-            s · click or press any key to choose for yourself
-          </p>
-          {counting ? (
+            <p
+              aria-hidden="true"
+              className="font-mono text-[11px] uppercase tracking-[0.14em] text-observatory-muted"
+            >
+              Entering Recruiter mode in{" "}
+              <span className="tabular-nums" style={{ color: accent }}>
+                {secondsLeft}
+              </span>
+              s · click or press any key to choose for yourself
+            </p>
             <span
+              aria-hidden="true"
               className="absolute bottom-0 left-0 h-[2px] w-full origin-left transition-transform duration-[1000ms] ease-linear motion-reduce:transition-none"
               style={{
                 backgroundColor: accent,
-                transform: "scaleX(" + secondsLeft / AUTO_ENTER_SECONDS + ")",
+                transform: `scaleX(${secondsLeft / AUTO_ENTER_SECONDS})`,
               }}
             />
-          ) : (
-            <p className="col-start-1 row-start-1 self-center">
-              Automatic entry off
-            </p>
-          )}
-        </div>
+          </div>
+        ) : reservedHeight > 0 ? (
+          <div
+            aria-hidden="true"
+            data-countdown-space
+            className="flex items-center border-t px-5 font-mono text-[11px] uppercase tracking-[0.14em] text-observatory-muted sm:px-6 lg:px-8"
+            style={{ height: reservedHeight, borderColor: tint(accent, 30) }}
+          >
+            Automatic entry off
+          </div>
+        ) : null}
         <p className="sr-only" role="status">
-          {!counting
+          {cancelled
             ? "Automatic entry cancelled. Choose a perspective when you are ready."
             : `Recruiter mode will start automatically in ${AUTO_ENTER_SECONDS} seconds unless you choose a perspective.`}
         </p>
