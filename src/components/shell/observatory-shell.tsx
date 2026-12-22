@@ -119,6 +119,10 @@ export function ObservatoryShell() {
   }, [mode, setWindowTitle]);
   const { openWithinLimit, notice, dismissNotice } = useWindowBudget();
   const windows = useObservatoryStore((state) => state.windows);
+  // At the gateway there is no mode, so no launchers: the dock would be an
+  // empty pill saying "no open windows". It appears with a mode, or as soon as
+  // a window is open, since the dock is where that window is found again.
+  const showDock = mode !== null || windows.some((item) => item.isOpen);
   const [paletteOpen, setPaletteOpen] = useState(false);
   // Reset Observatory asks first; nothing is cleared until this is confirmed.
   const [resetPending, setResetPending] = useState(false);
@@ -885,30 +889,32 @@ export function ObservatoryShell() {
           <ChaosPanel />
           <ChromeController />
           <ChaosGate id="dock">
-            <Dock
-              projects={
-                mode === null
-                  ? undefined
-                  : {
-                      windowId: PROJECTS_WINDOW.id,
-                      onOpen: openProjectsFromDock,
-                    }
-              }
-              apps={
-                mode === null
-                  ? undefined
-                  : surfacedApps.map((app) => ({
-                      windowId: app.id,
-                      // The dock's label is fixed on purpose ("Trash" in every
-                      // mode); the mode's own name is its tooltip. Everything
-                      // else app-facing uses appTitle(app, mode).
-                      title: app.title,
-                      onOpen: () => launchApp({ appId: app.id }),
-                    }))
-              }
-              onOpenEngineRoom={() => launchApp({ appId: "engine-room" })}
-              onOpenPalette={mode === null ? undefined : openPalette}
-            />
+            {showDock ? (
+              <Dock
+                projects={
+                  mode === null
+                    ? undefined
+                    : {
+                        windowId: PROJECTS_WINDOW.id,
+                        onOpen: openProjectsFromDock,
+                      }
+                }
+                apps={
+                  mode === null
+                    ? undefined
+                    : surfacedApps.map((app) => ({
+                        windowId: app.id,
+                        // The dock's label is fixed on purpose ("Trash" in every
+                        // mode); the mode's own name is its tooltip. Everything
+                        // else app-facing uses appTitle(app, mode).
+                        title: app.title,
+                        onOpen: () => launchApp({ appId: app.id }),
+                      }))
+                }
+                onOpenEngineRoom={() => launchApp({ appId: "engine-room" })}
+                onOpenPalette={mode === null ? undefined : openPalette}
+              />
+            ) : null}
           </ChaosGate>
           {chromeReady ? (
             <StatusStrip
