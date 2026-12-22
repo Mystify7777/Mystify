@@ -14,6 +14,8 @@ export interface VisualizationNode {
   kind: VisualizationNodeKind;
   label: string;
   detail: string | null;
+  /** The registry record a version neighbour leads to. Version nodes only. */
+  projectId?: string;
 }
 
 /**
@@ -22,7 +24,8 @@ export interface VisualizationNode {
  * graph; none of them can add to it.
  */
 export interface VisualizationGraph {
-  center: { id: string; label: string };
+  /** `version` is "v1" for a versioned project, null for one without. */
+  center: { id: string; label: string; version: string | null };
   nodes: readonly VisualizationNode[];
 }
 
@@ -36,7 +39,7 @@ export interface RenderedVisualizationNode extends VisualizationNode {
 export interface ProjectVisualization {
   lens: VisualizationLens;
   caption: string;
-  center: { id: string; label: string };
+  center: { id: string; label: string; version: string | null };
   nodes: readonly RenderedVisualizationNode[];
   /** Nodes the lens chose not to draw. */
   hiddenCount: number;
@@ -127,11 +130,19 @@ export function buildVisualizationGraph(
         kind,
         label: versionOrName(record),
         detail: null,
+        projectId: record.id,
       });
     }
   }
 
-  return { center: { id: project.id, label: project.name }, nodes };
+  return {
+    center: {
+      id: project.id,
+      label: project.name,
+      version: project.version === undefined ? null : `v${project.version}`,
+    },
+    nodes,
+  };
 }
 
 const TAGS: Record<VisualizationLens, Record<VisualizationNodeKind, string>> = {
@@ -160,7 +171,7 @@ const TAGS: Record<VisualizationLens, Record<VisualizationNodeKind, string>> = {
 
 const CAPTIONS: Record<VisualizationLens, string> = {
   summary: "Stack and deployment at a glance",
-  constellation: "How this project connects",
+  constellation: "What the registry records",
   structure: "Recorded structure",
 };
 
@@ -188,5 +199,62 @@ export function applyLens(
       identifier: lens === "structure" ? node.id : null,
     })),
     hiddenCount: graph.nodes.length - visible.length,
+  };
+}
+
+/**
+ * The same facts, arranged for reading rather than drawing. The registry
+ * records categories of fact about a project (where it runs, where it lives,
+ * what it is built with) and one real relationship: which version comes
+ * before and after it. So the arrangement has groups, and only the version
+ * neighbours are connected to anything. Nothing is added; a lens that dropped
+ * a node still has dropped it here.
+ */
+export interface VisualizationPlate {
+  lens: VisualizationLens;
+  caption: string;
+  title: string;
+  version: string | null;
+  earlier: RenderedVisualizationNode | null;
+  later: RenderedVisualizationNode | null;
+  deployment: RenderedVisualizationNode | null;
+  repository: RenderedVisualizationNode | null;
+  technologies: readonly RenderedVisualizationNode[];
+  /** Nodes the lens chose not to show (the summary's technology overflow). */
+  hiddenCount: number;
+  /** The registry records none of it. Say so instead of drawing nothing. */
+  empty: boolean;
+}
+
+export function arrangeVisualization(
+  visualization: ProjectVisualization,
+): VisualizationPlate {
+  const first = (kind: VisualizationNodeKind) =>
+    visualization.nodes.find((node) => node.kind === kind) ?? null;
+  const technologies = visualization.nodes.filter(
+    (node) => node.kind === "technology",
+  );
+  const earlier = first("predecessor");
+  const later = first("successor");
+  const deployment = first("deployment");
+  const repository = first("repository");
+
+  return {
+    lens: visualization.lens,
+    caption: visualization.caption,
+    title: visualization.center.label,
+    version: visualization.center.version,
+    earlier,
+    later,
+    deployment,
+    repository,
+    technologies,
+    hiddenCount: visualization.hiddenCount,
+    empty:
+      !earlier &&
+      !later &&
+      !deployment &&
+      !repository &&
+      technologies.length === 0,
   };
 }
