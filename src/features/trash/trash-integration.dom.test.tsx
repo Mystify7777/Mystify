@@ -55,7 +55,11 @@ function start(mode: ObservatoryMode) {
 }
 
 const dock = () =>
-  within(screen.getByRole("navigation", { name: "Applications" }));
+  within(
+    screen
+      .getByRole("navigation", { name: "Applications" })
+      .closest("[data-chrome-zone='bottom']") as HTMLElement,
+  );
 const trashButton = () => dock().getByRole("button", { name: "Trash" });
 const vaultWindow = (name: string) => screen.queryByRole("region", { name });
 
@@ -84,7 +88,9 @@ describe("Trash in the dock is a real destination", () => {
   it("stays the last application, apart from Commands", () => {
     start("recruiter");
     const names = within(
-      screen.getByRole("navigation", { name: "Applications" }),
+      screen
+        .getByRole("navigation", { name: "Applications" })
+        .closest("[data-chrome-zone='bottom']") as HTMLElement,
     )
       .getAllByRole("button")
       .map((button) => button.textContent?.trim().split(/\s+/)[0]);

@@ -296,8 +296,15 @@ export function Dock({
     );
   };
 
-  const dockButtons = () =>
+  // The Commands button sits outside the scrolling app buttons so it is always
+  // on screen. It is still one of the dock's buttons for the keyboard.
+  const paletteRef = useRef<HTMLButtonElement>(null);
+  const navButtons = () =>
     Array.from(navRef.current?.querySelectorAll("button") ?? []);
+  const dockButtons = () => [
+    ...navButtons(),
+    ...(paletteRef.current ? [paletteRef.current] : []),
+  ];
   // The dock is one Tab stop; the arrow keys move within it. The stop is the
   // last focused button, or the first one.
   const applyStops = () => {
@@ -634,7 +641,7 @@ export function Dock({
   const applyArc = () => {
     const nav = navRef.current;
     if (!nav) return;
-    const buttons = dockButtons();
+    const buttons = navButtons();
     const span = nav.scrollWidth;
     const flat = span > nav.clientWidth + 1;
     const centres = buttons.map((b) => b.offsetLeft + b.offsetWidth / 2);
@@ -793,7 +800,84 @@ export function Dock({
 
       <div
         data-chrome-zone="bottom"
+        data-dock=""
         className={`${accent.rgb} group fixed bottom-[var(--dock-offset,0.5rem)] left-1/2 z-[1000] flex w-max max-w-[calc(100vw-0.5rem)] -translate-x-1/2 rounded-2xl border border-white/[0.07] bg-gradient-to-b from-observatory-panel to-observatory-surface shadow-[0_14px_28px_-10px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.04)] after:pointer-events-none after:absolute after:inset-x-8 after:-bottom-2 after:-z-10 after:h-3 after:rounded-full after:bg-[rgb(var(--dock-accent)/0.14)] after:blur-xl after:content-['']`}
+        onPointerOver={(event) => {
+          if (event.pointerType === "mouse" && !reorder.isDragging()) {
+            showTip(event.target, mode ? TIP_DELAY[mode] : 200);
+            ripple((event.target as Element).closest("button"));
+          }
+        }}
+        onPointerLeave={() => {
+          hideTip();
+          rippleOrigin.current = null;
+        }}
+        onClick={hideTip}
+        onFocus={(event) => {
+          const button = (event.target as Element).closest("button");
+          if (!button) return;
+          stopRef.current = button;
+          applyStops();
+          if (!button.matches(":focus-visible")) return;
+          showTip(button, 0);
+          if (!reorder.isDragging()) ripple(button);
+          // Buttons that already describe themselves (locked, unbuilt) say
+          // why in that description; only add a name they don't have.
+          const text = button.dataset.tip ?? "";
+          setAnnounce(
+            button.hasAttribute("aria-describedby") ||
+              text === button.textContent
+              ? ""
+              : text,
+          );
+        }}
+        onBlur={() => {
+          rippleOrigin.current = null;
+          hideTip();
+          setAnnounce("");
+          setMoved("");
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            hideTip();
+            setAnnounce("");
+            return;
+          }
+          const entryId = (event.target as Element).closest<HTMLElement>(
+            "[data-reorder]",
+          )?.dataset.reorder;
+          if (
+            event.altKey &&
+            reorderable &&
+            entryId &&
+            (event.key === "ArrowLeft" || event.key === "ArrowRight")
+          ) {
+            event.preventDefault();
+            const at = orderedIds.indexOf(entryId);
+            const to = at + (event.key === "ArrowRight" ? 1 : -1);
+            if (to < 0 || to >= orderedIds.length) return;
+            refocusId.current = entryId;
+            moveTo(entryId, to);
+            return;
+          }
+          const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
+          if (!keys.includes(event.key)) return;
+          const all = dockButtons();
+          const from = all.indexOf(
+            (event.target as Element).closest("button") as HTMLButtonElement,
+          );
+          if (from < 0) return;
+          const last = all.length - 1;
+          const to =
+            event.key === "Home"
+              ? 0
+              : event.key === "End"
+                ? last
+                : (from + (event.key === "ArrowRight" ? 1 : -1) + all.length) %
+                  all.length;
+          event.preventDefault();
+          all[to]?.focus();
+        }}
       >
         {/* Floor reflection: a faint, fading echo of the dock in the gap below
             it. Its height is the free space (--dock-reflect), so it never
@@ -850,146 +934,89 @@ export function Dock({
         <div role="status" className="sr-only">
           {moved || announce}
         </div>
-        <nav
-          ref={navRef}
-          aria-label="Applications"
-          aria-describedby={reorderable ? describe.reorder : undefined}
-          {...reorder.handlers}
-          onClickCapture={(event) => {
-            if (reorder.shouldSuppressClick()) {
-              event.preventDefault();
-              event.stopPropagation();
+        <div className="relative flex min-w-0">
+          <nav
+            ref={navRef}
+            aria-label="Applications"
+            aria-describedby={reorderable ? describe.reorder : undefined}
+            {...reorder.handlers}
+            onClickCapture={(event) => {
+              if (reorder.shouldSuppressClick()) {
+                event.preventDefault();
+                event.stopPropagation();
+              }
+            }}
+            onContextMenu={(event) => {
+              if (reorder.shouldSuppressClick()) event.preventDefault();
+            }}
+            className="flex min-w-0 gap-0.5 overflow-x-auto overscroll-x-contain rounded-2xl p-1 sm:gap-1"
+            data-more={
+              more.before && more.after
+                ? "both"
+                : more.after
+                  ? "after"
+                  : more.before
+                    ? "before"
+                    : undefined
             }
-          }}
-          onContextMenu={(event) => {
-            if (reorder.shouldSuppressClick()) event.preventDefault();
-          }}
-          className="flex min-w-0 gap-0.5 overflow-x-auto overscroll-x-contain rounded-2xl p-1 sm:gap-1"
-          data-more={
-            more.before && more.after
-              ? "both"
-              : more.after
-                ? "after"
-                : more.before
-                  ? "before"
-                  : undefined
-          }
-          style={fadeEdges(more)}
-          onScroll={readMore}
-          onPointerOver={(event) => {
-            if (event.pointerType === "mouse" && !reorder.isDragging()) {
-              showTip(event.target, mode ? TIP_DELAY[mode] : 200);
-              ripple((event.target as Element).closest("button"));
-            }
-          }}
-          onPointerLeave={() => {
-            hideTip();
-            rippleOrigin.current = null;
-          }}
-          onClick={hideTip}
-          onFocus={(event) => {
-            const button = (event.target as Element).closest("button");
-            if (!button) return;
-            stopRef.current = button;
-            applyStops();
-            if (!button.matches(":focus-visible")) return;
-            showTip(button, 0);
-            if (!reorder.isDragging()) ripple(button);
-            // Buttons that already describe themselves (locked, unbuilt) say
-            // why in that description; only add a name they don't have.
-            const text = button.dataset.tip ?? "";
-            setAnnounce(
-              button.hasAttribute("aria-describedby") ||
-                text === button.textContent
-                ? ""
-                : text,
-            );
-          }}
-          onBlur={() => {
-            rippleOrigin.current = null;
-            hideTip();
-            setAnnounce("");
-            setMoved("");
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") {
-              hideTip();
-              setAnnounce("");
-              return;
-            }
-            const entryId = (event.target as Element).closest<HTMLElement>(
-              "[data-reorder]",
-            )?.dataset.reorder;
-            if (
-              event.altKey &&
-              reorderable &&
-              entryId &&
-              (event.key === "ArrowLeft" || event.key === "ArrowRight")
-            ) {
-              event.preventDefault();
-              const at = orderedIds.indexOf(entryId);
-              const to = at + (event.key === "ArrowRight" ? 1 : -1);
-              if (to < 0 || to >= orderedIds.length) return;
-              refocusId.current = entryId;
-              moveTo(entryId, to);
-              return;
-            }
-            const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
-            if (!keys.includes(event.key)) return;
-            const all = dockButtons();
-            const from = all.indexOf(
-              (event.target as Element).closest("button") as HTMLButtonElement,
-            );
-            if (from < 0) return;
-            const last = all.length - 1;
-            const to =
-              event.key === "Home"
-                ? 0
-                : event.key === "End"
-                  ? last
-                  : (from +
-                      (event.key === "ArrowRight" ? 1 : -1) +
-                      all.length) %
-                    all.length;
-            event.preventDefault();
-            all[to]?.focus();
-          }}
-        >
-          {orderedIds.map((entryId) => entry(entryId))}
-          {entry("trash") ? (
-            <>
-              {separator}
-              {entry("trash")}
-            </>
-          ) : null}
-          {!hasLaunchers && otherWindows.length === 0 ? (
-            <span className="px-3 py-1 font-mono text-[11px] text-observatory-muted">
-              no open windows
+            style={fadeEdges(more)}
+            onScroll={readMore}
+          >
+            {orderedIds.map((entryId) => entry(entryId))}
+            {entry("trash") ? (
+              <>
+                {separator}
+                {entry("trash")}
+              </>
+            ) : null}
+            {!hasLaunchers && otherWindows.length === 0 ? (
+              <span className="px-3 py-1 font-mono text-[11px] text-observatory-muted">
+                no open windows
+              </span>
+            ) : (
+              otherWindows.map((item) =>
+                windowButton(item.id, item.title, "window", () => {
+                  if (item.isMinimized) restoreWindow(item.id);
+                  else focusWindow(item.id);
+                }),
+              )
+            )}
+          </nav>
+          {more.before ? (
+            <span
+              aria-hidden="true"
+              data-overflow-cue="before"
+              className="pointer-events-none absolute inset-y-0 left-0.5 flex w-3 items-center justify-center font-mono text-sm leading-none text-[rgb(var(--dock-accent))]"
+            >
+              ‹
             </span>
-          ) : (
-            otherWindows.map((item) =>
-              windowButton(item.id, item.title, "window", () => {
-                if (item.isMinimized) restoreWindow(item.id);
-                else focusWindow(item.id);
-              }),
-            )
-          )}
-          {onOpenPalette ? (
-            <>
-              {separator}
-              <button
-                type="button"
-                data-tip="Command palette · Ctrl/⌘ K"
-                aria-haspopup="dialog"
-                className={look(false)}
-                onClick={onOpenPalette}
-              >
-                <Face icon="grid" ring={ringFor(false)} />
-                Commands
-              </button>
-            </>
           ) : null}
-        </nav>
+          {more.after ? (
+            <span
+              aria-hidden="true"
+              data-overflow-cue="after"
+              className="pointer-events-none absolute inset-y-0 right-0.5 flex w-3 items-center justify-center font-mono text-sm leading-none text-[rgb(var(--dock-accent))]"
+            >
+              ›
+            </span>
+          ) : null}
+        </div>
+        {onOpenPalette ? (
+          <div className="flex shrink-0 gap-0.5 p-1 pl-0 sm:gap-1">
+            {separator}
+            <button
+              ref={paletteRef}
+              type="button"
+              data-tip="Command palette · Ctrl/⌘ K"
+              aria-haspopup="dialog"
+              className={look(false)}
+              onClick={onOpenPalette}
+            >
+              <Face icon="grid" ring={ringFor(false)} />
+              Commands
+            </button>
+          </div>
+        ) : null}
       </div>
     </>
   );

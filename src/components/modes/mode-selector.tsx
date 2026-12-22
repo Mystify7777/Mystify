@@ -307,6 +307,9 @@ export function ModeSelector() {
     AUTO_ENTER_SECONDS,
   );
   const [cancelled, setCancelled] = useState(false);
+  // The countdown row's height, kept once the visitor takes over (see below).
+  const countdownRef = useRef<HTMLDivElement>(null);
+  const [reservedHeight, setReservedHeight] = useState(0);
 
   useEffect(() => {
     if (secondsLeft === null) return;
@@ -327,6 +330,13 @@ export function ModeSelector() {
   useEffect(() => {
     if (!counting) return;
     const takeOver = () => {
+      // The row sits below the Enter button, so removing it shortens the page
+      // and, at the end of a scroll, moves the button before the pointer is
+      // released: the tap lands beside it. Keep its height instead, measured
+      // now, so cancelling never changes the layout.
+      setReservedHeight(
+        countdownRef.current?.getBoundingClientRect().height ?? 0,
+      );
       setSecondsLeft(null);
       setCancelled(true);
     };
@@ -452,6 +462,7 @@ export function ModeSelector() {
 
         {secondsLeft !== null ? (
           <div
+            ref={countdownRef}
             data-countdown
             className="relative border-t px-5 py-3 sm:px-6 lg:px-8"
             style={{ borderColor: tint(accent, 30) }}
@@ -475,6 +486,13 @@ export function ModeSelector() {
               }}
             />
           </div>
+        ) : reservedHeight > 0 ? (
+          <div
+            aria-hidden="true"
+            data-countdown-space
+            className="border-t border-transparent"
+            style={{ height: reservedHeight }}
+          />
         ) : null}
         <p className="sr-only" role="status">
           {cancelled
