@@ -361,9 +361,12 @@ export function ModeSelector() {
 
   return (
     // Bottom padding keeps the action clear of the dock pill on small screens.
+    // The shell's surface already reserves that clearance, so on a short screen
+    // adding it again here only stacks empty space under the panel, and the
+    // page then ends with the action scrolled up beneath the sticky header.
     <section
       aria-labelledby="mode-selector-heading"
-      className="relative mx-auto w-full max-w-6xl pb-32 sm:pb-36"
+      className="relative mx-auto w-full max-w-6xl pb-32 sm:pb-36 [@media(max-height:30rem)]:pb-4 sm:[@media(max-height:30rem)]:pb-4"
     >
       <header className="relative mx-auto max-w-3xl text-center">
         <p className="font-mono text-[10px] uppercase tracking-[0.32em] text-observatory-muted">
@@ -437,7 +440,7 @@ export function ModeSelector() {
           <button
             type="button"
             onClick={() => setMode(selectedMode)}
-            className="min-h-12 w-full shrink-0 rounded-xl border px-6 py-3 font-mono text-xs font-semibold uppercase tracking-[0.16em] text-observatory-surface transition duration-observatory hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-observatory-panel motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:w-auto sm:min-w-52"
+            className="min-h-12 w-full shrink-0 scroll-mb-[calc(var(--shell-bottom,5rem)+0.5rem)] scroll-mt-14 rounded-xl border px-6 py-3 font-mono text-xs font-semibold uppercase tracking-[0.16em] text-observatory-surface transition duration-observatory hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-observatory-panel motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:w-auto sm:min-w-52"
             style={{ borderColor: accent, backgroundColor: accent }}
           >
             Enter {selectedContent.title}
