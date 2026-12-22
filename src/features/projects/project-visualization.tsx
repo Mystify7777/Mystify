@@ -210,11 +210,17 @@ function Technologies({
         {technologies.map((node) => (
           <li
             key={node.id}
-            className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-sm text-observatory-ink"
+            className={`min-w-0 border border-white/10 bg-white/[0.03] px-3 py-1 text-sm text-observatory-ink ${
+              showIdentifiers ? "rounded-xl" : "rounded-full"
+            }`}
           >
-            {node.label}
+            <span className={node.identifier ? "mr-2" : undefined}>
+              {node.label}
+            </span>
             {node.identifier ? (
-              <span className="ml-2 font-mono text-[11px] text-observatory-muted">
+              // Its own line when it does not fit beside the name, so a long
+              // identifier wraps inside the chip instead of widening the grid.
+              <span className="inline-block break-all font-mono text-[11px] text-observatory-muted">
                 {node.identifier}
               </span>
             ) : null}
