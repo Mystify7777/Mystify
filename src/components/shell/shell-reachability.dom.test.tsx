@@ -117,9 +117,11 @@ describe("dock", () => {
     ).not.toBeNull();
   });
 
-  it("offers no launchers before a mode is chosen", () => {
+  it("offers no launchers before a mode is chosen, and no empty dock either", () => {
     render(<ObservatoryShell />);
 
-    expect(dock().queryByRole("button")).toBeNull();
+    expect(
+      screen.queryByRole("navigation", { name: "Applications" }),
+    ).toBeNull();
   });
 });
