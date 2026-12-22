@@ -144,6 +144,7 @@ export function CommandPalette({
   const allCommands = useObservatoryStore((state) => state.commands);
   const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
+  const controlsRef = useRef<HTMLDivElement>(null);
   const narrow = useNarrow(open);
 
   const commands = useMemo(
@@ -306,10 +307,20 @@ export function CommandPalette({
         event.shiftKey ? "new-window" : modified ? "background" : "default",
       );
     } else if (event.key === "Tab") {
-      if (event.target instanceof HTMLButtonElement) return;
-      // The search field drives the whole list, so focus has nowhere else to
-      // go: Tab moves between categories instead. Escape leaves the palette.
       event.preventDefault();
+      const controls = Array.from(
+        controlsRef.current?.querySelectorAll("button") ?? [],
+      );
+      if (event.target instanceof HTMLButtonElement) {
+        const index = controls.indexOf(event.target);
+        const next = index + (event.shiftKey ? -1 : 1);
+        (controls[next] ?? inputRef.current)?.focus();
+        return;
+      }
+      if (event.shiftKey && controls.length) {
+        controls[controls.length - 1].focus();
+        return;
+      }
       cycleSection(event.shiftKey ? -1 : 1);
     }
   };
@@ -462,9 +473,11 @@ export function CommandPalette({
           <div
             role="group"
             aria-label="Category controls"
+            ref={controlsRef}
             data-controls
             className="flex shrink-0 items-center gap-2 overflow-x-auto px-3 pt-2 font-mono text-[10px] tracking-wider"
           >
+            <span className="shrink-0 normal-case">Shift+Tab</span>
             {canCollapse
               ? sections.map((section) => {
                   const isCollapsed = collapsed.has(section.key);
@@ -497,7 +510,6 @@ export function CommandPalette({
             {hasRecent ? (
               <button
                 type="button"
-                tabIndex={-1}
                 aria-label="Clear recent commands"
                 onClick={() => {
                   setRecent(clearRecents(mode));

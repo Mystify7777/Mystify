@@ -295,9 +295,11 @@ describe("CommandPalette", () => {
 
       // Clear is a control beside the list, not inside the Recent group.
       expect(within(recent).queryByRole("button")).toBeNull();
-      await user.click(
+      await user.tab({ shift: true });
+      expect(document.activeElement).toBe(
         screen.getByRole("button", { name: "Clear recent commands" }),
       );
+      await user.keyboard("{Enter}");
       expect(document.activeElement).toBe(box());
       expect(
         screen.queryByRole("group", { name: "Recent commands" }),
@@ -550,7 +552,14 @@ describe("CommandPalette ARIA structure", () => {
     const toggle = screen.getByRole("button", { name: /Action commands/ });
 
     // Enter on a control activates it; it does not run the selected command.
-    toggle.focus();
+    await user.tab({ shift: true });
+    const buttons = within(
+      screen.getByRole("group", { name: "Category controls" }),
+    ).getAllByRole("button");
+    for (let i = buttons.length - 1; i > buttons.indexOf(toggle); i--) {
+      await user.tab({ shift: true });
+    }
+    expect(document.activeElement).toBe(toggle);
     await user.keyboard("{Enter}");
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     expect(run).not.toHaveBeenCalled();
