@@ -32,6 +32,17 @@ const KIND_ORDER: readonly CredentialKind[] = [
 /** Shown when a credential has no verification reference. Not a judgement of the claim. */
 export const UNVERIFIED_NOTE = "No verification reference on file yet.";
 
+/**
+ * What a visitor reads where the data keeps an authoring reference. The raw
+ * reference (`credential.source`, e.g. a document name and section) stays in
+ * the data and in `Provenance.ref`; it is an authoring note, not visitor copy.
+ */
+export const ORIGIN_LABEL = "Source: stated by the portfolio owner";
+export const PROVENANCE_LABEL: Record<Provenance["kind"], string> = {
+  AUTHORED: "Written by the portfolio owner",
+  REGISTRY: "Taken from the project registry",
+};
+
 export interface Provenance {
   kind: "AUTHORED" | "REGISTRY";
   ref: string;
@@ -143,7 +154,7 @@ export function buildCertificationsView({
     verification: verificationOf(c, reference, depth),
     standing: c.standing?.toLowerCase(),
     when: depth.history ? whenOf(c) : undefined,
-    origin: depth.history ? c.source : undefined,
+    origin: depth.history ? ORIGIN_LABEL : undefined,
     projects: depth.history
       ? c.projectIds.map((id) => ({ id, name: projectName(id) }))
       : undefined,

@@ -3,7 +3,11 @@ import React from "react";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { CertificationsApp } from "@/features/certifications/certifications-app";
-import { UNVERIFIED_NOTE } from "@/features/certifications/view-model";
+import { credentials } from "@/data/certifications/data";
+import {
+  ORIGIN_LABEL,
+  PROVENANCE_LABEL,
+} from "@/features/certifications/view-model";
 import type { ObservatoryMode } from "@/lib/observatory-mode";
 
 afterEach(cleanup);
@@ -50,12 +54,12 @@ describe("Credentials App", () => {
 
   it("keeps depth in the lens: history in Explorer, provenance in Engineer only", () => {
     renderApp("recruiter");
-    expect(document.body.textContent).not.toContain("Recorded in");
+    expect(document.body.textContent).not.toContain("Source: stated");
     expect(document.querySelector("[data-provenance]")).toBeNull();
     cleanup();
 
     renderApp("explorer");
-    expect(screen.getAllByText(/Recorded in Master Context v2/).length).toBe(1);
+    expect(screen.getAllByText(ORIGIN_LABEL).length).toBe(1);
     expect(document.querySelector("[data-group='competition']")).toBeTruthy();
     expect(document.querySelector("[data-provenance]")).toBeNull();
     cleanup();
@@ -64,6 +68,28 @@ describe("Credentials App", () => {
     expect(
       document.querySelectorAll("[data-provenance='AUTHORED']").length,
     ).toBe(1);
-    expect(document.body.textContent).toContain("reference");
+    expect(document.body.textContent).toContain("verification reference");
+  });
+
+  it.each(["recruiter", "explorer", "engineer"] as const)(
+    "%s: shows no authoring-document text, and keeps the source in the data",
+    (mode) => {
+      renderApp(mode);
+      const text = document.body.textContent ?? "";
+      expect(text).not.toMatch(/Master Context|Recorded in|Appendix|AUTHORED/);
+      expect(text).not.toMatch(/\bkind\b|\bid sih/);
+
+      const tag = document.querySelector("[data-provenance]");
+      if (mode === "engineer") {
+        expect(tag?.textContent).toBe(PROVENANCE_LABEL.AUTHORED);
+        expect(tag?.outerHTML).not.toContain("Master Context");
+      } else {
+        expect(tag).toBeNull();
+      }
+    },
+  );
+
+  it("keeps the credential's own source in the data", () => {
+    expect(credentials.every((c) => c.source.trim().length > 0)).toBe(true);
   });
 });
