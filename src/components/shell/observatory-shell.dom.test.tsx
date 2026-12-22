@@ -344,3 +344,49 @@ describe("the dock at the gateway", () => {
     expect(dock()).not.toBeNull();
   });
 });
+
+describe("desktop icons below the Portfolio navigation", () => {
+  const navEnd = () =>
+    document.documentElement.style.getPropertyValue("--desktop-icons-top");
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it("starts the left-edge icons below the navigation's full height", async () => {
+    // jsdom has no layout: give the wrapped navigation a height of 150px.
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(
+      function (this: HTMLElement) {
+        return this.getAttribute("aria-label") === "Portfolio" ? 150 : 0;
+      },
+    );
+    window.localStorage.setItem("observatory.mode", "explorer");
+    act(() => useObservatoryStore.setState({ mode: "explorer" }));
+    render(<ObservatoryShell />);
+    const icons = await screen.findByRole("region", {
+      name: "Explorer desktop",
+    });
+
+    expect(navEnd()).toBe("158px");
+    expect(icons.className).toContain(
+      "top-[max(3rem,var(--desktop-icons-top,0px))]",
+    );
+  });
+
+  it("does not reserve a left margin beside the icons any more", async () => {
+    window.localStorage.setItem("observatory.mode", "engineer");
+    act(() => useObservatoryStore.setState({ mode: "engineer" }));
+    render(<ObservatoryShell />);
+    const nav = await screen.findByRole("navigation", { name: "Portfolio" });
+
+    expect(nav.className).toContain("flex-wrap");
+    expect(nav.className).not.toContain("pl-32");
+  });
+
+  it("clears the published offset when the shell unmounts", async () => {
+    render(<ObservatoryShell />);
+    await screen.findByRole("navigation", { name: "Portfolio" });
+    expect(navEnd()).not.toBe("");
+
+    cleanup();
+    expect(navEnd()).toBe("");
+  });
+});
