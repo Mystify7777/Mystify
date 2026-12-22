@@ -175,6 +175,11 @@ export function CommandPalette({
   );
   const active = flat.find((command) => command.id === activeId) ?? flat[0];
   const executable = commands.filter((command) => !command.unavailable).length;
+  // Only options may live inside the listbox, so the controls that act on its
+  // groups (collapse, clear recent) are rendered beside it, not in it.
+  const hasOptions = flat.length > 0;
+  const hasRecent = !searching && sections.some((s) => s.key === "recent");
+  const canCollapse = narrow && !searching && sections.length > 1;
 
   // Global triggers while closed: Ctrl/⌘+K, or "/" outside a text field.
   useEffect(() => {
@@ -290,6 +295,8 @@ export function CommandPalette({
       event.preventDefault();
       setActiveId(flat[flat.length - 1].id);
     } else if (event.key === "Enter") {
+      // Enter on a control (collapse, clear, close) activates that control.
+      if (event.target instanceof HTMLButtonElement) return;
       event.preventDefault();
       if (!active || event.altKey) return;
       const modified = event.ctrlKey || event.metaKey;
@@ -299,6 +306,7 @@ export function CommandPalette({
         event.shiftKey ? "new-window" : modified ? "background" : "default",
       );
     } else if (event.key === "Tab") {
+      if (event.target instanceof HTMLButtonElement) return;
       // The search field drives the whole list, so focus has nowhere else to
       // go: Tab moves between categories instead. Escape leaves the palette.
       event.preventDefault();
@@ -420,8 +428,8 @@ export function CommandPalette({
           <input
             ref={inputRef}
             role="combobox"
-            aria-expanded="true"
-            aria-controls={listId}
+            aria-expanded={hasOptions}
+            aria-controls={hasOptions ? listId : undefined}
             aria-activedescendant={
               active ? `${listId}-${active.id}` : undefined
             }
@@ -450,45 +458,72 @@ export function CommandPalette({
           </button>
         </div>
 
-        <div
-          id={listId}
-          role="listbox"
-          aria-label="Actions"
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 sm:max-h-[min(24rem,50dvh)] sm:flex-none"
-        >
-          {sections.length === 0 ? (
-            <div
-              role="status"
-              className="flex flex-col items-center gap-1 px-3 py-8 text-center font-mono text-xs text-observatory-muted"
-            >
-              <span aria-hidden="true" className={`mb-2 ${accent.text}`}>
-                <EmptyIcon mode={mode} />
-              </span>
-              <span>{empty.title}</span>
-              <span>{empty.hint}</span>
-            </div>
-          ) : (
-            sections.map((section) => {
-              const isCollapsed = collapsed.has(section.key);
+        {canCollapse || hasRecent ? (
+          <div
+            role="group"
+            aria-label="Category controls"
+            data-controls
+            className="flex shrink-0 items-center gap-2 overflow-x-auto px-3 pt-2 font-mono text-[10px] tracking-wider"
+          >
+            {canCollapse
+              ? sections.map((section) => {
+                  const isCollapsed = collapsed.has(section.key);
+                  return (
+                    <button
+                      key={section.key}
+                      type="button"
+                      data-toggle={section.key}
+                      aria-expanded={!isCollapsed}
+                      aria-controls={
+                        hasOptions
+                          ? `${listId}-group-${section.key}`
+                          : undefined
+                      }
+                      onClick={() => {
+                        setToggled((current) => ({
+                          ...current,
+                          [section.key]: isCollapsed,
+                        }));
+                        inputRef.current?.focus();
+                      }}
+                      className="flex min-h-8 shrink-0 items-center gap-1.5 rounded-full border border-white/10 px-2.5 text-left uppercase text-observatory-muted hover:text-observatory-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+                    >
+                      <span aria-hidden="true">{isCollapsed ? "▸" : "▾"}</span>
+                      {section.title} ({section.commands.length})
+                    </button>
+                  );
+                })
+              : null}
+            {hasRecent ? (
+              <button
+                type="button"
+                tabIndex={-1}
+                aria-label="Clear recent commands"
+                onClick={() => {
+                  setRecent(clearRecents(mode));
+                  inputRef.current?.focus();
+                }}
+                className="ml-auto min-h-8 shrink-0 px-1 text-observatory-muted hover:text-observatory-ink"
+              >
+                Clear recent
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+
+        {hasOptions ? (
+          <div
+            id={listId}
+            role="listbox"
+            aria-label="Actions"
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 sm:max-h-[min(24rem,50dvh)] sm:flex-none"
+          >
+            {sections.map((section) => {
               const titleId = `${listId}-${section.key}`;
-              const heading = (
-                <>
-                  <span
-                    id={titleId}
-                    className={`uppercase ${section.key === "chaos" ? "text-observatory-chaos" : accent.text}`}
-                  >
-                    {section.title}
-                  </span>
-                  {section.badge ? (
-                    <span className="text-observatory-muted">
-                      [{section.badge}]
-                    </span>
-                  ) : null}
-                </>
-              );
               return (
                 <div
                   key={section.key}
+                  id={`${listId}-group-${section.key}`}
                   role="group"
                   aria-labelledby={titleId}
                   className={
@@ -497,54 +532,74 @@ export function CommandPalette({
                       : undefined
                   }
                 >
-                  <div className="flex items-center justify-between gap-2 px-3 pb-1 pt-2 font-mono text-[10px] tracking-wider">
-                    {narrow && !searching ? (
-                      <button
-                        type="button"
-                        aria-expanded={!isCollapsed}
-                        onClick={() =>
-                          setToggled((current) => ({
-                            ...current,
-                            [section.key]: isCollapsed,
-                          }))
-                        }
-                        className="flex min-h-8 items-center gap-2 text-left"
-                      >
-                        <span aria-hidden="true">
-                          {isCollapsed ? "▸" : "▾"}
-                        </span>
-                        {heading}
-                        <span className="text-observatory-muted">
-                          ({section.commands.length})
-                        </span>
-                      </button>
-                    ) : (
-                      <span className="flex items-center gap-2">{heading}</span>
-                    )}
-                    {section.key === "recent" ? (
-                      <button
-                        type="button"
-                        tabIndex={-1}
-                        onClick={() => {
-                          setRecent(clearRecents(mode));
-                          inputRef.current?.focus();
-                        }}
-                        className="min-h-6 px-1 text-observatory-muted hover:text-observatory-ink"
-                      >
-                        Clear
-                      </button>
+                  {/* The group is named by the title below; the visible copy is
+                      hidden from assistive technology so it is not read twice. */}
+                  <div
+                    aria-hidden="true"
+                    className="flex items-center gap-2 px-3 pb-1 pt-2 font-mono text-[10px] tracking-wider"
+                  >
+                    <span
+                      id={titleId}
+                      className={`uppercase ${section.key === "chaos" ? "text-observatory-chaos" : accent.text}`}
+                    >
+                      {section.title}
+                    </span>
+                    {section.badge ? (
+                      <span className="text-observatory-muted">
+                        [{section.badge}]
+                      </span>
                     ) : null}
                   </div>
-                  {isCollapsed
+                  {collapsed.has(section.key)
                     ? null
                     : section.commands.map((command) =>
                         renderRow(command, section),
                       )}
                 </div>
               );
-            })
-          )}
-        </div>
+            })}
+          </div>
+        ) : (
+          <div
+            role="status"
+            className="flex min-h-0 flex-1 flex-col items-center gap-1 px-3 py-8 text-center font-mono text-xs text-observatory-muted"
+          >
+            <span aria-hidden="true" className={`mb-2 ${accent.text}`}>
+              <EmptyIcon mode={mode} />
+            </span>
+            {sections.length === 0 ? (
+              <>
+                <span>{empty.title}</span>
+                <span>{empty.hint}</span>
+              </>
+            ) : (
+              <span>
+                Every category is collapsed. Open one to see commands.
+              </span>
+            )}
+          </div>
+        )}
+
+        {active ? (
+          // The rows are one line each, so a long name or description is cut
+          // off there. The selected entry's full text is shown here instead.
+          // It repeats the option's accessible name, so it is hidden from
+          // assistive technology.
+          <div
+            aria-hidden="true"
+            data-active-detail
+            className="shrink-0 border-t border-white/10 px-4 py-2"
+          >
+            <p className="text-xs leading-5 text-observatory-ink">
+              {active.label}
+            </p>
+            {active.description ? (
+              <p className="text-xs leading-5 text-observatory-muted">
+                {active.description}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
 
         <div className="flex shrink-0 items-center justify-between gap-3 border-t border-white/10 px-4 py-2 font-mono text-[10px] text-observatory-muted">
           {summary}
