@@ -160,6 +160,38 @@ export function ObservatoryShell({
 
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
+  // The Portfolio navigation wraps on narrow screens, so its height varies.
+  // Publish where it ends so the fixed desktop icons start below it.
+  const publishNavEnd = useCallback((nav: HTMLElement | null) => {
+    if (!nav) return;
+    const root = document.documentElement;
+    const publish = () => {
+      let top = 0;
+      for (
+        let el: HTMLElement | null = nav;
+        el;
+        el = el.offsetParent as HTMLElement | null
+      ) {
+        top += el.offsetTop;
+      }
+      root.style.setProperty(
+        "--desktop-icons-top",
+        `${top + nav.offsetHeight + 8}px`,
+      );
+    };
+    publish();
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(publish);
+    observer?.observe(nav);
+    window.addEventListener("resize", publish);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", publish);
+      root.style.removeProperty("--desktop-icons-top");
+    };
+  }, []);
 
   useEffect(() => {
     hydrateMode();
@@ -750,8 +782,9 @@ export function ObservatoryShell({
                 ) : (
                   <div className="space-y-4">
                     <nav
+                      ref={publishNavEnd}
                       aria-label="Portfolio"
-                      className={`flex flex-wrap gap-2 ${mode === "recruiter" ? "justify-center" : "justify-end pl-32"}`}
+                      className={`flex flex-wrap gap-2 ${mode === "recruiter" ? "justify-center" : "justify-end"}`}
                     >
                       <SocialLinks />
                       {process.env.NEXT_PUBLIC_INSIGHTS_ENABLED === "true" && (

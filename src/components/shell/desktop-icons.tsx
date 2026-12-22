@@ -169,8 +169,12 @@ export function DesktopIcons({
     <section
       aria-label={label}
       data-desktop-icons
-      className={`pointer-events-none fixed top-12 z-[5] bottom-[calc(var(--shell-bottom,5rem)+0.5rem)] ${
-        side === "left" ? "left-2" : "right-2 xl:top-48"
+      className={`pointer-events-none fixed z-[5] bottom-[calc(var(--shell-bottom,5rem)+0.5rem)] ${
+        // On the left the icons start below the Portfolio navigation, which
+        // the shell measures (it wraps, so its height varies).
+        side === "left"
+          ? "left-2 top-[max(3rem,var(--desktop-icons-top,0px))]"
+          : "right-2 top-12 xl:top-48"
       }`}
     >
       <p className="sr-only">{hint}</p>
