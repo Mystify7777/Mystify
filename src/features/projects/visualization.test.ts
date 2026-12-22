@@ -3,6 +3,7 @@ import { getProjects } from "@/data/registry/store";
 import { makeSources, project } from "@/features/projects/fixtures";
 import {
   applyLens,
+  arrangeVisualization,
   buildVisualizationGraph,
   type VisualizationGraph,
 } from "@/features/projects/visualization";
@@ -24,7 +25,11 @@ describe("buildVisualizationGraph", () => {
   it("derives nodes only from registry facts", () => {
     const graph = graphOf("cybershield");
 
-    expect(graph.center).toEqual({ id: "cybershield", label: "CyberShield" });
+    expect(graph.center).toEqual({
+      id: "cybershield",
+      label: "CyberShield",
+      version: null,
+    });
     expect(graph.nodes.map((n) => n.id)).toEqual([
       "deployment",
       "repository",
@@ -63,6 +68,97 @@ describe("buildVisualizationGraph", () => {
     );
 
     expect(graph.nodes.find((n) => n.kind === "repository")).toBeUndefined();
+  });
+});
+
+describe("version neighbours", () => {
+  it("name the record they lead to, and say which version this is", () => {
+    const graph = graphOf("aquaveda-v1");
+
+    expect(graph.center.version).toBe("v1");
+    const byKind = (kind: string) => graph.nodes.find((n) => n.kind === kind);
+    expect(byKind("predecessor")?.projectId).toBe("aquaveda-v0");
+    expect(byKind("successor")?.projectId).toBe("aquaveda-v2");
+  });
+
+  it("are the only nodes that lead anywhere", () => {
+    for (const project of getProjects()) {
+      const graph = buildVisualizationGraph(project, registrySources);
+      for (const node of graph.nodes) {
+        const isVersion =
+          node.kind === "predecessor" || node.kind === "successor";
+        expect(node.projectId !== undefined, `${project.id} ${node.id}`).toBe(
+          isVersion,
+        );
+      }
+    }
+  });
+});
+
+describe("arrangeVisualization", () => {
+  const plateOf = (id: string, lens: Parameters<typeof applyLens>[1]) =>
+    arrangeVisualization(applyLens(graphOf(id), lens));
+
+  it("sorts the facts into the groups the registry actually has", () => {
+    const plate = plateOf("aquaveda-v1", "constellation");
+
+    expect(plate.title).toBe("AquaVeda");
+    expect(plate.version).toBe("v1");
+    expect(plate.earlier?.projectId).toBe("aquaveda-v0");
+    expect(plate.later?.projectId).toBe("aquaveda-v2");
+    expect(plate.repository?.label).toBe("GitHub");
+    expect(plate.deployment).toBeNull(); // none recorded: nothing is invented
+    expect(plate.technologies.map((n) => n.label)).toEqual([
+      "React",
+      "Vite",
+      "Node.js",
+      "Express",
+      "MongoDB",
+      "Leaflet",
+    ]);
+    expect(plate.empty).toBe(false);
+  });
+
+  it("holds exactly the nodes of the lens it was given, no more", () => {
+    for (const lens of ["summary", "constellation", "structure"] as const) {
+      const visualization = applyLens(graphOf("cybershield"), lens);
+      const plate = arrangeVisualization(visualization);
+      const arranged = [
+        plate.earlier,
+        plate.later,
+        plate.deployment,
+        plate.repository,
+        ...plate.technologies,
+      ].filter(Boolean);
+      expect(arranged.map((n) => n!.id).sort(), lens).toEqual(
+        visualization.nodes.map((n) => n.id).sort(),
+      );
+      expect(plate.hiddenCount).toBe(visualization.hiddenCount);
+    }
+  });
+
+  it("keeps the summary's overflow count and the lens's own caption", () => {
+    const plate = plateOf("cybershield", "summary");
+    expect(plate.hiddenCount).toBeGreaterThan(0);
+    expect(plate.caption).toBe("Stack and deployment at a glance");
+    expect(plateOf("cybershield", "constellation").caption).toBe(
+      "What the registry records",
+    );
+  });
+
+  it("is empty only when the registry records none of it", () => {
+    const bare = project({ id: "bare", name: "Bare" });
+    const graph = buildVisualizationGraph(
+      bare,
+      makeSources({ projects: [bare] }),
+    );
+
+    const plate = arrangeVisualization(applyLens(graph, "constellation"));
+
+    expect(plate.empty).toBe(true);
+    expect(plate.technologies).toEqual([]);
+    expect(plate.title).toBe("Bare");
+    expect(plateOf("devlens", "constellation").empty).toBe(false);
   });
 });
 

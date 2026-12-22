@@ -169,7 +169,11 @@ export function ProjectView({
         onOpen={actions?.investigations && onInspect ? onInspect : undefined}
       />
 
-      <ProjectVisualizationView visualization={visualization} mode={mode} />
+      <ProjectVisualizationView
+        visualization={visualization}
+        mode={mode}
+        onSelectProject={onSelectProject}
+      />
       <ProjectScreens key={model.projectId} model={model} />
 
       <div className="space-y-3">

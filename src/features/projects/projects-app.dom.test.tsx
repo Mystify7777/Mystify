@@ -154,52 +154,56 @@ describe("Projects App: mode lens and anatomy", () => {
     ).toBe("structure");
   });
 
-  it("exposes the visualization as a text list for assistive technology", () => {
+  it("gives assistive technology the real text, not a hidden duplicate of a drawing", () => {
     render(<ProjectsApp projectId="cybershield" />);
     const figure = document.querySelector<HTMLElement>("figure[data-lens]")!;
 
-    expect(figure.querySelector("svg")!.getAttribute("aria-hidden")).toBe(
-      "true",
-    );
+    // Nothing is drawn, so nothing needs a text twin.
+    expect(figure.querySelector("svg")).toBeNull();
+    expect(figure.querySelector(".sr-only")).toBeNull();
+    expect(figure.querySelector('[aria-hidden="true"]')).toBeNull();
+    // The figure is named by its caption, and its facts are plain text.
+    const caption = figure.querySelector("figcaption")!;
+    expect(figure.getAttribute("aria-labelledby")).toBe(caption.id);
+    expect(
+      within(figure).getByRole("list", { name: "Technologies" }),
+    ).toBeTruthy();
     expect(within(figure).getAllByRole("listitem").length).toBeGreaterThan(0);
   });
 });
 
-describe("Projects App: visualization legend", () => {
-  it("keeps registry ids out of the drawing so long labels cannot clip", () => {
+describe("Projects App: visualization identifiers", () => {
+  it("shows the Engineer the registry identifiers, in the open", () => {
     setMode("engineer");
     render(<ProjectsApp projectId="mystify" />);
     const figure = document.querySelector("figure[data-lens]")!;
 
-    expect(figure.querySelector("svg")!.textContent).not.toContain(
-      "technology:",
-    );
-    expect(figure.querySelector("svg")!.textContent).not.toContain(
-      "deployment",
-    );
+    expect(figure.textContent).toContain("technology:Framer Motion");
+    expect(figure.textContent).toContain("repository");
+    expect(figure.querySelector(".sr-only")).toBeNull();
   });
 
-  it("shows the Engineer a visible legend with node identifiers", () => {
-    setMode("engineer");
+  it("keeps identifiers out of Explorer's figure", () => {
+    setMode("explorer");
     render(<ProjectsApp projectId="mystify" />);
-    const legend = document.querySelector("figure[data-lens] ul")!;
+    const figure = document.querySelector("figure[data-lens]")!;
 
-    expect(legend.classList.contains("sr-only")).toBe(false);
-    expect(legend.textContent).toContain("technology:Framer Motion");
-    expect(legend.textContent).toContain("repository");
+    expect(figure.textContent).toContain("Framer Motion");
+    expect(figure.textContent).not.toContain("technology:");
+    expect(figure.textContent).not.toMatch(/\brepository\b/);
   });
 
-  it.each(["explorer"] as const)(
-    "keeps the %s legend screen-reader-only and free of identifiers",
-    (mode) => {
-      setMode(mode);
-      render(<ProjectsApp projectId="mystify" />);
-      const legend = document.querySelector("figure[data-lens] ul")!;
+  it("lets long values wrap instead of clipping them", () => {
+    setMode("explorer");
+    render(<ProjectsApp projectId="cybershield" />);
+    const figure = document.querySelector("figure[data-lens]")!;
 
-      expect(legend.classList.contains("sr-only")).toBe(true);
-      expect(legend.textContent).not.toContain("technology:");
-    },
-  );
+    // The deployment line carries a full URL: it must break, not overflow.
+    const url = [...figure.querySelectorAll("dd")].find((dd) =>
+      dd.textContent?.includes("https://"),
+    )!;
+    expect(url.className).toContain("break-words");
+  });
 });
 
 describe("Projects App: layers", () => {
