@@ -68,7 +68,7 @@ export function ModeSwitch() {
               >
                 {MODE_GATEWAY_CONTENT[option].title}
                 {option === mode ? (
-                  <span className="block text-[11px] text-observatory-muted">
+                  <span className="block text-[11px] text-observatory-ink/65">
                     current
                   </span>
                 ) : null}

@@ -295,10 +295,7 @@ export function StatusStrip({
             sessionTime={sessionTime}
           />
         )}
-        <span
-          className={`${MODE_TEXT[mode]} opacity-75`}
-          title="Portfolio version"
-        >
+        <span className={MODE_TEXT[mode]} title="Portfolio version">
           v{packageJson.version}
         </span>
       </footer>

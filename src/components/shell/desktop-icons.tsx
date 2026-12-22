@@ -32,28 +32,60 @@ const FOCUS: Record<ObservatoryMode, string> = {
 const MENU_ITEM =
   "block w-full px-3 py-2 text-left font-mono text-xs text-observatory-ink hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-none [@media(pointer:coarse)]:min-h-11";
 
+/**
+ * The tile always shows the title's first letter. The site's own icon is laid
+ * over it and only takes over once the browser has loaded it, so the tile is
+ * never blank while a remote icon is on its way, and stays on the letter if
+ * the icon fails. The tile is a fixed size, so nothing moves either way. The
+ * result is remembered with the URL it belongs to, so a changed URL starts
+ * again from the letter.
+ */
 function IconTile({ icon, accent }: { icon: DesktopIcon; accent: string }) {
-  const [failed, setFailed] = useState(false);
+  const url = icon.iconUrl;
+  const [result, setResult] = useState<{
+    url: string;
+    status: "loaded" | "failed";
+  } | null>(null);
+  const status = url && result?.url === url ? result.status : "loading";
+  const showIcon = Boolean(url) && status !== "failed";
+  const loaded = showIcon && status === "loaded";
+
+  // An icon already in the browser's cache can finish before React attaches
+  // onLoad, so check the element as it mounts.
+  const imageRef = useCallback(
+    (image: HTMLImageElement | null) => {
+      if (image?.complete && image.naturalWidth > 0 && url) {
+        setResult({ url, status: "loaded" });
+      }
+    },
+    [url],
+  );
+
   return (
     <span
       aria-hidden="true"
-      className={`flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl border bg-observatory-panel/80 font-mono text-lg ${accent}`}
+      className={`relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl border bg-observatory-panel/80 font-mono text-lg ${accent}`}
     >
-      {icon.iconUrl && !failed ? (
+      <span className={loaded ? "opacity-0" : undefined}>
+        {icon.title.charAt(0)}
+      </span>
+      {showIcon ? (
         // The site's own file, loaded straight from its host: not a build
         // asset, so next/image does not apply.
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={icon.iconUrl}
+          // A new URL is a new element, so it cannot show the old picture.
+          key={url}
+          ref={imageRef}
+          src={url}
           alt=""
-          className="h-8 w-8 object-contain"
+          className={`absolute inset-0 m-auto h-8 w-8 object-contain ${loaded ? "" : "opacity-0"}`}
           loading="lazy"
           referrerPolicy="no-referrer"
-          onError={() => setFailed(true)}
+          onLoad={() => url && setResult({ url, status: "loaded" })}
+          onError={() => url && setResult({ url, status: "failed" })}
         />
-      ) : (
-        icon.title.charAt(0)
-      )}
+      ) : null}
     </span>
   );
 }

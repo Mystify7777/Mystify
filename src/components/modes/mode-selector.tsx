@@ -138,7 +138,7 @@ function ModeIllustration({
         />
         <circle cx="60" cy="60" r="12" stroke="currentColor" strokeWidth="2" />
         <path
-          d="m66 50-18 8-4 18 18-8 4-18Z"
+          d="M73 47 65 65 47 73 55 55Z"
           fill="currentColor"
           fillOpacity="0.18"
           stroke="currentColor"
