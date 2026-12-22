@@ -209,6 +209,37 @@ describe("the facts", () => {
   });
 });
 
+describe("technology chips with identifiers", () => {
+  // jsdom has no layout, so this pins the classes that let a chip shrink and
+  // wrap inside its grid cell (a 231px chip once overflowed a 208px cell).
+  it("can shrink and wrap their identifier in the structure lens", () => {
+    const figure = show("aquaveda-v1", "structure", "engineer");
+    const chips = within(
+      within(figure).getByRole("list", { name: "Technologies" }),
+    ).getAllByRole("listitem");
+
+    expect(chips.length).toBeGreaterThan(0);
+    for (const chip of chips) {
+      expect(chip.className).toContain("min-w-0");
+      expect(chip.className).not.toContain("rounded-full");
+      const identifier = chip.querySelector("span.font-mono");
+      expect(identifier?.className).toContain("break-all");
+    }
+  });
+
+  it("stay pills without identifiers in the other lenses", () => {
+    const figure = show("aquaveda-v1", "constellation", "explorer");
+    const chips = within(
+      within(figure).getByRole("list", { name: "Technologies" }),
+    ).getAllByRole("listitem");
+
+    for (const chip of chips) {
+      expect(chip.className).toContain("rounded-full");
+      expect(chip.querySelector("span.font-mono")).toBeNull();
+    }
+  });
+});
+
 describe("when the registry records nothing", () => {
   it("says so, instead of drawing an empty figure", () => {
     const bare = project({ id: "bare", name: "Bare" });
