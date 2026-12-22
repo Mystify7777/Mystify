@@ -101,7 +101,9 @@ describe.each(["explorer", "engineer"] as const)("%s entrance", (mode) => {
     visit(mode);
 
     const dock = within(
-      screen.getByRole("navigation", { name: "Applications" }),
+      screen
+        .getByRole("navigation", { name: "Applications" })
+        .closest("[data-chrome-zone='bottom']") as HTMLElement,
     );
     expect(
       (dock.getByRole("button", { name: "Projects" }) as HTMLButtonElement)

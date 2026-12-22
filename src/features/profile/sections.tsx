@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { JourneyLink } from "@/features/profile/journey-link";
 import { PROFILE_ACCENT } from "@/features/profile/accent";
+import { provenanceLabel } from "@/features/profile/provenance-label";
 import type {
   ProfileFocus,
   ProfileSection,
@@ -71,7 +72,7 @@ export function ProvenanceTag({ provenance }: { provenance?: Provenance }) {
       data-provenance={provenance.kind}
       className="mt-1 block font-mono text-[10px] text-observatory-muted"
     >
-      {provenance.kind} · {provenance.ref}
+      {provenanceLabel(provenance)}
     </span>
   );
 }

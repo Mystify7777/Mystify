@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { AppProps } from "@/components/shell/apps/contract";
 import { JourneyStory } from "@/features/journey/journey-story";
 import { PROFILE_ACCENT, type ProfileAccent } from "@/features/profile/accent";
+import { SectionIndex } from "@/features/profile/section-index";
 import { PROFILE_PORTRAIT, type Portrait } from "@/features/profile/portrait";
 import {
   FocusPanel,
@@ -200,22 +201,7 @@ export function ProfileApp({ intent, mode }: AppProps) {
       </header>
 
       {index.length >= 3 ? (
-        <nav
-          aria-label="Profile sections"
-          className="sticky top-0 z-10 -mx-1 flex gap-2 overflow-x-auto bg-observatory-panel/80 px-1 py-2 backdrop-blur"
-        >
-          {index.map((entry) => (
-            <button
-              key={entry.id}
-              type="button"
-              data-jump={entry.id}
-              onClick={() => jump(entry.id)}
-              className={`shrink-0 rounded-full border border-white/10 px-3 py-1 font-mono text-[11px] text-observatory-muted transition duration-observatory hover:bg-white/10 hover:text-observatory-ink motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 ${accent.focus} [@media(pointer:coarse)]:min-h-11`}
-            >
-              {entry.title}
-            </button>
-          ))}
-        </nav>
+        <SectionIndex entries={index} accent={accent} onJump={jump} />
       ) : null}
 
       {view.notice ? (
