@@ -99,8 +99,8 @@ interface MenuState {
 /**
  * A mode's desktop: icons for what is worth opening from here. Apps are in the
  * dock, so they are not repeated. Each icon is a real link: a plain click
- * opens a shell window; a modified click, a middle click or the browser's own
- * "open in new tab" opens a tab; on a touch screen a tap always opens a tab.
+ * or tap opens a shell window; a modified click, a middle click or the
+ * browser's own "open in new tab" opens a tab.
  * The right-click menu offers the same two choices.
  */
 export function DesktopIcons({
@@ -163,24 +163,25 @@ export function DesktopIcons({
   }, [menu, closeMenu]);
 
   return (
-    // Fixed to a screen edge, between the status bar and the dock. Icons stack
-    // down the edge and start a new column when the screen is short. Windows
-    // (z 10 and up) sit above them.
+    // Keep Recruiter shortcuts in the page flow below the reopen button on
+    // compact screens. A fixed right rail would cover the wrapping navigation.
     <section
       aria-label={label}
       data-desktop-icons
-      className={`pointer-events-none fixed z-[5] bottom-[calc(var(--shell-bottom,5rem)+0.5rem)] ${
+      className={`pointer-events-none z-[5] bottom-[calc(var(--shell-bottom,5rem)+0.5rem)] ${
         // On the left the icons start below the Portfolio navigation, which
         // the shell measures (it wraps, so its height varies).
         side === "left"
-          ? "left-2 top-[max(3rem,var(--desktop-icons-top,0px))]"
-          : "right-2 top-12 xl:top-48"
+          ? "fixed left-2 top-[max(3rem,var(--desktop-icons-top,0px))]"
+          : "mt-4 lg:fixed lg:right-2 lg:top-12 lg:mt-0 xl:top-48"
       }`}
     >
       <p className="sr-only">{hint}</p>
       <ul
-        className={`flex h-full flex-col content-start gap-1 max-md:pointer-events-auto max-md:overflow-y-auto md:flex-wrap ${
-          side === "right" ? "content-end" : ""
+        className={`gap-1 ${
+          side === "right"
+            ? "flex flex-wrap justify-center lg:h-full lg:flex-col lg:content-end lg:justify-start"
+            : "flex h-full flex-col content-start max-md:pointer-events-auto max-md:overflow-y-auto md:flex-wrap"
         }`}
       >
         {icons.map((icon) => (

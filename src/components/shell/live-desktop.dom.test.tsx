@@ -257,6 +257,24 @@ describe("Explorer and Engineer desktops", () => {
 });
 
 describe("Recruiter desktop", () => {
+  it("keeps the compact shortcuts in flow after the reopen action", async () => {
+    stubMedia({ touch: true });
+    const user = start("recruiter", false);
+    await user.click(
+      screen.getByRole("button", { name: "Close quick access" }),
+    );
+    const reopen = screen.getByRole("button", { name: "Open quick access" });
+    const shortcuts = icon("aquaveda-v2").closest("[data-desktop-icons]")!;
+    expect(
+      reopen.compareDocumentPosition(shortcuts) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(shortcuts.classList.contains("fixed")).toBe(false);
+    expect(shortcuts.classList.contains("lg:fixed")).toBe(true);
+    await user.click(reopen);
+    expect(iconIds()).toEqual([]);
+  });
+
   it("keeps the quick access panel on a first visit, with no icons", () => {
     start("recruiter", false);
     expect(iconIds()).toEqual([]);
