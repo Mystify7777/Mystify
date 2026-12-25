@@ -30,7 +30,7 @@ const empty: Dashboard = {
 
 it("distinguishes no activity and no feedback", () => {
   render(<DashboardView report={empty} selection={filters({})} />);
-  expect(screen.getByText("No opted-in visits in this period.")).toBeTruthy();
+  expect(screen.getByText("No measured visits in this period.")).toBeTruthy();
   expect(screen.getByText(/Return rate appears/)).toBeTruthy();
   expect(screen.getByText("No feedback matches these filters.")).toBeTruthy();
 });

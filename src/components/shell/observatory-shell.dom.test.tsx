@@ -142,6 +142,30 @@ const command = (id: string) =>
   useObservatoryStore.getState().commands.find((item) => item.id === id);
 const run = (id: string) => act(() => command(id)!.execute());
 
+it("opens the same protected owner route from the palette and terminal", async () => {
+  const open = vi.spyOn(window, "open").mockReturnValue(null);
+  try {
+    const user = userEvent.setup();
+    render(<ObservatoryShell />);
+    await screen.findByRole("button", { name: "View Project: CyberShield" });
+    await user.keyboard("{Control>}k{/Control}");
+    await user.type(
+      await screen.findByRole("combobox"),
+      "Owner Dashboard{Enter}",
+    );
+    expect(open).toHaveBeenCalledWith(
+      "/owner",
+      "_blank",
+      "noopener,noreferrer",
+    );
+    await user.click(screen.getByRole("button", { name: "Terminal" }));
+    await user.type(await screen.findByRole("textbox"), "owner{Enter}");
+    expect(open).toHaveBeenCalledTimes(2);
+  } finally {
+    open.mockRestore();
+  }
+});
+
 describe("direct project navigation", () => {
   it("registers Open Projects plus one command per registry project", async () => {
     render(<ObservatoryShell />);

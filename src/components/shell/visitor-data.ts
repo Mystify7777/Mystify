@@ -1,4 +1,4 @@
-import { CONSENT_KEY } from "@/features/insights/measurement";
+import { CONSENT_KEY, OPT_OUT } from "@/features/insights/measurement";
 import { useChaos } from "@/components/shell/chaos";
 import {
   BACKGROUND_STORAGE_KEY,
@@ -60,7 +60,7 @@ export const VISITOR_STORAGE_KEYS: readonly OwnedKey[] = [
   {
     key: CONSENT_KEY,
     area: "local",
-    remembers: "your usage statistics preference and random browser ID",
+    remembers: "your random browser ID (an analytics opt-out stays in place)",
   },
   {
     key: MODE_STORAGE_KEY,
@@ -173,6 +173,12 @@ export function clearVisitorStorage(
     try {
       const storage = storages[area];
       if (!storage) throw new Error("storage unavailable");
+      if (
+        key === CONSENT_KEY &&
+        "getItem" in storage &&
+        (storage as Storage).getItem(key) === OPT_OUT
+      )
+        continue;
       storage.removeItem(key);
       report.cleared.push(key);
     } catch {

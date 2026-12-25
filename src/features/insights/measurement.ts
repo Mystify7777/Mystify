@@ -59,15 +59,42 @@ export function privacyRequested() {
   );
 }
 
-// The presence of a random ID represents explicit opt-in. Never create it on load.
+export const OPT_OUT = "off";
+
+// Older versions erased the key on opt-out. Check before the gateway saves a mode.
+export function preserveLegacyPreference() {
+  try {
+    if (
+      localStorage.getItem(CONSENT_KEY) === null &&
+      localStorage.getItem("observatory.mode")
+    ) {
+      writeConsent(false);
+    }
+  } catch {
+    // Blocked storage disables measurement.
+  }
+}
+
+export function initializeMeasurement() {
+  try {
+    if (privacyRequested()) return null;
+    const raw = localStorage.getItem(CONSENT_KEY);
+    if (raw === OPT_OUT) return null;
+    if (raw === null || JSON.parse(raw).expires <= Date.now())
+      writeConsent(true);
+    return readConsent();
+  } catch {
+    return null;
+  }
+}
+
 export function readConsent(): string | null {
   try {
     if (privacyRequested()) return null;
     const raw = window.localStorage.getItem(CONSENT_KEY);
-    if (!raw) return null;
+    if (!raw || raw === OPT_OUT) return null;
     const { id, expires } = JSON.parse(raw);
     if (typeof id === "string" && expires > Date.now()) return id;
-    window.localStorage.removeItem(CONSENT_KEY);
   } catch {
     /* Storage blocked or damaged. */
   }
@@ -75,7 +102,7 @@ export function readConsent(): string | null {
 }
 
 export function writeConsent(enabled: boolean) {
-  if (!enabled) window.localStorage.removeItem(CONSENT_KEY);
+  if (!enabled) window.localStorage.setItem(CONSENT_KEY, OPT_OUT);
   else if (!privacyRequested()) {
     window.localStorage.setItem(
       CONSENT_KEY,

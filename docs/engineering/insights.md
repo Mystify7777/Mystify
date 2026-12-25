@@ -28,7 +28,7 @@ INSIGHTS_SUMMARY_URL=postgresql://postgres@127.0.0.1:55432/postgres
 
 ### Return rate
 
-For the selected UTC period, each opted-in browser counts once. A browser is returning if any sample in the period belongs to its second or later visit in the rolling 30-day history. All other active browsers count as new. The return rate is returning browsers divided by all active browsers. With no activity the rate is undefined. The daily chart applies the rule independently to each day. A browser can be new on Monday and returning on Thursday, contributing only to returning for the week.
+For the selected UTC period, each measured browser counts once. A browser is returning if any sample in the period belongs to its second or later visit in the rolling 30-day history. All other active browsers count as new. The return rate is returning browsers divided by all active browsers. With no activity the rate is undefined. The daily chart applies the rule independently to each day. A browser can be new on Monday and returning on Thursday, contributing only to returning for the week.
 
 The 30-minute visit gap still applies across midnight. Earlier visits outside the selected period count toward visit order while retained. Visits beyond 30 days, cleared storage and different devices can make a returning person appear new. This is a repeat-visit measure. It cannot establish how many first-time visitors came back after a particular number of days.
 
@@ -50,7 +50,7 @@ Each request to `/owner/export` checks the owner session before reading data. Do
 
 When `INSIGHTS_ENABLED=true` and `INSIGHTS_SUMMARY_URL` is set, rebuild for the command to appear. Choose **Visitor insights** in the command palette or enter `insights` in the terminal in Explorer or Engineer. Recruiter has no command. Anyone can switch modes or call `GET /api/insights/summary` directly. This endpoint is public and has no filters. It uses a separate connection and reads only `insights.public_summary`.
 
-The last 30 days must include at least ten opted-in browser IDs. Until then the response is `{"summary":null}`. Visits round to tens and average active time per visit to 15 seconds. The leading mode by active time appears only with a single winner and at least five browsers using it. Counts can lag by up to an hour due to shared caching. No messages, browser IDs, project rankings or individual histories are returned. These thresholds reduce small-group exposure but cannot guarantee anonymity. Remove the summary connection and redeploy to disable sharing, then purge shared caches.
+The last 30 days must include at least ten measured browser IDs. Until then the response is `{"summary":null}`. Visits round to tens and average active time per visit to 15 seconds. The leading mode by active time appears only with a single winner and at least five browsers using it. Counts can lag by up to an hour due to shared caching. No messages, browser IDs, project rankings or individual histories are returned. These thresholds reduce small-group exposure but cannot guarantee anonymity. Remove the summary connection and redeploy to disable sharing, then purge shared caches.
 
 ## How to read the CLI report
 
@@ -59,7 +59,7 @@ The report covers the last 30 days of accepted samples. Dimensions are sorted by
 | Field | Meaning |
 | --- | --- |
 | Visits | A sequence of samples from one browser. A gap of at least 30 minutes between server receipts starts a new visit. Reloads and tab changes reuse the browser ID. |
-| Unique browsers | Distinct opted-in random IDs in the selected group. Clearing storage, changing devices or opting in again creates a new ID. Several people can share a browser. |
+| Unique browsers | Distinct measured random IDs in the selected group. Clearing storage, changing devices or opting in again creates a new ID. Several people can share a browser. |
 | Active seconds | Sum of measured foreground time after entry and consent. Pauses on blur, hidden tab, feedback or summary dialog and after 60 seconds without input. The clock resumes on input or focus. |
 | Average | Active seconds divided by distinct visits with time in that group. A single visit can contribute to several groups. Never sum the group visit counts. |
 | Share | Percent of all measured time. Mode and surface are separate views of the same time. Projects are a subset. |
@@ -71,8 +71,8 @@ This is a sample of consenting visitors. Very short visits, rejected requests, s
 
 ## Data boundaries
 
-- The browser creates `observatory.analytics` only on opt-in. An ID lasts up to 90 days. Do Not Track, Global Privacy Control or unavailable storage suppress measurement. Opt-out or Reset removes the local ID. Neither removes previously submitted records.
-- `POST /api/analytics` receives an event ID, browser ID, mode, allowed surface, optional registry project ID and 1–30,000 active milliseconds. Samples flush every 15 seconds and at relevant transitions. Duplicate event IDs are ignored. Analytics requests include same-origin cookies so the server can discard samples received during a verified owner session. Cookies are never stored with activity. Signed-out browsing, including after session expiry, follows normal opt-in rules. Existing records remain unchanged. Feedback and public summary requests omit cookies.
+- New browsers default to measurement with a 90-day random ID. Returning browsers with a saved mode and no previous ID stay off. Turning analytics off stores only an off marker that survives Reset. Do Not Track, Global Privacy Control or unavailable storage suppress measurement. Opt-out or Reset removes the local ID. Neither removes previously submitted records.
+- `POST /api/analytics` receives an event ID, browser ID, mode, allowed surface, optional registry project ID and 1–30,000 active milliseconds. Samples flush every 15 seconds and at relevant transitions. Duplicate event IDs are ignored. Analytics requests include same-origin cookies so the server can discard samples received during a verified owner session. Cookies are never stored with activity. Signed-out browsing, including after session expiry, follows the saved analytics preference. Existing records remain unchanged. Feedback and public summary requests omit cookies.
 - `POST /api/feedback` accepts a submission ID, mode, category and 1–1,500 characters. It saves plain text independently of analytics. The UI only confirms a successful database response. An unchanged retry reuses the ID. `npm run db:feedback` prints the latest 50 in JSON. Treat all entries as untrusted private text.
 - Both routes require JSON, bound actual bytes and reject mismatched browser origins. Limits are 120 analytics calls per minute and five feedback attempts per ten minutes, per address per warm instance. Address handling follows the contact proxy configuration. IPs are not written to insights tables. Review provider logs separately. Set upstream abuse limits before public launch.
 

@@ -22,7 +22,7 @@ try {
       break;
     case "report": {
       const { rows } = await db.query(await sql("report.sql"));
-      console.log("Last 30 days of opted-in activity");
+      console.log("Last 30 days of measured activity");
       if (rows.length) console.table(rows);
       else console.log("No measured visits.");
       break;

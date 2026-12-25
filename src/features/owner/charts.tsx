@@ -123,7 +123,7 @@ export function Traffic({ points }: { points: ReturnType<typeof daily> }) {
           )}
         </div>
       ) : (
-        <div className={s.empty}>No opted-in visits in this period.</div>
+        <div className={s.empty}>No measured visits in this period.</div>
       )}
     </section>
   );
@@ -344,7 +344,7 @@ export function Returns({
         </div>
       ) : (
         <p className={s.muted}>
-          Return rate appears after the first opted-in visit.
+          Return rate appears after the first measured visit.
         </p>
       )}
       <p className={s.muted}>
