@@ -1,36 +1,84 @@
 # Mystify Observatory
 
-The implementation repository for Mystify Observatory, a portfolio experience built around Recruiter, Explorer, and Engineer perspectives.
+[Visit the portfolio](https://mystify-observatory.vercel.app/) · [Customize your own copy](CUSTOMIZE.md) · [Backend setup](docs/engineering/insights.md) · [Open issues](https://github.com/Mystify7777/Mystify/issues)
 
-## Development
+Mystify is Aryan Kumar’s portfolio, designed as a desktop with three ways to explore the same work. A recruiter can skim a project and download a résumé. A curious visitor can follow its earlier versions. An engineer can inspect the decisions behind it and follow the evidence back to source.
 
-Use Node 24 and npm from the repository root. The Next.js app and the private
-`@mystify/insights` backend workspace build together. For local PostgreSQL,
-opt-in analytics, the private `/owner` dashboard and the limited visitor summary, see the [backend runbook](docs/engineering/insights.md).
-See the [deployment roadmap](docs/deployment-roadmap.md) for release gates.
+## Try it in two minutes
 
-```bash
+| Perspective | Starting point | What to look for |
+| --- | --- | --- |
+| Recruiter | Open a featured project, then Profile | What Aryan contributed, which constraints mattered, credentials, résumé and Contact |
+| Explorer | Open Discover or Journey | Relationships between projects, including the path from AquaVeda v0 to v2 |
+| Engineer | Open Engine Room | Source-linked investigations, module maps and technical tradeoffs |
+
+Use the status bar to change perspective. Open apps from the dock or search with **Ctrl+K**. In Terminal, type **help** to see the commands available in your current mode. **Esc** dismisses the active overlay.
+
+## What’s built
+
+- **Desktop shell** — movable and resizable windows, minimize and restore, snapping, mode-specific launchers, a command palette, keyboard navigation, touch layouts and reduced motion. Reset Observatory clears local progress while preserving an explicit analytics opt-out.
+- **Portfolio content** — a typed registry with 12 project records, including historical versions. Recruiter features AquaVeda v2, HaloTask Pro, CyberShield and StockSphere. Project details combine screenshots, case studies and evidence links where available. The guide uses authored answers.
+- **Visitor tools** — Feedback & privacy, optional usage measurement and a separate contact form. The site still renders its portfolio content without a database.
+- **Owner tools** — a GitHub-protected [dashboard](https://mystify-observatory.vercel.app/owner) with visits, unique browsers, average active time, mode and project comparisons, CSV exports, feedback and a separate private contact inbox.
+
+### Who sees what
+
+| Entry point | Access |
+| --- | --- |
+| **Feedback & privacy** | Visitors can send feedback and change measurement preferences independently. |
+| **Visitor insights** in the palette or **insights** in Terminal | Explorer and Engineer see rounded aggregates once at least ten measured browsers qualify in the last 30 days. |
+| **Owner Dashboard** in the palette or **owner** in Terminal | All modes can open the sign-in page. Only the configured GitHub account can read private reports or messages. |
+
+When analytics is configured, new browsers start with measurement enabled. Turn off **Share usage statistics** to remove the random browser ID and stop collection. Do Not Track, Global Privacy Control and unavailable storage suppress measurement. A returning browser with a saved mode and no ID stays off after the 1.1.0 upgrade.
+
+The ID lasts up to 90 days. Time counts while the page has focus and stops after a minute of inactivity. Visits are separated by 30 minutes of inactivity. These figures describe measured browsers, not verified individuals. Daily cleanup expires activity after 30 days and contact and feedback after 90 days. [Measurement and storage details](docs/engineering/insights.md)
+
+## Run locally
+
+Use Node.js 24 and npm from the repository root. No credentials are needed to browse the portfolio.
+
+~~~sh
+git clone https://github.com/Mystify7777/Mystify.git
+cd Mystify
 npm ci
 npm run dev
-```
+~~~
 
-## Project checks
+Open [localhost:3000](http://localhost:3000). To add database-backed features, follow the [backend runbook](docs/engineering/insights.md) and [environment template](.env.example). Use a separate local database and GitHub OAuth app. Never copy production secrets into a clone.
 
-Run the checks that protect application correctness during development:
+## Where the code lives
 
-```bash
+One Next.js application serves the UI and API routes. The private npm workspace shares PostgreSQL contracts and queries with the application. Both build from the root lockfile.
+
+| Path | Responsibility |
+| --- | --- |
+| [src/app](src/app) | App Router pages, metadata, owner routes and server endpoints |
+| [src/components/shell](src/components/shell) and [src/state](src/state) | Desktop, app registration, commands, windows and visitor state |
+| [src/data](src/data) | Projects, engineering records, profile, links and credentials |
+| [src/features](src/features) | Mode experiences, apps, project views, analytics and dashboard |
+| [packages/insights](packages/insights) | PostgreSQL migrations, validation, reporting and operator commands |
+| [public](public) | Résumé, background images and project screenshots |
+
+## Verification and releases
+
+~~~sh
 npm test
 npm run type-check
 npm run lint
 npm run build
-```
+~~~
 
-Formatting is intentionally not part of push or pull-request checks. When the project or a substantial feature is ready for a formatting pass, run:
+[Quality](.github/workflows/quality.yml) runs on pull requests into master and prod, and pushes to those branches. Keep scratch copies of the application outside the working tree so test discovery does not pick up duplicate suites.
 
-```bash
-npm run format
-```
+1. Merge reviewed changes into **master** and verify its isolated Vercel Preview.
+2. Use **major.minor.patch** for releases. Update the root [package.json](package.json) and [lockfile](package-lock.json) together. The status strip and the Explorer and Engineer terminal command **version** read the root version. The insights workspace is versioned independently.
+3. Promote the verified commit through a PR from **master** to **prod**. Vercel deploys prod to the public domain. Verify the live version, owner access and scheduled cleanup.
 
-The existing design documents and implementation history are retained under `docs/` and the legacy reference folders. They are references, not prerequisites for building the portfolio experience.
+## What remains
 
-The feature backlog is maintained in GitHub Issues, beginning with issue #1 and proceeding through the dependency order defined there.
+The public release is **1.1.0**. The terminal recovery simulation in [#280](https://github.com/Mystify7777/Mystify/pull/280) landed on master after that release.
+
+- Follow the [post-release roadmap](https://github.com/Mystify7777/Mystify/issues/282) for priorities and acceptance order. Record the tested commit, environment and evidence on each ticket, with private data removed.
+- [Post-release checks](https://github.com/Mystify7777/Mystify/issues/276) cover scheduled cleanup, populated dashboard and inbox behavior, additional browsers, physical touch devices and external destinations.
+- Expand source-backed investigations and Explorer stories where projects have enough evidence. Keep missing evidence visible as a gap.
+- See [open issues](https://github.com/Mystify7777/Mystify/issues) for current work. The [release roadmap](docs/deployment-roadmap.md) and [audits](docs/audits) capture earlier decisions and test results. Older design documents describe intent and may differ from the shipped application.
