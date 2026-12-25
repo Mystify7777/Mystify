@@ -2,9 +2,9 @@ name: Quality
 
 on:
   push:
-    branches: [master, "feat/**"]
+    branches: [master, prod, "feat/**"]
   pull_request:
-    branches: [master]
+    branches: [master, prod]
 
 jobs:
   quality:
