@@ -14,6 +14,8 @@ import {
   createClock,
   locationFor,
   readConsent,
+  initializeMeasurement,
+  preserveLegacyPreference,
   startMeasurement,
   writeConsent,
 } from "./measurement";
@@ -96,6 +98,32 @@ it("flushes the old mode once, pauses on blur and respects reset before the next
   ]);
 });
 
+it("defaults on, rotates expired IDs and preserves an opt-out across visits", () => {
+  const id = initializeMeasurement();
+  expect(id).toBeTruthy();
+  expect(initializeMeasurement()).toBe(id);
+  localStorage.setItem(CONSENT_KEY, JSON.stringify({ id, expires: 1 }));
+  expect(initializeMeasurement()).not.toBe(id);
+  writeConsent(false);
+  expect(initializeMeasurement()).toBeNull();
+  expect(localStorage.getItem(CONSENT_KEY)).toBe("off");
+});
+
+it("leaves returning browsers without a previous ID off", () => {
+  localStorage.setItem("observatory.mode", "engineer");
+  preserveLegacyPreference();
+  expect(initializeMeasurement()).toBeNull();
+});
+
+it.each([{ doNotTrack: "1" }, { globalPrivacyControl: true }])(
+  "honors browser privacy signals %o",
+  (signal) => {
+    vi.stubGlobal("navigator", signal);
+    expect(initializeMeasurement()).toBeNull();
+    expect(localStorage.getItem(CONSENT_KEY)).toBeNull();
+  },
+);
+
 it("supports feedback without tracking and preserves a failed draft for idempotent retry", async () => {
   const send = vi
     .fn()
@@ -112,6 +140,8 @@ it("supports feedback without tracking and preserves a failed draft for idempote
     />,
   );
   fireEvent.click(screen.getByRole("button", { name: "Feedback & privacy" }));
+  expect(readConsent()).toBeTruthy();
+  fireEvent.click(screen.getByRole("checkbox"));
   expect(readConsent()).toBeNull();
   fireEvent.change(screen.getByLabelText("Your feedback"), {
     target: { value: "Test" },
