@@ -80,6 +80,8 @@ npm run build
 
 **1.2.0** includes a refreshed résumé, dismissible Recruiter Quick Access on small screens, compact window navigation and the [simulated terminal recovery experience](https://github.com/Mystify7777/Mystify/pull/280). Below 1024px, browser Back returns from a project detail to its list when opened there, then to the previous app or desktop. Forward restores the view during the same session. Shared project URLs still work.
 
+**1.2.1** keeps Recruiter project shortcuts below Open quick access on compact screens so they no longer cover social links, privacy or project navigation.
+
 **2.0.0** is planned for a full mobile redesign. The current release still uses compact sheets and the desktop shell.
 
 - Follow the [post-release roadmap](https://github.com/Mystify7777/Mystify/issues/282) for priorities and acceptance order. Record the tested commit, environment and evidence on each ticket, with private data removed.

@@ -152,7 +152,6 @@ export function QuickAccessDesktop({
   return (
     <div className="mx-auto w-full max-w-5xl">
       <h1 className="sr-only">Recruiter desktop</h1>
-      {desktopIcons}
       <div className="mt-4 flex justify-center">
         <button
           ref={reopenRef}
@@ -163,6 +162,7 @@ export function QuickAccessDesktop({
           Open quick access
         </button>
       </div>
+      {desktopIcons}
     </div>
   );
 }
