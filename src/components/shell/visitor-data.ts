@@ -13,6 +13,7 @@ import {
   forgetChromePreference,
 } from "@/components/shell/chrome-visibility";
 import { DOCK_ORDER_KEY, forgetDockOrder } from "@/components/shell/dock-order";
+import { SIMULATED_DELETION_KEY } from "@/features/terminal/simulated-deletion";
 import { MOTION_STORAGE_KEY } from "@/components/shell/motion-preference";
 import { useSessionLog } from "@/components/shell/session-log";
 import {
@@ -112,6 +113,14 @@ export const VISITOR_STORAGE_KEYS: readonly OwnedKey[] = [
     area: "session",
     remembers:
       "the background you picked for a screen (until you close the tab)",
+  },
+  {
+    // The Terminal easter egg's "deleted" screen. Reset Observatory forgets
+    // it with everything else; "regret-reset" lowers only this one flag.
+    key: SIMULATED_DELETION_KEY,
+    area: "local",
+    remembers: "the simulated deletion screen",
+    listed: false,
   },
   {
     key: VISIT_COUNTED_SESSION_KEY,

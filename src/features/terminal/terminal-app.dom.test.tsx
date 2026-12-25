@@ -1,10 +1,21 @@
 // @vitest-environment jsdom
 import React from "react";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useSessionLog } from "@/components/shell/session-log";
 import { TerminalApp } from "@/features/terminal/terminal-app";
+import {
+  DELETED_MESSAGE,
+  SIMULATED_DELETION_KEY,
+  clearSimulatedDeletion,
+} from "@/features/terminal/simulated-deletion";
 import {
   useObservatoryStore,
   type ObservatoryMode,
@@ -194,5 +205,103 @@ describe("switching modes with the Terminal open", () => {
     act(() => useObservatoryStore.setState({ mode: "engineer" }));
     await user.type(input(), "windows{Enter}");
     expect(screen.getAllByText(/\[ERROR\] unknown command/)).toHaveLength(1);
+  });
+});
+
+describe("the sudo rm -rf easter egg", () => {
+  const motion = (reduced: boolean) => {
+    window.matchMedia = ((query: string) => ({
+      matches: reduced && query.includes("reduce"),
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })) as unknown as typeof window.matchMedia;
+  };
+
+  afterEach(() => {
+    vi.useRealTimers();
+    clearSimulatedDeletion();
+    window.localStorage.clear();
+  });
+
+  it("with reduced motion, prints everything at once and goes straight to deleted", async () => {
+    motion(true);
+    const user = userEvent.setup();
+    mountApp("engineer");
+
+    await user.type(input(), "sudo rm -rf{Enter}");
+
+    expect(screen.getByRole("log").textContent).toContain(DELETED_MESSAGE);
+    expect(window.localStorage.getItem(SIMULATED_DELETION_KEY)).toBe("1");
+  });
+
+  it("plays line by line, then sets the flag after a pause", () => {
+    vi.useFakeTimers();
+    motion(false);
+    mountApp("engineer");
+    act(() => {
+      fireEvent.change(input(), { target: { value: "sudo rm -rf" } });
+      fireEvent.submit(input().closest("form") as HTMLFormElement);
+    });
+
+    expect(screen.getByRole("log").textContent).not.toContain(DELETED_MESSAGE);
+    expect(window.localStorage.getItem(SIMULATED_DELETION_KEY)).toBeNull();
+
+    act(() => vi.advanceTimersByTime(120 * 6));
+    expect(screen.getByRole("log").textContent).toContain("removed");
+    expect(window.localStorage.getItem(SIMULATED_DELETION_KEY)).toBeNull();
+
+    act(() => vi.advanceTimersByTime(120 * 20 + 1000));
+    expect(screen.getByRole("log").textContent).toContain(DELETED_MESSAGE);
+    expect(window.localStorage.getItem(SIMULATED_DELETION_KEY)).toBe("1");
+  });
+
+  it("Escape skips to the end, and the input is never disabled", () => {
+    vi.useFakeTimers();
+    motion(false);
+    mountApp("engineer");
+    act(() => {
+      fireEvent.change(input(), { target: { value: "sudo rm -rf" } });
+      fireEvent.submit(input().closest("form") as HTMLFormElement);
+    });
+
+    expect((input() as HTMLInputElement).disabled).toBe(false);
+    act(() => {
+      fireEvent.keyDown(input(), { key: "Escape" });
+    });
+
+    expect(screen.getByRole("log").textContent).toContain(DELETED_MESSAGE);
+    expect(window.localStorage.getItem(SIMULATED_DELETION_KEY)).toBe("1");
+  });
+
+  it("closing the Terminal mid-way cancels it and deletes nothing", () => {
+    vi.useFakeTimers();
+    motion(false);
+    const view = mountApp("engineer");
+    act(() => {
+      fireEvent.change(input(), { target: { value: "sudo rm -rf" } });
+      fireEvent.submit(input().closest("form") as HTMLFormElement);
+    });
+    view.unmount();
+
+    act(() => vi.advanceTimersByTime(10_000));
+    expect(window.localStorage.getItem(SIMULATED_DELETION_KEY)).toBeNull();
+  });
+
+  it("leaves help alone and ignores look-alikes, in every mode", async () => {
+    motion(true);
+    const user = userEvent.setup();
+    for (const mode of ["recruiter", "explorer", "engineer"] as const) {
+      mountApp(mode);
+      await user.type(input(), "help{Enter}");
+      await user.type(input(), "sudo rm -rf ~{Enter}");
+      await user.type(input(), "rm -rf{Enter}");
+      const text = screen.getByRole("log").textContent ?? "";
+      expect(text).toContain("› sudo rm -rf ~");
+      expect(text).not.toContain(DELETED_MESSAGE);
+      expect(text).not.toContain("removed '/observatory");
+      expect(window.localStorage.getItem(SIMULATED_DELETION_KEY)).toBeNull();
+      cleanup();
+    }
   });
 });

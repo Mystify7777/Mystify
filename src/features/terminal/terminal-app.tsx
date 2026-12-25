@@ -16,6 +16,13 @@ import {
   type TerminalContext,
 } from "@/features/terminal/terminal-commands";
 import { useObservatoryStore } from "@/state/use-observatory-store";
+import {
+  DELETED_MESSAGE,
+  DELETION_LINES,
+  isDeletionCommand,
+  prefersReducedMotion,
+  setSimulatedDeletion,
+} from "@/features/terminal/simulated-deletion";
 import packageJson from "../../../package.json";
 
 interface Block {
@@ -25,6 +32,9 @@ interface Block {
 }
 
 const BANNER_LOG_LINES = 5;
+/** Pause between the fake deletion's lines, and before the screen goes dark. */
+const DELETION_LINE_MS = 120;
+const DELETION_HOLD_MS = 900;
 
 const STORAGE_PREFIXES = ["observatory.", "mystify-observatory:"];
 
@@ -147,6 +157,56 @@ export function TerminalApp({ mode }: AppProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const outputRef = useRef<HTMLDivElement>(null);
 
+  // The "sudo rm -rf" easter egg: lines printed on a timer, then the flag is
+  // set. Closing the window mid-way cancels it, and nothing was changed.
+  const [deleting, setDeleting] = useState(false);
+  const stopDeletion = useRef<(() => void) | null>(null);
+  const skipDeletion = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopDeletion.current?.(), []);
+
+  const playDeletion = (input: string) => {
+    const lines = [...DELETION_LINES, "", DELETED_MESSAGE];
+    const reduced = prefersReducedMotion();
+    let shown = 0;
+    let timer: number | undefined;
+    const show = (count: number) => {
+      shown = count;
+      setBlocks((current) => [
+        ...current.slice(0, -1),
+        { input, lines: lines.slice(0, count) },
+      ]);
+    };
+    const finish = () => {
+      window.clearTimeout(timer);
+      stopDeletion.current = null;
+      skipDeletion.current = null;
+      setSimulatedDeletion();
+    };
+    const step = () => {
+      show(shown + 1);
+      timer = window.setTimeout(
+        shown >= lines.length ? finish : step,
+        shown >= lines.length ? DELETION_HOLD_MS : DELETION_LINE_MS,
+      );
+    };
+    setDeleting(true);
+    setBlocks((current) => [...current, { input, lines: [] }]);
+    stopDeletion.current = () => window.clearTimeout(timer);
+    if (reduced) {
+      // Everything at once, then straight to the deleted screen.
+      show(lines.length);
+      finish();
+      return;
+    }
+    // Escape, or any key in the input, skips the show and goes to the end.
+    skipDeletion.current = () => {
+      window.clearTimeout(timer);
+      show(lines.length);
+      finish();
+    };
+    step();
+  };
+
   useEffect(() => inputRef.current?.focus(), []);
   useEffect(() => {
     const output = outputRef.current;
@@ -157,8 +217,13 @@ export function TerminalApp({ mode }: AppProps) {
     const input = value.trim();
     setValue("");
     cursor.current = null;
-    if (!input) return;
+    if (!input || deleting) return;
     history.current.push(input);
+
+    if (isDeletionCommand(input)) {
+      playDeletion(input);
+      return;
+    }
 
     // The mode now, not the one this window was opened in.
     const current = useObservatoryStore.getState().mode ?? FALLBACK_MODE;
@@ -247,7 +312,10 @@ export function TerminalApp({ mode }: AppProps) {
           value={value}
           onChange={(event) => setValue(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === "ArrowUp") {
+            if (skipDeletion.current && event.key === "Escape") {
+              event.preventDefault();
+              skipDeletion.current();
+            } else if (event.key === "ArrowUp") {
               event.preventDefault();
               recall(-1);
             } else if (event.key === "ArrowDown") {
@@ -256,6 +324,7 @@ export function TerminalApp({ mode }: AppProps) {
             }
           }}
           aria-label="Terminal input"
+          aria-describedby={deleting ? "terminal-skip" : undefined}
           autoCapitalize="off"
           autoComplete="off"
           autoCorrect="off"
@@ -264,6 +333,14 @@ export function TerminalApp({ mode }: AppProps) {
           placeholder="help"
         />
       </form>
+      {deleting ? (
+        <p
+          id="terminal-skip"
+          className="border-t border-white/10 px-3 py-1 text-observatory-muted"
+        >
+          Press Escape to skip.
+        </p>
+      ) : null}
     </section>
   );
 }
