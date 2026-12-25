@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Mystify · Mobile design review</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #090c12;
+      color: #f2f4f7;
+      font:
+        16px/1.45 system-ui,
+        sans-serif;
+      --accent: #f2be78;
+      --paper: url("../../../public/images/backgrounds/recruiter.webp");
+    }
+    body[data-mode="explorer"] {
+      --accent: #c5adff;
+      --paper: url("../../../public/images/backgrounds/explorer.webp");
+    }
+    body[data-mode="engineer"] {
+      --accent: #66e1fa;
+      --paper: url("../../../public/images/backgrounds/engineer.webp");
+    }
+    main {
+      max-width: 1060px;
+      margin: auto;
+      padding: 36px 24px 60px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+    small,
+    .tag,
+    figcaption,
+    .stamp {
+      font:
+        600 12px/1.6 ui-monospace,
+        monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+    }
+    h1,
+    h2,
+    h3,
+    p,
+    figure {
+      margin: 0;
+    }
+    h1 {
+      font-size: clamp(28px, 4vw, 44px);
+      letter-spacing: -0.05em;
+    }
+    p {
+      color: #c2cad6;
+    }
+    nav {
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      border: 1px solid #364051;
+      border-radius: 14px;
+    }
+    button {
+      font: 600 14px system-ui;
+      background: transparent;
+      color: #d4d9e3;
+      border: 0;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    button[aria-pressed="true"] {
+      background: var(--accent);
+      color: #10151c;
+    }
+    button:focus-visible {
+      outline: 3px solid white;
+      outline-offset: 3px;
+    }
+    #note {
+      margin: 24px 0;
+      padding: 16px 20px;
+      border-left: 3px solid var(--accent);
+      background: #121923;
+      min-height: 80px;
+    }
+    section {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 390px));
+      gap: 6%;
+      justify-content: center;
+    }
+    figcaption {
+      margin-bottom: 10px;
+    }
+    figure:first-child figcaption {
+      color: #abb6c4;
+    }
+    img,
+    .phone {
+      width: 100%;
+      display: block;
+      border-radius: 18px;
+      outline: 1px solid #35404d;
+    }
+    .phone {
+      position: relative;
+      isolation: isolate;
+      background: #0b1019;
+      overflow: hidden;
+      height: 844px;
+      display: flex;
+      flex-direction: column;
+    }
+    #proposal {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #455264 transparent;
+    }
+    #proposal:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+    }
+    .phone:before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background:
+        linear-gradient(180deg, #090d16a8, #090d16b0 21%, #090d16f5 48%),
+        var(--paper) center top/auto 58% no-repeat;
+    }
+    .top,
+    .bar,
+    .row,
+    .line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .top {
+      padding: 15px 18px;
+      border-bottom: 1px solid #ffffff25;
+      background: #0b1019cb;
+    }
+    .top strong {
+      font-family: Georgia, serif;
+      font-size: 22px;
+      font-style: italic;
+    }
+    .top b,
+    .pill,
+    .solid {
+      font-size: 14px;
+      color: var(--accent);
+      padding: 10px 13px;
+      border-radius: 12px;
+      background: #101724dc;
+      border: 1px solid #ffffff36;
+    }
+    .row {
+      margin-top: 20px;
+    }
+    .row > * {
+      flex: 1;
+      text-align: center;
+      min-height: 46px;
+      display: grid;
+      place-content: center;
+    }
+    .solid {
+      background: var(--accent);
+      color: #0a1017;
+      font-weight: 700;
+    }
+    .hero {
+      padding: 32px 20px 24px;
+    }
+    h2 {
+      font-size: 34px;
+      letter-spacing: -0.05em;
+      line-height: 1.08;
+      margin: 9px 0 12px;
+      text-wrap: balance;
+    }
+    .hero p {
+      color: #ecedf0;
+      text-wrap: pretty;
+    }
+    .content {
+      padding: 0 20px 18px;
+    }
+    h3 {
+      font-size: 20px;
+      letter-spacing: -0.03em;
+      line-height: 1.25;
+    }
+    .line {
+      padding: 8px 0 14px;
+    }
+    .line span,
+    .link {
+      font-weight: 600;
+      color: var(--accent);
+      font-size: 14px;
+    }
+    article {
+      padding: 18px;
+      border: 1px solid #ffffff26;
+      border-radius: 16px;
+      background: #141b26e8;
+      margin-bottom: 10px;
+    }
+    article p {
+      margin: 7px 0 12px;
+      font-size: 15px;
+    }
+    .item {
+      padding: 14px 0;
+      border-bottom: 1px solid #ffffff25;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+    .item b {
+      font-size: 16px;
+      line-height: 1.3;
+      display: block;
+    }
+    .item p {
+      font-size: 14px;
+      margin-top: 4px;
+    }
+    .item i {
+      font:
+        600 13px ui-monospace,
+        monospace;
+      color: var(--accent);
+      border: 1px solid #ffffff33;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      flex-shrink: 0;
+    }
+    .item:after {
+      content: "›";
+      margin-left: auto;
+      color: var(--accent);
+      font-size: 20px;
+    }
+    .tag {
+      display: block;
+      margin-bottom: 8px;
+    }
+    .bar {
+      margin-top: auto;
+      border-top: 1px solid #ffffff29;
+      background: #111823;
+      padding: 14px 10px 17px;
+      font-size: 12px;
+      color: #cbd2dd;
+    }
+    .bar span {
+      flex: 1;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .bar span:first-child {
+      color: var(--accent);
+    }
+    .bar b {
+      display: block;
+      font-size: 22px;
+      font-weight: 400;
+    }
+    footer {
+      max-width: 830px;
+      margin: 28px auto 0;
+      color: #aab5c8;
+      font-size: 14px;
+    }
+    a {
+      color: var(--accent);
+    }
+    @media (max-width: 780px) {
+      main {
+        padding: 22px 12px;
+      }
+      section {
+        grid-template-columns: minmax(0, 390px);
+        gap: 26px;
+      }
+      figure:last-child {
+        grid-row: 1;
+      }
+      button {
+        font-size: 13px;
+        padding: 0 8px;
+      }
+      .hero,
+      .content {
+        padding-left: 14px;
+        padding-right: 14px;
+      }
+      .bar {
+        font-size: 11px;
+      }
+      .top {
+        padding: 12px;
+      }
+      .top b {
+        padding: 10px 8px;
+      }
+      nav {
+        max-width: 100%;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <div>
+        <small>Mystify Observatory &nbsp; / &nbsp; 2.0.0</small>
+        <h1>Mobile design review</h1>
+      </div>
+      <nav aria-label="Compare a perspective">
+        <button aria-pressed="true">Recruiter</button
+        ><button aria-pressed="false">Explorer</button
+        ><button aria-pressed="false">Engineer</button>
+      </nav>
+    </header>
+    <p id="note" aria-live="polite"></p>
+    <section>
+      <figure>
+        <figcaption>01 &nbsp; Baseline 1.2.0 · 390 × 844</figcaption>
+        <img id="before" src="recruiter.png" alt="1.2.0 Recruiter home" />
+      </figure>
+      <figure>
+        <figcaption>02 &nbsp; Proposed 2.0 · Scroll to explore</figcaption>
+        <div class="phone">
+          <div class="top">
+            <strong>My</strong><b id="lens"></b><span>Search</span>
+          </div>
+          <div
+            id="proposal"
+            tabindex="0"
+            role="region"
+            aria-label="Scroll the proposed home screen"
+          ></div>
+          <div class="bar">
+            <span><b>⌂</b>Home</span><span><b>▤</b>Projects</span
+            ><span id="third"></span><span><b>•••</b>More</span>
+          </div>
+        </div>
+      </figure>
+    </section>
+    <footer>
+      Use the three perspective buttons above to compare. Scroll inside each
+      proposed screen to see the rest. The controls inside the proposed screen
+      are illustrations. The sketch reuses local artwork and sample portfolio
+      content. <a href="README.md">Read the roadmap</a> or inspect the
+      <a href="closed320.png">320px overlap</a> and
+      <a href="engineerEngineRoomwide.png">landscape reading area</a>.
+    </footer>
+  </main>
+  <template id="recruiter">
+    <div class="hero">
+      <small>Software engineer</small>
+      <h2>Aryan Kumar</h2>
+      <p>
+        B.Tech CSE · BCET Durgapur · 2026<br />SIH 2024 Grand Finale participant
+      </p>
+      <div class="row">
+        <span class="solid">Résumé PDF ↓</span
+        ><span class="pill">Contact →</span>
+      </div>
+    </div>
+    <div class="content">
+      <div class="line">
+        <h3>Selected work</h3>
+        <span>All projects →</span>
+      </div>
+      <article>
+        <span class="tag">01 &nbsp; / &nbsp; Active rebuild</span>
+        <h3>AquaVeda v2</h3>
+        <p>
+          A civic water platform for reporting issues and coordinating projects.
+        </p>
+        <p>My role · Product and technical lead</p>
+        <div class="row">
+          <span class="solid">Case study</span
+          ><span class="pill">Repository ↗</span>
+        </div>
+      </article>
+      <div class="item">
+        <div>
+          <b>HaloTask Pro</b>
+          <p>Working through network failures</p>
+        </div>
+      </div>
+      <div class="item">
+        <div>
+          <b>CyberShield</b>
+          <p>Explaining security decisions</p>
+        </div>
+      </div>
+      <div class="item">
+        <div>
+          <b>StockSphere</b>
+          <p>Inventory and business ownership</p>
+        </div>
+      </div>
+    </div></template
+  >
+  <template id="explorer">
+    <div class="hero">
+      <small>Explore &nbsp; / &nbsp; Version history</small>
+      <h2>How AquaVeda changed</h2>
+      <p>
+        Follow one idea from a hackathon prototype to a civic water platform.
+      </p>
+    </div>
+    <div class="content">
+      <article>
+        <span class="tag">Three versions · One project</span>
+        <div class="item">
+          <i>v0</i>
+          <div>
+            <b>Start with the problem</b>
+            <p>SIH prototype · Archived</p>
+          </div>
+        </div>
+        <div class="item">
+          <i>v1</i>
+          <div>
+            <b>Rebuild in modules</b>
+            <p>Modular architecture · Dormant</p>
+          </div>
+        </div>
+        <div class="item">
+          <i>v2</i>
+          <div>
+            <b>Coordinate civic work</b>
+            <p>Current rebuild · Active</p>
+          </div>
+        </div>
+        <div class="row">
+          <span class="solid">Explore the current version →</span>
+        </div>
+      </article>
+      <div class="line">
+        <h3>Discover</h3>
+        <span>Filters →</span>
+      </div>
+      <div class="item">
+        <div>
+          <b>Browse by technology</b>
+          <p>React, TypeScript, Node.js and more</p>
+        </div>
+      </div>
+      <div class="item">
+        <div>
+          <b>Take the Journey</b>
+          <p>Eight chapters about engineering choices</p>
+        </div>
+      </div>
+    </div></template
+  >
+  <template id="engineer">
+    <div class="hero">
+      <small>Engine Room &nbsp; / &nbsp; Investigations</small>
+      <h2>Inspect a decision</h2>
+      <p>Start with a question. Follow it to the implementation.</p>
+      <div class="row">
+        <span class="solid">By question</span
+        ><span class="pill">By project</span>
+      </div>
+    </div>
+    <div class="content">
+      <article>
+        <span class="tag">01 &nbsp; / &nbsp; Delivery and timing</span>
+        <h3>What happens when a change arrives twice, or late?</h3>
+        <p>HaloTask Pro · ShopStock · AquaVeda v2</p>
+        <div class="row">
+          <span class="solid">Compare implementations →</span>
+        </div>
+      </article>
+      <div class="item">
+        <div>
+          <b>What must be true before outside input can act?</b>
+          <p>CyberShield · DevLens</p>
+        </div>
+      </div>
+      <div class="item">
+        <div>
+          <b>Does watching the work change it?</b>
+          <p>CyberShield · DevLens</p>
+        </div>
+      </div>
+      <div class="item">
+        <div>
+          <b>What can a client honestly say while it waits?</b>
+          <p>Four projects</p>
+        </div>
+      </div>
+    </div></template
+  >
+  <script>
+    const notes = [
+      "Put Aryan, the résumé and a way to get in touch above the first case study. In 1.2.0, the first featured shortcut starts 932 pixels down the page.",
+      "Use the space beside the original narrow column of shortcuts to tell the story of three versions. Keep the full catalog one tap away.",
+      "Start with the strongest part of Engine Room. Let a visitor see which projects answer a question before committing to a long read.",
+    ];
+    const buttons = [...document.querySelectorAll("nav button")];
+    function show(i) {
+      const label = buttons[i].textContent,
+        mode = label.toLowerCase();
+      document.body.dataset.mode = mode;
+      buttons.forEach((b, j) =>
+        b.setAttribute("aria-pressed", String(j === i)),
+      );
+      document.getElementById("note").textContent = notes[i];
+      document.getElementById("lens").textContent = label + "  ⌄";
+      document.getElementById("proposal").scrollTop = 0;
+      const image = document.getElementById("before");
+      image.src = mode + ".png";
+      image.alt = "1.2.0 " + label + " home at 390 by 844";
+      document
+        .getElementById("proposal")
+        .replaceChildren(document.getElementById(mode).content.cloneNode(true));
+      document.getElementById("third").innerHTML = [
+        "<b>✉</b>Contact",
+        "<b>◇</b>Journey",
+        "<b>⬡</b>Engine Room",
+      ][i];
+    }
+    buttons.forEach((b, i) => b.addEventListener("click", () => show(i)));
+    show(0);
+  </script>
+</html>
