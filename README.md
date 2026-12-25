@@ -78,7 +78,9 @@ npm run build
 
 ## What remains
 
-The public production release is **1.1.0**. The simulated terminal recovery experience in [#280](https://github.com/Mystify7777/Mystify/pull/280) merged to `master` after that release and is not yet part of the production release.
+**1.2.0** includes a refreshed résumé, dismissible Recruiter Quick Access on small screens, compact window navigation and the [simulated terminal recovery experience](https://github.com/Mystify7777/Mystify/pull/280). Below 1024px, browser Back returns from a project detail to its list when opened there, then to the previous app or desktop. Forward restores the view during the same session. Shared project URLs still work.
+
+**2.0.0** is planned for a full mobile redesign. The current release still uses compact sheets and the desktop shell.
 
 - Follow the [post-release roadmap](https://github.com/Mystify7777/Mystify/issues/282) for priorities and acceptance order. Record the tested commit, environment and evidence on each ticket, with private data removed.
 - [Post-release checks](https://github.com/Mystify7777/Mystify/issues/276) cover scheduled cleanup, populated dashboard and inbox behavior, additional browsers, physical touch devices and external destinations. Initial smoke coverage is not a substitute for these extended checks.

@@ -21,6 +21,7 @@ import { StatusBar } from "@/components/shell/status-bar";
 import { StatusStrip } from "@/components/shell/status-strip";
 import { RoutePanel, SystemPanels } from "@/components/shell/side-panels";
 import { WindowManager } from "@/components/shell/window-manager";
+import { useCompactHistory } from "./use-compact-history";
 import {
   DesktopIcons,
   type DesktopIcon,
@@ -153,6 +154,7 @@ export function ObservatoryShell({
   // The app window the visitor was in when they opened a project, so the
   // detail can offer a way back to it.
   const [projectOrigin, setProjectOrigin] = useState<AppId | null>(null);
+  useCompactHistory(requestedProjectId, setRequestedProjectId);
 
   // The shell owns each registry app's intent (the contract's AppProps).
   const [appIntents, setAppIntents] = useState<

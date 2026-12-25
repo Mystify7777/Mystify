@@ -504,3 +504,69 @@ describe("the window limit", () => {
     expect(store().notifications).toHaveLength(0);
   });
 });
+
+describe("compact browser navigation", () => {
+  beforeEach(() => {
+    useDesktopScreen(false);
+    history.replaceState({ framework: "preserved" }, "", "/?test=compact");
+  });
+
+  afterEach(() => history.replaceState(null, "", "/"));
+
+  async function traverse(delta: number) {
+    await act(async () => {
+      await new Promise<void>((resolve) => {
+        window.addEventListener("popstate", () => resolve(), { once: true });
+        history.go(delta);
+      });
+    });
+  }
+
+  it("returns from a detail to the list and desktop, then restores on Forward", async () => {
+    const user = start("recruiter");
+    await user.click(dock().getByRole("button", { name: "Projects" }));
+    const card = () =>
+      screen.queryByRole("button", { name: "Project details: CyberShield" });
+    await user.click(card()!);
+    expect(history.state.framework).toBe("preserved");
+    expect(location.search).toBe("?test=compact");
+    expect(card()).toBeNull();
+    await traverse(-1);
+    expect(card()).toBeTruthy();
+    await traverse(-1);
+    expect(showing()).toEqual([]);
+    await traverse(1);
+    expect(card()).toBeTruthy();
+    await traverse(1);
+    expect(showing()).toEqual(["projects"]);
+    expect(card()).toBeNull();
+    const consumed = new Promise<void>((resolve) => {
+      window.addEventListener("popstate", () => resolve(), { once: true });
+    });
+    await user.click(screen.getByRole("button", { name: "Close Projects" }));
+    await act(async () => consumed);
+    expect(history.state.observatoryWindow.index).toBe(0);
+    expect(showing()).toEqual([]);
+  });
+
+  it("dismisses and reopens Quick Access with focus on the return control", async () => {
+    const user = start("recruiter");
+    const reopen = () =>
+      screen.getByRole("button", { name: "Open quick access" });
+    await user.click(reopen());
+    await user.click(
+      screen.getByRole("button", { name: "Close quick access" }),
+    );
+    expect(document.activeElement).toBe(reopen());
+    expect(
+      JSON.parse(localStorage.getItem("observatory.quickAccess")!),
+    ).toEqual({ dismissed: true });
+  });
+
+  it("keeps desktop launches out of browser history", async () => {
+    useDesktopScreen(true);
+    const user = start("recruiter");
+    await user.click(dock().getByRole("button", { name: "Projects" }));
+    expect(history.state).toEqual({ framework: "preserved" });
+  });
+});

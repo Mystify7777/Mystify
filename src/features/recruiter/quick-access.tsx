@@ -45,7 +45,7 @@ const BUTTON = `rounded-md border border-observatory-amber/40 px-3 py-2 font-mon
 /**
  * The Recruiter desktop. First visit shows the quick access panel (the
  * dashboard); dismissing it leaves a clean desktop with the featured project
- * icons (`desktop`). Small screens always get the full dashboard.
+ * icons (`desktop`). Compact screens put the dismiss action above the cards.
  */
 export function QuickAccessDesktop({
   desktop: desktopIcons,
@@ -57,7 +57,7 @@ export function QuickAccessDesktop({
   const reopenRef = useRef<HTMLButtonElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const moveFocus = useRef<"reopen" | "panel" | null>(null);
-  const panelOpen = !desktop || !preference.dismissed;
+  const panelOpen = !preference.dismissed;
 
   const update = useCallback(
     (change: (current: QuickAccessPreference) => QuickAccessPreference) =>
@@ -103,7 +103,7 @@ export function QuickAccessDesktop({
   // Escape, or a click on the empty desktop, dismisses the panel. Windows,
   // dialogs and the dock come first: while any is up, neither does anything.
   useEffect(() => {
-    if (!desktop || preference.dismissed) return;
+    if (preference.dismissed) return;
     const busy = () =>
       document.querySelector('[role="dialog"]') !== null ||
       useObservatoryStore.getState().windows.some((item) => !item.isMinimized);
@@ -120,7 +120,7 @@ export function QuickAccessDesktop({
     };
     // Capture: runs before an open dialog's own handler removes it.
     window.addEventListener("keydown", onKey, true);
-    window.addEventListener("click", onClick, true);
+    if (desktop) window.addEventListener("click", onClick, true);
     return () => {
       window.removeEventListener("keydown", onKey, true);
       window.removeEventListener("click", onClick, true);
@@ -130,6 +130,13 @@ export function QuickAccessDesktop({
   if (panelOpen) {
     return (
       <div ref={rootRef} tabIndex={-1} className="outline-none">
+        {!desktop && (
+          <div className="mb-3 flex justify-end">
+            <button type="button" className={BUTTON} onClick={dismiss}>
+              Close quick access <span aria-hidden="true">×</span>
+            </button>
+          </div>
+        )}
         <RecruiterDashboard {...props} />
         {desktop ? (
           <p className="mt-4 text-center">
