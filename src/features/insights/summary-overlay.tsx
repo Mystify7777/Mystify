@@ -40,7 +40,7 @@ function Summary({ close }: { close: () => void }) {
   return (
     <ModalOverlay title="Visitor insights" onClose={close}>
       <p className="mb-5 font-mono text-xs text-observatory-muted">
-        Last 30 days · Opted-in visits
+        Last 30 days · Measured visits
       </p>
       <div
         aria-live="polite"

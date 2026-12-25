@@ -13,6 +13,7 @@ import {
   locationFor,
   privacyRequested,
   readConsent,
+  initializeMeasurement,
   startMeasurement,
   writeConsent,
 } from "./measurement";
@@ -157,7 +158,7 @@ export function VisitorTools({
 
   useEffect(() => {
     const sync = () => setVisitor(readConsent());
-    sync();
+    setVisitor(initializeMeasurement());
     window.addEventListener("storage", sync);
     window.addEventListener("focus", sync);
     return () => {
@@ -203,6 +204,11 @@ export function VisitorTools({
         }}
       >
         Feedback &amp; privacy
+        {visitor && (
+          <span aria-hidden="true" className="block text-[11px]">
+            Analytics on
+          </span>
+        )}
       </button>
       {open && (
         <ModalOverlay title="Feedback & privacy" onClose={() => setOpen(false)}>
@@ -219,11 +225,12 @@ export function VisitorTools({
               Share usage statistics
             </label>
             <p className="text-xs leading-5 text-observatory-muted">
-              Optional. A random browser ID helps count visits and active time
-              by mode, app and project. The ID expires after 90 days. Turn this
-              off or reset to forget it. Previously saved data stays separate
-              from your feedback. Visitors can see rounded totals for groups of
-              at least 10 browsers.
+              On by default for new visitors. A random browser ID measures
+              visits and active time by mode, app and project. The ID renews
+              after 90 days. Turn this off to remove the ID and stop tracking.
+              Activity expires after 30 days. Previously saved data stays
+              separate from your feedback. Visitors can see rounded totals for
+              groups of at least 10 browsers.
             </p>
             {privacyRequested() && (
               <p>Your browser has requested no tracking.</p>

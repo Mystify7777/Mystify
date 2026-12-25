@@ -27,6 +27,7 @@ import {
 } from "@/components/shell/desktop-icons";
 import { useWindowBudget } from "@/components/shell/use-window-budget";
 import { SummaryCommand } from "@/features/insights/summary-overlay";
+import { preserveLegacyPreference } from "@/features/insights/measurement";
 import { VisitorTools } from "@/features/insights/visitor-tools";
 import { ModalOverlay } from "@/components/shell/modal-overlay";
 import { resetObservatory } from "@/components/shell/reset-observatory";
@@ -194,6 +195,8 @@ export function ObservatoryShell({
   }, []);
 
   useEffect(() => {
+    if (process.env.NEXT_PUBLIC_INSIGHTS_ENABLED === "true")
+      preserveLegacyPreference();
     hydrateMode();
     // First visit: offer full screen before the intro, where the browser
     // supports it. Replays from the palette skip the question.
@@ -574,6 +577,26 @@ export function ObservatoryShell({
     [openPalette],
   );
   useShellCommand(command);
+
+  const ownerCommand = useMemo(
+    () => ({
+      id: "shell.owner",
+      label: "Owner Dashboard",
+      description:
+        "Open the private dashboard in a new tab. GitHub sign-in required.",
+      keywords: ["owner", "analytics", "inbox", "feedback"],
+      terminal: {
+        name: "owner",
+        usage: "owner",
+        description: "open the private owner dashboard",
+      },
+      execute: () => {
+        window.open("/owner", "_blank", "noopener,noreferrer");
+      },
+    }),
+    [],
+  );
+  useShellCommand(ownerCommand);
 
   const chromePreference = useChromePreference();
   const canAutoHide = useCanAutoHide();

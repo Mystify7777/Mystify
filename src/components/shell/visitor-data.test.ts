@@ -116,7 +116,7 @@ describe("the registry of visitor-owned keys", () => {
     // Grouped, not one line per intro flag, and no internal bookkeeping.
     expect(describeVisitorData()).toHaveLength(10);
     expect(describeVisitorData()).toContain(
-      "your usage statistics preference and random browser ID",
+      "your random browser ID (an analytics opt-out stays in place)",
     );
     expect(describeVisitorData().join(" ")).not.toMatch(/this tab/i);
     for (const text of describeVisitorData())
@@ -168,6 +168,12 @@ describe("the registry of visitor-owned keys", () => {
 });
 
 describe("clearVisitorStorage", () => {
+  it("keeps an explicit analytics opt-out when resetting the shell", () => {
+    localStorage.setItem("observatory.analytics", "off");
+    clearVisitorStorage();
+    expect(localStorage.getItem("observatory.analytics")).toBe("off");
+    localStorage.removeItem("observatory.analytics");
+  });
   it("removes every owned key from local and session storage", () => {
     seedVisitor();
 

@@ -332,7 +332,7 @@ export function DashboardView({
             </a>
           )}
           <p>
-            {prettyDay(report.start)} – {prettyDay(report.end)} · UTC · Opted-in
+            {prettyDay(report.start)} – {prettyDay(report.end)} · UTC · Measured
             activity
           </p>
         </div>
