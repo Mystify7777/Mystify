@@ -17,7 +17,8 @@ try {
       await db.query(await sql("002-public-summary.sql"));
       await db.query(await sql("003-feedback-status.sql"));
       await db.query(await sql("004-contact.sql"));
-      console.log("Applied insights schemas 001 through 004.");
+      await db.query(await sql("005-retention.sql"));
+      console.log("Applied insights schemas 001 through 005.");
       break;
     case "report": {
       const { rows } = await db.query(await sql("report.sql"));
