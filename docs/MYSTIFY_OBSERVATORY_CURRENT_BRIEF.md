@@ -1,14 +1,14 @@
 # Mystify Observatory — Current Product & Implementation Brief
 
-**Version:** 1.6  
-**Updated:** 15 December 2026  
+**Version:** 1.7  
+**Updated:** 25 December 2026  
 **Repository:** https://github.com/Mystify7777/Mystify  
-**Repository snapshot:** `07375ca355b1b4b2631ff7be540f8f85b13000f3`  
+**Repository snapshot:** `c71fd903a24e2f88370fc8b13e7e5edf4ae58423`  
 **Status:** Current working brief for implementation agents
 
-> This is the current working brief for product direction and implementation. It is not a constitution, a complete architecture specification, or proof that every described feature exists. Repository reality records what was present at the snapshot commit; product direction records the user's current decisions. Where they differ, preserve the product decision and record the implementation gap.
+> This is the current working brief for product direction and implementation. It is not a constitution, a complete architecture specification, or proof that every described feature exists. Repository reality records what was present at the snapshot commit; product direction records the user's current decisions. Where they differ, preserve the product decision and record the implementation gap. The dated repository-reality, build-order, and immediate-work sections below are historical unless explicitly reconciled by the current-status update.
 
-> **19 December 2026 update.** The owner has moved visitor measurement and feedback into the first release. The [deployment roadmap](deployment-roadmap.md) supersedes the original backend deferral below. Keep portfolio facts and discovery state independent of reporting.
+> **19 December 2026 update.** The owner moved visitor measurement and feedback into the first release. The [deployment roadmap](deployment-roadmap.md) superseded the original backend deferral below. The 25 December production release and post-release order are now recorded in the current-status update.
 
 ## 1. Product definition
 
@@ -127,9 +127,9 @@ This is presentation order, not a claim that all four are deployed or equally ma
 
 ## 3. Repository reality check
 
-### Repository snapshot and housekeeping
+### Historical repository snapshot and housekeeping
 
-The implementation snapshot is `master` at **`c447f9479ba3e14003331ab9c27d6593737836ee`**, the merge commit for PR **#168** on 15 December 2026. PRs #142 and #143 are included in this snapshot, as are the later dock keyboard/reordering/arc changes from #164, #170, and #171.
+The following implementation notes describe the `master` snapshot at **`c447f9479ba3e14003331ab9c27d6593737836ee`**, the merge commit for PR **#168** on 15 December 2026. They are historical context, not a current inventory. Use the 25 December status update and live repository for current implementation facts. PRs #142 and #143 are included in this snapshot, as are the later dock keyboard/reordering/arc changes from #164, #170, and #171.
 
 - PR #59's repository cleanup remains in effect: historical documents are under `docs/archive/`; the conversation archive remains under `Observatory_Archive/`. Historical source material was preserved.
 - PR #70 added Credentials and the Engine Room foundation.
@@ -497,7 +497,7 @@ Use this loop:
 
 ### Build order
 
-1. **Repository reality check** — refreshed at `4653db4`; repeat after material repository changes.
+1. **Repository reality check** — the `4653db4` note is historical. Refresh from current `master` before implementation.
 2. **Landing and mode navigation** — verify cross-session persistence and shared mode switching; first-visit boot/skip behavior is complete (#76).
 3. **Recruiter journey** — finish the 90-second evaluation path, correct featured order, project proof, resume, contact, and clear navigation.
 4. **Shared Projects experience** — complete index reachability, project detail, responsive behavior, and mode depth.
@@ -546,15 +546,49 @@ Do not block implementation on these unless the specific feature requires an ans
 
 For reversible implementation choices, use the simplest reasonable option and record the assumption. Ask the user before publishing factual claims, selecting public deployment status, or making a major change to the visitor experience.
 
-## 9. Immediate next work
+## 9. Current status and next work — 25 December 2026
 
-1. **Accept the newly merged shell and mode changes.** Review PRs #142/#143/#168/#164/#170 together in the integrated application, especially window opening, responsive layout, ambient motion, keyboard navigation, and dock reordering.
-2. **Close the truth gaps.** Work #74, #75, and #88 before polishing unsupported claims or publishing the portfolio.
-3. **Finish core visitor journeys.** Complete #56/#58, #71/#72, and the final acceptance passes for #90/#92/#98.
-4. **Review the four backgrounds in context.** #93/#94 own visual contrast, responsive crop, and shell integration checks. No additional full-screen background is currently required.
-5. **Finish Explorer's useful first release.** Implement #125 then #126 against the existing #138 world model and the approved #115 discovery proposal. Keep the catalogue as the reliable direct path.
-6. **Validate the shipped ambient motion.** #168 is implemented; check it with the Index work and responsive review. Do not activate Knight/Fairy or cursor-intervention behavior (#128–#130) in the first release.
-7. **Release readiness.** Verify contact delivery (#73), then run the production checks and deployment walkthrough in #19.
+### Release and repository baseline
+
+- Current `master` is **`c71fd903a24e2f88370fc8b13e7e5edf4ae58423`**. This commit updates the public README and adds `CUSTOMIZE.md`.
+- The public production release is **1.1.0** at `https://mystify-observatory.vercel.app`. The first production deployment was recorded from `prod` commit `980e980` through PRs #274 and #275. Core Preview and public-site smoke checks passed; hosted GitHub sign-in was confirmed to load the owner dashboard.
+- PR #280 merged into `master` after the 1.1.0 release. It adds a **simulated terminal recovery/easter-egg experience**; it is not part of the current production release until promoted through the release process. Its deletion/recovery behavior is a simulation, never real filesystem or system activity.
+- `package.json` currently reports version `1.1.0`; Node.js 24 and npm are the documented local baseline. The app and private `@mystify/insights` workspace build from the root lockfile.
+- Recruiter presentation order is now implemented in `src/features/recruiter/flagship-content.ts`: AquaVeda v2, HaloTask Pro, CyberShield, StockSphere. This four-project presentation sequence is distinct from the three-project `FLAGSHIP_SEQUENCE` (CyberShield, HaloTask Pro, StockSphere), which represents registry flagship membership. Do not conflate the two.
+- The registry currently contains 12 project records, including historical versions. The typed registry and case-study/evidence data remain the source of project facts; do not use the README count as permission to infer completeness or maturity.
+
+### Production follow-up and active roadmap
+
+The new [post-release roadmap #282](https://github.com/Mystify7777/Mystify/issues/282) replaces the launch plan in #144 and #19. Its ordered checks are:
+
+1. #283 — verify public Visitor insights on `master` and `prod`.
+2. #284 — automate the Recruiter journey and release smoke checks.
+3. #285 — verify owner access, privacy and API safeguards.
+4. #286 — automate dependency updates and secret checks.
+5. #287 — rehearse database recovery and monitor failed operations.
+6. #288 — measure production performance and enforce budgets.
+7. #289 — verify keyboard, touch and screen-reader journeys.
+8. #290 — verify shareable project links and evidence destinations.
+9. #291 — protect feature boundaries and persisted visitor state.
+10. #292 — maintain concise README and active documentation.
+11. #293 — evaluate faster Recruiter entry and consent-aware reporting.
+
+Issue #276 remains open for extended hosted checks. Core smoke coverage sampled 320, 390, 568, 768 and 1366px across all three modes without page-wide overflow or broken image elements. Remaining checks include the first scheduled retention invocation, populated dashboard/CSV and inbox actions, session expiry/sign-out/wrong-account denial, physical touch devices and additional browsers, and every external project/evidence destination. Do not describe those follow-ups as already passed.
+
+The roadmap also carries forward shell acceptance: #56, #89, #92, #98 and #164 before #91, #94 and #18, including the previously identified 320×568, 390×844, 844×390, 768×1024, 1280×720 and 1366×768 viewports. Content work remains #145/#148, then #180/#200/#201, with two-way project navigation under #202 and sign-off #174. Spatial Index remains later: #125, #126, then #165. The entity interactions #128–#130 remain deferred pending an explicit scope/accessibility review.
+
+### Mobile browser Back — proposed next interaction
+
+A shell-level, history-backed mobile app navigation model has been proposed, but is **not yet implemented or tracked by a dedicated issue**. The intended behavior is: on compact screens, opening an app adds a namespaced browser-history entry without changing the URL; Back closes the foreground app and restores the prior app; once the app stack is empty, browser Back resumes normal navigation. The close control must consume its matching app-history entry. Preserve Next.js-owned history state, normalize stale entries after reload because window state is not persisted, leave desktop behavior unchanged, and preserve `?project=<id>` deep links. Before implementation, create a focused task under the integrated mobile work and test direct entry, multiple apps, Back/Forward, manual close, minimized/restored windows, reload, deep links and desktop behavior.
+
+### Documentation and source-of-truth rules
+
+- This brief is updated to the current `master` SHA above. Refresh the snapshot and this section after material merges/releases.
+- `docs/deployment-roadmap.md` still contains a 19 December baseline and pre-release language. It is historical planning context; #282 is the current post-release order. Reconcile or clearly archive the old roadmap before treating it as operational guidance.
+- README is the visitor/developer entry point. `CUSTOMIZE.md` is the personalization guide. `docs/engineering/insights.md` remains the backend/measurement runbook. The README and brief must not imply that post-release checks are complete.
+- Earlier sections describing a not-yet-deployed application, unconfigured contact webhook, pre-release issue order, and the 15 December implementation snapshot are historical notes. Do not use them as current status without checking the live source.
+
+**Current working order:** begin with #283 and the focused mobile Back design/task; continue the ordered #282 acceptance checks and the integrated responsive pass. Keep optional Explorer Index and terminal/artwork enhancements behind core visitor journeys and production verification.
 
 **Working principle**
 
