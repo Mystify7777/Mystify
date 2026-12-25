@@ -2,7 +2,9 @@
 
 [Visit the portfolio](https://mystify-observatory.vercel.app/) · [Customize your own copy](CUSTOMIZE.md) · [Backend setup](docs/engineering/insights.md) · [Open issues](https://github.com/Mystify7777/Mystify/issues)
 
-Mystify is Aryan Kumar’s portfolio, designed as a desktop with three ways to explore the same work. A recruiter can skim a project and download a résumé. A curious visitor can follow its earlier versions. An engineer can inspect the decisions behind it and follow the evidence back to source.
+Mystify is Aryan Kumar’s portfolio, presented as an interactive desktop with three ways to explore the same work. A recruiter can skim a project and download a résumé. A curious visitor can follow its earlier versions. An engineer can inspect the decisions behind it and follow the evidence back to source.
+
+The repository does not currently include a root license. Do not assume that cloning or the customization guide grants permission to redistribute the source or reuse its assets.
 
 ## Try it in two minutes
 
@@ -16,9 +18,9 @@ Use the status bar to change perspective. Open apps from the dock or search with
 
 ## What’s built
 
-- **Desktop shell** — movable and resizable windows, minimize and restore, snapping, mode-specific launchers, a command palette, keyboard navigation, touch layouts and reduced motion. Reset Observatory clears local progress while preserving an explicit analytics opt-out.
+- **Desktop shell** — movable and resizable windows, minimize and restore, snapping, mode-specific launchers, a command palette, keyboard navigation, responsive touch layouts and reduced motion. Reset Observatory clears local progress while preserving an explicit analytics opt-out.
 - **Portfolio content** — a typed registry with 12 project records, including historical versions. Recruiter features AquaVeda v2, HaloTask Pro, CyberShield and StockSphere. Project details combine screenshots, case studies and evidence links where available. The guide uses authored answers.
-- **Visitor tools** — Feedback & privacy, optional usage measurement and a separate contact form. The site still renders its portfolio content without a database.
+- **Visitor tools** — Feedback & privacy, usage measurement with visitor controls, and a separate contact form. The site still renders its portfolio content without a database.
 - **Owner tools** — a GitHub-protected [dashboard](https://mystify-observatory.vercel.app/owner) with visits, unique browsers, average active time, mode and project comparisons, CSV exports, feedback and a separate private contact inbox.
 
 ### Who sees what
@@ -29,7 +31,7 @@ Use the status bar to change perspective. Open apps from the dock or search with
 | **Visitor insights** in the palette or **insights** in Terminal | Explorer and Engineer see rounded aggregates once at least ten measured browsers qualify in the last 30 days. |
 | **Owner Dashboard** in the palette or **owner** in Terminal | All modes can open the sign-in page. Only the configured GitHub account can read private reports or messages. |
 
-When analytics is configured, new browsers start with measurement enabled. Turn off **Share usage statistics** to remove the random browser ID and stop collection. Do Not Track, Global Privacy Control and unavailable storage suppress measurement. A returning browser with a saved mode and no ID stays off after the 1.1.0 upgrade.
+When analytics is configured, measurement starts enabled for new browsers. Visitors can turn off **Share usage statistics** to remove the random browser ID and stop collection. Do Not Track, Global Privacy Control and unavailable storage suppress measurement. A returning browser with a saved mode and no ID stays off after the 1.1.0 upgrade.
 
 The ID lasts up to 90 days. Time counts while the page has focus and stops after a minute of inactivity. Visits are separated by 30 minutes of inactivity. These figures describe measured browsers, not verified individuals. Daily cleanup expires activity after 30 days and contact and feedback after 90 days. [Measurement and storage details](docs/engineering/insights.md)
 
@@ -76,9 +78,9 @@ npm run build
 
 ## What remains
 
-The public release is **1.1.0**. The terminal recovery simulation in [#280](https://github.com/Mystify7777/Mystify/pull/280) landed on master after that release.
+The public production release is **1.1.0**. The simulated terminal recovery experience in [#280](https://github.com/Mystify7777/Mystify/pull/280) merged to `master` after that release and is not yet part of the production release.
 
 - Follow the [post-release roadmap](https://github.com/Mystify7777/Mystify/issues/282) for priorities and acceptance order. Record the tested commit, environment and evidence on each ticket, with private data removed.
-- [Post-release checks](https://github.com/Mystify7777/Mystify/issues/276) cover scheduled cleanup, populated dashboard and inbox behavior, additional browsers, physical touch devices and external destinations.
+- [Post-release checks](https://github.com/Mystify7777/Mystify/issues/276) cover scheduled cleanup, populated dashboard and inbox behavior, additional browsers, physical touch devices and external destinations. Initial smoke coverage is not a substitute for these extended checks.
 - Expand source-backed investigations and Explorer stories where projects have enough evidence. Keep missing evidence visible as a gap.
-- See [open issues](https://github.com/Mystify7777/Mystify/issues) for current work. The [release roadmap](docs/deployment-roadmap.md) and [audits](docs/audits) capture earlier decisions and test results. Older design documents describe intent and may differ from the shipped application.
+- See [open issues](https://github.com/Mystify7777/Mystify/issues) and the [post-release roadmap](https://github.com/Mystify7777/Mystify/issues/282) for current priorities. The [deployment roadmap](docs/deployment-roadmap.md) and [audits](docs/audits) capture earlier decisions and test results; older design documents describe intent and may differ from the shipped application.
