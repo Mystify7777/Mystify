@@ -65,6 +65,31 @@ const notice = () =>
   screen.queryByRole("dialog", { name: "Not available here" });
 
 describe("dock launchers", () => {
+  it("dismisses More on outside clicks and restores focus on Escape", async () => {
+    const user = renderShell("explorer");
+    act(() => {
+      const { openWindow } = useObservatoryStore.getState();
+      openWindow({ id: "lab", appId: "lab", title: "Lab" });
+      openWindow({
+        id: "certifications",
+        appId: "certifications",
+        title: "Credentials",
+      });
+    });
+    const more = dock().getByRole("button", { name: /More/ });
+    expect(dock().getAllByRole("button")).toHaveLength(10);
+    await user.click(more);
+    expect(
+      screen
+        .getByRole("list", { name: "More open windows" })
+        .contains(document.activeElement),
+    ).toBe(true);
+    await user.keyboard("{Escape}");
+    expect(document.activeElement).toBe(more);
+    await user.click(more);
+    await user.click(document.body);
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+  });
   it.each(["recruiter", "explorer", "engineer"] as const)(
     "keeps the canonical order in %s mode, with Commands last",
     (mode) => {
