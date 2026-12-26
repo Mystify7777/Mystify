@@ -28,7 +28,12 @@ function marker(): Marker | undefined {
     return entry;
 }
 
-function write(session: string, index: number, frame: Frame) {
+function write(
+  session: string,
+  index: number,
+  frame: Frame,
+  replace = index === 0,
+) {
   const entry: Marker = {
     session,
     index,
@@ -36,7 +41,7 @@ function write(session: string, index: number, frame: Frame) {
     url: location.href,
   };
   const state = { ...history.state, [key]: entry };
-  if (index === 0) history.replaceState(state, "");
+  if (replace) history.replaceState(state, "");
   else history.pushState(state, "");
 }
 
@@ -136,6 +141,19 @@ export function useCompactHistory(
         (leaving || nav.frames[to].project)
       )
         to--;
+      // A handoff replaces Profile in place. Only consume its entry when
+      // the destination is already the screen directly underneath it.
+      if (
+        leaving &&
+        id === "profile" &&
+        (activeWindowId === "projects" || activeWindowId === "contact") &&
+        (nav.frames[to].activeWindowId !== activeWindowId ||
+          nav.frames[to].project !== project)
+      ) {
+        nav.frames[nav.index] = frame;
+        write(nav.session, nav.index, frame, true);
+        return;
+      }
       if (leaving || nav.frames[to].activeWindowId === id) {
         nav.frames[to] = frame;
         nav.pending = true;
