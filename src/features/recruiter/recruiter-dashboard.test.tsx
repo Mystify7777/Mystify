@@ -30,7 +30,9 @@ describe("recruiter dashboard", () => {
     for (const entry of entries) {
       const id = entry.split('"')[0];
       expect(entry).toContain(`aria-describedby="flagship-${id}-identity"`);
-      expect(entry).toContain(`id="flagship-${id}-identity"`);
+      expect(entry.indexOf(`id="flagship-${id}-identity"`)).toBeGreaterThan(
+        entry.indexOf("</button>"),
+      );
       expect(entry).not.toContain("data-stack");
       expect(entry).not.toContain("data-role");
       expect(entry).not.toContain("My role");
