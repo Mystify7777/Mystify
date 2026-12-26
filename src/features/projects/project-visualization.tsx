@@ -46,16 +46,16 @@ function RailStop({
 }: RailStopProps) {
   const interactive = Boolean(onOpen);
   const body = (
-    <span className="flex items-start gap-3 text-left sm:block sm:text-center">
+    <span className="flex items-start gap-3 text-left [@container(min-width:32rem)]:block [@container(min-width:32rem)]:text-center">
       <span
         aria-hidden="true"
-        className={`mt-1 block h-3 w-3 shrink-0 rounded-full border-2 sm:mx-auto sm:mt-0 ${accent.text} ${
+        className={`mt-1 block h-3 w-3 shrink-0 rounded-full border-2 [@container(min-width:32rem)]:mx-auto [@container(min-width:32rem)]:mt-0 ${accent.text} ${
           current
             ? "bg-current ring-4 ring-current/20"
             : "bg-observatory-surface"
         }`}
       />
-      <span className="min-w-0 sm:mt-2 sm:block">
+      <span className="min-w-0 [@container(min-width:32rem)]:mt-2 [@container(min-width:32rem)]:block">
         <span
           className={`block text-sm text-observatory-ink ${current ? "font-medium" : ""} ${interactive ? "underline-offset-4 group-hover:underline" : ""}`}
         >
@@ -73,7 +73,7 @@ function RailStop({
 
   return (
     <li
-      className="min-w-0 sm:shrink-0"
+      className="min-w-0 [@container(min-width:32rem)]:shrink-0"
       aria-current={current ? "true" : undefined}
     >
       {onOpen ? (
@@ -81,7 +81,7 @@ function RailStop({
           type="button"
           aria-label={openLabel}
           onClick={onOpen}
-          className={`group block w-full rounded-md px-2 py-1 text-left hover:bg-white/5 sm:w-auto [@media(pointer:coarse)]:min-h-11 ${FOCUS} ${accent.text}`}
+          className={`group block w-full rounded-md px-2 py-1 text-left hover:bg-white/5 [@container(min-width:32rem)]:w-auto [@media(pointer:coarse)]:min-h-11 ${FOCUS} ${accent.text}`}
         >
           {body}
         </button>
@@ -97,7 +97,7 @@ function RailLine() {
   return (
     <li
       aria-hidden="true"
-      className="my-0.5 ml-[1.0625rem] h-5 w-px bg-white/25 sm:mx-0 sm:mb-0 sm:ml-0 sm:mt-[1.0625rem] sm:h-px sm:w-auto sm:min-w-6 sm:flex-1"
+      className="my-0.5 ml-[1.0625rem] h-5 w-px bg-white/25 [@container(min-width:32rem)]:mx-0 [@container(min-width:32rem)]:mb-0 [@container(min-width:32rem)]:ml-0 [@container(min-width:32rem)]:mt-[1.0625rem] [@container(min-width:32rem)]:h-px [@container(min-width:32rem)]:w-auto [@container(min-width:32rem)]:min-w-6 [@container(min-width:32rem)]:flex-1"
     />
   );
 }
@@ -135,11 +135,13 @@ function Lineage({
   );
 
   return (
-    <div>
+    // The rail lays out by the room it has, not by the screen: a window dragged
+    // narrow on a wide display is as tight as a phone.
+    <div className="[container-type:inline-size]">
       <p className={LABEL}>Version history</p>
       <ol
         aria-label="Version lineage"
-        className="mt-3 flex flex-col sm:max-w-xl sm:flex-row sm:items-start sm:gap-1"
+        className="mt-3 flex flex-col [@container(min-width:32rem)]:max-w-xl [@container(min-width:32rem)]:flex-row [@container(min-width:32rem)]:items-start [@container(min-width:32rem)]:gap-1"
       >
         {earlier ? (
           <>

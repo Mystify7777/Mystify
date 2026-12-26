@@ -59,6 +59,12 @@ export interface TerminalAction {
 export interface TerminalResult {
   lines: string[];
   clear?: boolean;
+  /**
+   * Switch the shell to this mode. The Terminal app applies it through the
+   * shell's own mode action, the one the mode switcher uses, so there is no
+   * second place a mode is kept.
+   */
+  switchMode?: ObservatoryMode;
   /** A registered shell command to run, such as "lab.open". */
   execute?: string;
 }
@@ -135,6 +141,26 @@ const CREATOR_LINES = [
   `github: ${CREATOR.github}`,
   `https://github.com/${CREATOR.github}`,
 ];
+
+/** The modes `cd` and `switch` can reach, in the order the switcher lists them. */
+const MODE_NAMES: readonly ObservatoryMode[] = [
+  "recruiter",
+  "explorer",
+  "engineer",
+];
+
+/** `cd <mode>` and `switch <mode>`: a real mode change, not a directory change. */
+function changeMode(args: string[], context: TerminalContext): TerminalResult {
+  const usage = `usage: cd <mode>   (${MODE_NAMES.join(" | ")})`;
+  if (args.length === 0) return say(`${ERROR} missing mode. ${usage}`);
+  const asked = args[0].toLowerCase();
+  const target = MODE_NAMES.find((mode) => mode === asked);
+  if (args.length > 1 || !target) {
+    return say(`${ERROR} unknown mode: ${args.join(" ")}. ${usage}`);
+  }
+  if (target === context.mode) return say(`already in ${target} mode.`);
+  return { lines: [`switching to ${target} mode.`], switchMode: target };
+}
 
 const inMode = (command: Command, mode: ObservatoryMode) =>
   !command.modes || command.modes.includes(mode);
@@ -306,6 +332,8 @@ const COMMANDS: Record<string, Command> = {
   },
   ls: {
     sky: "wayfinding",
+    // `dir` is the same command, so it can never list something different.
+    aliases: ["dir"],
     run: (_args, context) =>
       say(appTargets(context.commandIds).join("  ") || "no apps registered"),
     help: ["ls", "the apps open can reach"],
@@ -400,7 +428,12 @@ const COMMANDS: Record<string, Command> = {
   },
   hello: { sky: "chatter", run: () => say("hello, observer.") },
   hi: { sky: "chatter", run: () => say("hello, observer.") },
-  cd: { sky: "refusals", run: () => say("this is not that kind of terminal.") },
+  cd: {
+    sky: "wayfinding",
+    aliases: ["switch"],
+    run: changeMode,
+    help: ["cd <mode>", "switch to recruiter, explorer or engineer"],
+  },
   ping: { sky: "chatter", run: () => say("pong.") },
   vim: {
     sky: "refusals",
@@ -413,7 +446,12 @@ const COMMANDS: Record<string, Command> = {
     sky: "chatter",
     run: () => say("418: i'm a portfolio, not a teapot."),
   },
-  "42": { sky: "chatter", run: () => say("the answer. not the question.") },
+  // A bare number is reversed (see runTerminalCommand), so "42" no longer
+  // reaches this; the reference lives on under its own name.
+  answer: {
+    sky: "chatter",
+    run: () => say("the answer. not the question."),
+  },
 
   // Explorer: the observatory speaks. Not listed. -------------------------
   who: {
@@ -672,6 +710,12 @@ export function runTerminalCommand(
 ): TerminalResult {
   const [name = "", ...args] = input.trim().split(/\s+/);
   if (!name) return { lines: [] };
+
+  // A line that is only digits comes back reversed, zeros kept: 1000 → 0001.
+  // It is checked before any command, so no command can claim a bare number.
+  if (args.length === 0 && /^[0-9]+$/.test(name)) {
+    return say([...name].reverse().join(""));
+  }
 
   const key = name.toLowerCase();
   const command = findBuiltIn(key);

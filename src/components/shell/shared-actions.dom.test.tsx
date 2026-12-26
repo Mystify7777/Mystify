@@ -212,3 +212,77 @@ describe("actions shared by the Palette and the Terminal", () => {
     for (const name of names) expect(DECLARED_GROUP[name], name).toBeTruthy();
   });
 });
+
+describe("shell-like Terminal commands in the running shell", () => {
+  const mode = () => useObservatoryStore.getState().mode;
+  const seen = () => {
+    for (const key of Object.values(MODE_INTRO_KEYS)) {
+      window.localStorage.setItem(key, "1");
+    }
+  };
+
+  it("cd and switch use the shell's mode action, and the Terminal stays open", async () => {
+    seen();
+    const user = await openTerminal();
+
+    await type(user, "cd recruiter");
+    expect(mode()).toBe("recruiter");
+    await type(user, "switch explorer");
+    expect(mode()).toBe("explorer");
+    await type(user, "cd engineer");
+    expect(mode()).toBe("engineer");
+
+    await type(user, "cd nowhere");
+    expect(mode()).toBe("engineer");
+    expect(
+      useObservatoryStore
+        .getState()
+        .windows.some((item) => item.id === "terminal" && item.isOpen),
+    ).toBe(true);
+  });
+
+  it("dir prints what ls prints", async () => {
+    const user = await openTerminal();
+
+    await type(user, "ls");
+    await type(user, "dir");
+
+    const text =
+      screen.getByRole("log", { name: "Terminal output" }).textContent ?? "";
+    const [, afterLs, afterDir] = text.split(/› (?:ls|dir)/);
+    expect(afterLs.trim().length).toBeGreaterThan(0);
+    expect(afterDir.trim()).toBe(afterLs.trim());
+  });
+
+  it("reverses a bare number instead of running the 42 joke", async () => {
+    const user = await openTerminal();
+
+    await type(user, "42");
+    await type(user, "1000");
+
+    const output = screen.getByRole("log", { name: "Terminal output" });
+    expect(output.textContent).toContain("0001");
+    expect(output.textContent).not.toContain("the answer. not the question.");
+  });
+
+  it("replays Recruiter's entrance from the Terminal, as the Palette's action does", async () => {
+    seen();
+    const user = await openTerminal();
+    const action = registered().find(
+      (item) => item.id === "shell.replay-recruiter-loader",
+    );
+    expect(action?.terminal?.modes).toEqual(["recruiter"]);
+
+    // Not offered outside Recruiter.
+    await type(user, "replay entrance");
+    expect(document.querySelector('[data-mode-boot="recruiter"]')).toBeNull();
+
+    await type(user, "cd recruiter");
+    await type(user, "replay entrance");
+    expect(
+      document.querySelector(
+        '[data-mode-boot="recruiter"], [data-recruiter-boot]',
+      ),
+    ).not.toBeNull();
+  });
+});

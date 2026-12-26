@@ -659,6 +659,13 @@ export function ObservatoryShell({
         label: "Replay Recruiter entrance",
         description: "Switch to Recruiter mode and show its entrance again.",
         keywords: ["intro", "boot", "entrance", "loader", "recruiter"],
+        terminal: {
+          name: "replay",
+          arguments: ["entrance"],
+          usage: "replay <intro|entrance>",
+          description: "play the intro, or this mode's entrance, again",
+          modes: ["recruiter"] as const,
+        },
         execute: () => replayModeBoot("recruiter"),
       },
       {

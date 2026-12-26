@@ -98,6 +98,66 @@ describe("the version rail is the only connection", () => {
   });
 });
 
+// jsdom does not run CSS, so these pin the contract that keeps the rail inside
+// a narrow window: it answers to the room it has, never to the screen's width.
+describe("the version rail fits the window it is in", () => {
+  const CONTAINER = "[@container(min-width:32rem)]:";
+
+  it("is its own container, so a window dragged narrow on a wide screen is as tight as a phone", () => {
+    const figure = show("aquaveda-v1");
+    const wrapper = rail(figure)!.parentElement as HTMLElement;
+
+    expect(wrapper.className).toContain("[container-type:inline-size]");
+    expect(wrapper.textContent).toContain("Version history");
+  });
+
+  it("switches to the horizontal layout by container width, never by viewport", () => {
+    const figure = show("aquaveda-v1");
+    const list = rail(figure) as HTMLElement;
+
+    expect(list.className).toContain(`${CONTAINER}flex-row`);
+    // Any of the screen's breakpoints inside the rail would lay a narrow
+    // window out as if it were a desktop: the 87px overflow this fixes.
+    const classes = [list, ...list.querySelectorAll("*")]
+      .map((element) => element.getAttribute("class") ?? "")
+      .join(" ");
+    expect(classes).not.toMatch(/(^|\s)(sm|md|lg|xl|2xl):/);
+    expect(classes).toContain(`${CONTAINER}text-center`);
+  });
+
+  it("stacks stops and lines vertically below that width, in every mode", () => {
+    for (const lens of [
+      "summary",
+      "constellation",
+      "structure",
+    ] as VisualizationLens[]) {
+      cleanup();
+      const figure = show("aquaveda-v1", lens);
+      const list = rail(figure) as HTMLElement;
+
+      // The base (narrow) layout is a column; the row only exists inside the
+      // container query.
+      expect(list.className).toMatch(/(^|\s)flex-col(\s|$)/);
+      expect(list.className).not.toMatch(/(^|\s)flex-row(\s|$)/);
+    }
+  });
+
+  it("applies the same rule to the lines between stops", () => {
+    const figure = show("aquaveda-v1");
+    const lines = [
+      ...rail(figure)!.querySelectorAll(
+        'li[aria-hidden="true"], [aria-hidden="true"]',
+      ),
+    ].filter((element) => element.className.includes("bg-white/25"));
+
+    expect(lines.length).toBeGreaterThan(0);
+    for (const line of lines) {
+      expect(line.className).toContain(`${CONTAINER}h-px`);
+      expect(line.className).not.toMatch(/(^|\s)sm:/);
+    }
+  });
+});
+
 describe("neighbouring versions", () => {
   it("open that record when a handler is given", async () => {
     const onSelectProject = vi.fn();
