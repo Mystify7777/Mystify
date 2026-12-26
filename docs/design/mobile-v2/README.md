@@ -8,6 +8,8 @@ I recommend one mobile shell with full-page destinations and a short, labeled na
 
 **Release policy** — track mobile development on `v2`. Open integration PRs against `master` only. Keep `prod` on the verified 1.2.1 release until the complete redesign and polishing pass are accepted. Start v2 with a working Recruiter journey, then build Explorer and Engineer against the tested navigation contract. No major version bump until the complete experience passes the release checks.
 
+[Delivery tracker #298](https://github.com/Mystify7777/Mystify/issues/298) · [M01 measurements and entry comparison](baseline.md)
+
 ## 1 · Phone audit of 1.2.0
 
 I inspected the deployed site in Chrome with touch emulation, reduced motion and analytics off. I used a fresh intro, a gateway without a saved mode, and returning sessions for each mode. I measured CSS pixels from the viewport top at initial scroll, checked rendered controls and sampled hit targets. Screenshots below are from production. Coordinates are reproducible observations at these sizes, not general claims about every device.
@@ -115,7 +117,7 @@ The compact layout now wraps the project shortcuts below the reopen action. The 
 
 ## 4 · Delivery order and ready-to-file work
 
-The IDs below are proposed work items, not existing GitHub tickets. Each row should end with a focused PR, test evidence, screenshots where relevant and a Preview link. Estimates are intentionally deferred until the first end-to-end slice establishes the cost of untangling shell state.
+Track M01–M09 in #299–#307 under #298. Each row should end with a focused PR, test evidence, screenshots where relevant and a Preview link. Estimates are intentionally deferred until the first end-to-end slice establishes the cost of untangling shell state.
 
 | ID                          | Depends on                           | Deliverable                                                                                                                                   | Exit evidence                                                                                                                                                    |
 | --------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |

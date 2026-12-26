@@ -9,7 +9,10 @@ for (const [width, height] of [
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("console", (m) => {
-      if (m.type() === "error" && /hydrat/i.test(m.text()))
+      if (
+        m.type() === "error" &&
+        /hydrat|react error #41[8-9]|react error #42[0-5]/i.test(m.text())
+      )
         errors.push(m.text());
     });
     await page.setViewportSize({ width, height });
