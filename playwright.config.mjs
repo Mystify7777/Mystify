@@ -3,6 +3,7 @@ import { defineConfig } from "@playwright/test";
 const baseURL = "http://127.0.0.1:3412";
 export default defineConfig({
   testDir: "./e2e",
+  testMatch: "**/*.e2e.mjs",
   timeout: 90000,
   expect: { timeout: 10000 },
   workers: 1,
