@@ -20,6 +20,7 @@ import {
   SectionBody,
   sectionTitle,
 } from "@/features/profile/sections";
+import { NextSteps } from "@/features/profile/next-steps";
 import { buildProfileView } from "@/features/profile/view-model";
 
 /** "Aryan Kumar" → "AK". Decoration only; never shown as a fact. */
@@ -74,7 +75,7 @@ export function ProfileAvatar({
  * prop and only chooses the lens (see PROFILE_DEPTH). All content is built by
  * buildProfileView; this component only renders it.
  */
-export function ProfileApp({ intent, mode }: AppProps) {
+export function ProfileApp({ intent, mode, leaveFor }: AppProps) {
   const view = useMemo(
     () => buildProfileView({ mode, intent }),
     [mode, intent],
@@ -173,7 +174,15 @@ export function ProfileApp({ intent, mode }: AppProps) {
             Back to profile
           </button>
         </div>
-        <JourneyStory tone="amber" height="min(60dvh, 520px)" />
+        <JourneyStory
+          tone="amber"
+          height="min(60dvh, 520px)"
+          ending={
+            leaveFor ? (
+              <NextSteps accent={accent} leaveFor={leaveFor} />
+            ) : undefined
+          }
+        />
       </article>
     );
   }
@@ -281,6 +290,8 @@ export function ProfileApp({ intent, mode }: AppProps) {
           index={position + 1}
         />
       ))}
+
+      {leaveFor ? <NextSteps accent={accent} leaveFor={leaveFor} /> : null}
     </article>
   );
 }

@@ -289,6 +289,22 @@ export function ObservatoryShell({
     else showProjectsIndex();
   }, [restoreWindow, showProjectsIndex]);
 
+  // From the end of one app on to the next. Closing first frees its place, so
+  // the window limit never refuses the move.
+  const handOff = useCallback(
+    (from: string, destination: "projects" | "contact") => {
+      useObservatoryStore.getState().closeWindow(from);
+      if (destination === "projects") showProjectsIndex();
+      else openWithinLimit(CONTACT_WINDOW);
+      window.requestAnimationFrame(() =>
+        document
+          .querySelector<HTMLElement>(`[data-window="${destination}"]`)
+          ?.focus({ preventScroll: true }),
+      );
+    },
+    [showProjectsIndex, openWithinLimit],
+  );
+
   const openPalette = useCallback(() => setPaletteOpen(true), []);
 
   const togglePalette = useCallback(() => setPaletteOpen((open) => !open), []);
@@ -927,6 +943,7 @@ export function ObservatoryShell({
                   <AppComponent
                     mode={effectiveMode(mode)}
                     intent={appIntents[app.id] ?? null}
+                    leaveFor={(destination) => handOff(app.id, destination)}
                     navigate={(intent) =>
                       setAppIntents((current) => ({
                         ...current,

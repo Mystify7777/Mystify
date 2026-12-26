@@ -1,0 +1,192 @@
+/* The stage: chapters hold still and hand over to each other. Rendered only
+   when motion is allowed (see ProjectShowcase). */
+.stage {
+  scroll-snap-type: y mandatory;
+}
+
+.stage-pin {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: var(--story-height);
+  margin-bottom: calc(var(--story-height) * -1);
+  overflow: hidden;
+}
+
+.stage-step {
+  height: var(--story-height);
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+/* Leaving: everything together, falling back and away to the left. It stays
+   visible long enough to be seen going while the next one comes in. */
+.stage-layer {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 620ms cubic-bezier(0.5, 0, 0.9, 0.5),
+    transform 620ms cubic-bezier(0.55, 0, 0.7, 0.4),
+    filter 420ms ease-out,
+    visibility 0s linear 620ms;
+}
+
+.stage-layer[data-phase="out"] {
+  transform: translateX(-64%) scale(0.72);
+  filter: blur(4px) grayscale(1) brightness(0.7);
+}
+
+.stage-layer[data-phase="next"] {
+  transform: translateX(56%);
+}
+
+.stage-layer[data-phase="on"] {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  filter: none;
+  transition:
+    opacity 260ms ease-out 180ms,
+    transform 720ms cubic-bezier(0.16, 1, 0.3, 1) 180ms,
+    visibility 0s;
+}
+
+/* Arriving: the words lead, in reading order, and the picture follows. */
+.stage-layer[data-phase="on"]
+  :is(
+    [data-beat] > div:not([data-media-slot]) > *,
+    [data-beat="history"] > *,
+    [data-beat="more"] > *
+  ) {
+  animation: stage-lead 620ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: 260ms;
+}
+
+.stage-layer[data-phase="on"] [data-beat] :nth-child(2) {
+  animation-delay: 340ms;
+}
+.stage-layer[data-phase="on"] [data-beat] :nth-child(3) {
+  animation-delay: 420ms;
+}
+.stage-layer[data-phase="on"] [data-beat] :nth-child(4) {
+  animation-delay: 500ms;
+}
+.stage-layer[data-phase="on"] [data-beat] :nth-child(n + 5) {
+  animation-delay: 580ms;
+}
+
+.stage-layer[data-phase="on"]
+  [data-beat]:is(
+    [data-beat="identity"],
+    [data-beat="feature"],
+    [data-beat="proof"]
+  )
+  :is([data-media-slot], div:has(> [data-media-slot])) {
+  animation: stage-wipe 760ms cubic-bezier(0.77, 0, 0.18, 1) 420ms backwards;
+}
+
+/* Versions and further projects arrive one after another, oldest first. */
+.stage-layer[data-phase="on"] :is([data-version], [data-beat="more"] li) {
+  animation: stage-deal 520ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: 460ms;
+}
+.stage-layer[data-phase="on"]
+  :is([data-version], [data-beat="more"] li):nth-child(2) {
+  animation-delay: 600ms;
+}
+.stage-layer[data-phase="on"]
+  :is([data-version], [data-beat="more"] li):nth-child(3) {
+  animation-delay: 740ms;
+}
+.stage-layer[data-phase="on"]
+  :is([data-version], [data-beat="more"] li):nth-child(n + 4) {
+  animation-delay: 860ms;
+}
+
+.stage-beam {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  border-left: 2px solid hsl(var(--story-hue) 80% 65%);
+  background: linear-gradient(
+    90deg,
+    hsl(var(--story-hue) 80% 60% / 0.22),
+    transparent 24%
+  );
+  opacity: 0;
+  animation: stage-beam 700ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.stage-watermark {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 8%;
+  white-space: nowrap;
+  font-size: clamp(3rem, 12vw, 8rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: rgb(255 255 255 / 0.04);
+  animation: stage-watermark 900ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.stage-cue {
+  animation: stage-cue 400ms ease 900ms backwards;
+}
+
+@keyframes stage-lead {
+  from {
+    opacity: 0;
+    transform: translateX(56px);
+  }
+}
+
+@keyframes stage-wipe {
+  from {
+    clip-path: inset(0 0 0 100%);
+    transform: scale(1.12);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes stage-deal {
+  from {
+    opacity: 0;
+    transform: translateY(36px) rotate(2deg);
+  }
+}
+
+@keyframes stage-beam {
+  0% {
+    opacity: 1;
+    transform: translateX(100%);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+}
+
+@keyframes stage-watermark {
+  from {
+    opacity: 0;
+    transform: translateX(60%);
+  }
+}
+
+@keyframes stage-cue {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+/* Three screenshots side by side are tall for a window; fit them on stage. */
+.stage-layer [data-beat="history"] {
+  zoom: 0.74;
+}

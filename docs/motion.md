@@ -60,3 +60,5 @@ Per-mode motion lives in `src/components/motion/`: CSS in `motion.css`, tempo in
 - Lines are drawn only between recorded version neighbours.
 - Scroll effects read the window's own scroller, not the page.
 - Phone-specific treatment is left to the mobile redesign.
+
+The Projects showcase uses `StageStory` when motion is allowed and the screen is at least 640px wide: chapters hold still, the one leaving recedes left and the next is led in from the right. Otherwise it is the scrolling `ScrollStory`.
