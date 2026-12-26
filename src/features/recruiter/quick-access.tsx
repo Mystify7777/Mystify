@@ -137,14 +137,10 @@ export function QuickAccessDesktop({
             </button>
           </div>
         )}
-        <RecruiterDashboard {...props} />
-        {desktop ? (
-          <p className="mt-4 text-center">
-            <button type="button" className={BUTTON} onClick={dismiss}>
-              Dismiss quick access (Esc)
-            </button>
-          </p>
-        ) : null}
+        <RecruiterDashboard
+          {...props}
+          onDismiss={desktop ? dismiss : undefined}
+        />
       </div>
     );
   }

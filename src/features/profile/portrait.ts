@@ -1,13 +1,17 @@
 /**
- * The photo shown in the Profile header. Leave it `null` and the header shows
- * the owner's initials instead. To use a photo, put the file in `public/` and
- * set, for example:
- *
- *   { src: "/images/profile.webp", alt: "Aryan Kumar" }
+ * The photo shown in the Profile header. Save it as
+ * `public/images/profile.webp` (square, about 400x400). Until that file
+ * exists, the header shows the owner's initials.
  */
 export interface Portrait {
   src: string;
   alt: string;
 }
 
-export const PROFILE_PORTRAIT: Portrait | null = null;
+export const PROFILE_PORTRAIT: Portrait | null =
+  process.env.NEXT_PUBLIC_HAS_PORTRAIT === "true"
+    ? {
+        src: "/images/profile.webp",
+        alt: "Aryan Kumar",
+      }
+    : null;
