@@ -83,6 +83,7 @@ describe("dock launchers", () => {
         "Lab",
         "Credentials",
         "Assistant",
+        ...(mode === "explorer" ? ["Index"] : []),
         "Trash",
         "Commands",
       ]);
