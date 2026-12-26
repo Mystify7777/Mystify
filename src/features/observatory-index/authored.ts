@@ -79,7 +79,7 @@ export const POSITIONS: Readonly<Record<string, Position>> = {
   "project:sweety": { x: 0.36, y: 0.7 },
   "project:good-finds": { x: 0.08, y: 0.86 },
   "project:word-wizards": { x: 0.28, y: 0.9 },
-  "project:stocksphere": { x: 0.6, y: 0.22 },
+  "project:stocksphere": { x: 0.51, y: 0.33 },
   "project:aquaveda-v1": { x: 0.54, y: 0.46 },
   "project:mystify": { x: 0.72, y: 0.38 },
   "project:devlens": { x: 0.62, y: 0.76 },

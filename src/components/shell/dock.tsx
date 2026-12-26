@@ -107,6 +107,7 @@ export const ICON_FOR: Record<string, IconName> = {
   "engine-room": "engine",
   discover: "search",
   journey: "journey",
+  "observatory-index": "map",
   projects: "projects",
   profile: "profile",
   lab: "lab",

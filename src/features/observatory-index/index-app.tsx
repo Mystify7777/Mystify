@@ -71,6 +71,13 @@ export function IndexApp({ intent, navigate }: Partial<AppProps> = {}) {
   const select = (id: NodeId) => {
     setSelectedId(id);
     navigate?.({ view: id });
+    requestAnimationFrame(() => {
+      const panel = rootRef.current?.querySelector<HTMLElement>(
+        "[data-index-detail]",
+      );
+      panel?.focus({ preventScroll: true });
+      panel?.scrollIntoView?.({ block: "nearest" });
+    });
   };
 
   const nodeButton = (node: IndexNode) => {
@@ -179,7 +186,7 @@ export function IndexApp({ intent, navigate }: Partial<AppProps> = {}) {
         </div>
       )}
 
-      <div aria-live="polite">
+      <div>
         {selected ? <Inspector node={selected} onSelect={select} /> : null}
       </div>
     </div>
@@ -200,6 +207,8 @@ function Inspector({
 
   return (
     <section
+      data-index-detail=""
+      tabIndex={-1}
       aria-label={`About ${title(node)}`}
       className={`space-y-3 rounded-xl border bg-observatory-panel p-4 ${ACCENT.border}`}
     >
