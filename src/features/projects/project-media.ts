@@ -153,6 +153,20 @@ export const PROJECT_MEDIA: Readonly<
         "2026-12-21",
       ),
     ],
+    features: [
+      {
+        ...capture(
+          "halotask",
+          "halotask-pro-offline",
+          "HaloTask Pro reports three changes stored on this device and a task saved offline, pending sync.",
+          "Three changes are saved locally while offline, ready to sync when the connection returns.",
+          1312,
+          808,
+          "2026-12-26",
+        ),
+        capability: "Offline task queue",
+      },
+    ],
   },
   cybershield: {
     hero: {
