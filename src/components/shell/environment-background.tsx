@@ -2,13 +2,13 @@
 
 import type { CSSProperties } from "react";
 import type { ObservatoryMode } from "@/lib/observatory-mode";
-import { AmbientGeometry } from "./ambient-geometry";
+import { Stardust } from "./stardust";
 import { useChosenBackground } from "./background-choice";
 
 /**
  * Decorative backdrop for the gateway and each mode. Images, shading and the
  * gradient fallback are all CSS (see globals.css), so a missing file needs no
- * error handling. Every mode also carries a faint ambient layer.
+ * error handling. Every mode also carries a layer of stardust.
  */
 export function EnvironmentBackground({
   mode,
@@ -28,7 +28,7 @@ export function EnvironmentBackground({
           : undefined
       }
     >
-      <AmbientGeometry mode={mode} />
+      <Stardust mode={mode} />
     </div>
   );
 }

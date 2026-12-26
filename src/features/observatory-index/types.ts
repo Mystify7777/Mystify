@@ -145,9 +145,12 @@ export interface VisitorSignal {
 export interface DiscoveryState {
   readonly version: 1;
   readonly catalogued: readonly NodeId[];
+  /** Ids of the approved discoveries the visitor has opened, oldest first. */
+  readonly opened: readonly string[];
 }
 
 export const EMPTY_DISCOVERY: DiscoveryState = Object.freeze({
   version: 1,
   catalogued: Object.freeze([]) as readonly NodeId[],
+  opened: Object.freeze([]) as readonly string[],
 });
