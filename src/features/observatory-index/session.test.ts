@@ -4,7 +4,11 @@ import { getWorld } from "@/features/observatory-index/world";
 
 describe("the session contract", () => {
   it("starts empty, frozen, and survives being saved as JSON", () => {
-    expect(EMPTY_DISCOVERY).toEqual({ version: 1, catalogued: [] });
+    expect(EMPTY_DISCOVERY).toEqual({
+      version: 1,
+      catalogued: [],
+      opened: [],
+    });
     expect(Object.isFrozen(EMPTY_DISCOVERY)).toBe(true);
     expect(JSON.parse(JSON.stringify(EMPTY_DISCOVERY))).toEqual(
       EMPTY_DISCOVERY,

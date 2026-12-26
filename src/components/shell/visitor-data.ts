@@ -13,6 +13,10 @@ import {
   forgetChromePreference,
 } from "@/components/shell/chrome-visibility";
 import { DOCK_ORDER_KEY, forgetDockOrder } from "@/components/shell/dock-order";
+import {
+  clearDiscovery,
+  DISCOVERY_KEY,
+} from "@/features/observatory-index/discovery";
 import { SIMULATED_DELETION_KEY } from "@/features/terminal/simulated-deletion";
 import { MOTION_STORAGE_KEY } from "@/components/shell/motion-preference";
 import { useSessionLog } from "@/components/shell/session-log";
@@ -82,6 +86,11 @@ export const VISITOR_STORAGE_KEYS: readonly OwnedKey[] = [
     key: DOCK_ORDER_KEY,
     area: "local",
     remembers: "how you arranged the dock's icons",
+  },
+  {
+    key: DISCOVERY_KEY,
+    area: "local",
+    remembers: "what you opened from the Observatory Index",
   },
   {
     key: COMMAND_RECENTS_KEY,
@@ -209,6 +218,7 @@ export function resetVisitorMemory(): void {
   // Module memory, invisible to a storage scan: Explorer's dock order lives
   // only here, and Engineer's falls back to it when storage is blocked.
   forgetDockOrder();
+  clearDiscovery();
   // The auto-hide choice and every window's claim on the whole screen.
   forgetChromePreference();
   // Recent commands keep a copy in module memory too, which read() falls back
