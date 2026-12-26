@@ -30,7 +30,9 @@ describe("recruiter dashboard", () => {
     for (const entry of entries) {
       const id = entry.split('"')[0];
       expect(entry).toContain(`aria-describedby="flagship-${id}-identity"`);
-      expect(entry).toContain(`id="flagship-${id}-identity"`);
+      expect(entry.indexOf(`id="flagship-${id}-identity"`)).toBeGreaterThan(
+        entry.indexOf("</button>"),
+      );
       expect(entry).not.toContain("data-stack");
       expect(entry).not.toContain("data-role");
       expect(entry).not.toContain("My role");
@@ -50,6 +52,11 @@ describe("recruiter dashboard", () => {
     expect(markup).toContain("CGPA 8.4");
     expect(markup).toContain("B.Tech CSE · BCET Durgapur · 2026");
     expect(markup).not.toMatch(/CPU|operational|encrypted|Skills Matrix/i);
+  });
+
+  it("uses every shared contact destination in the summary", () => {
+    for (const link of RECRUITER_CONTACT.links)
+      expect(markup).toContain(`href="${link.href}"`);
   });
 
   it("offers the resume to view and to download", () => {
@@ -78,7 +85,7 @@ describe("recruiter contact card", () => {
     expect(markup).toContain("Typically within 48 hours");
   });
 
-  it("links LinkedIn and GitHub as secondary routes without mailto", () => {
+  it("links social profiles as secondary routes without mailto", () => {
     for (const link of RECRUITER_CONTACT.links) {
       expect(markup).toContain(`href="${link.href}"`);
     }

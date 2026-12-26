@@ -16,9 +16,6 @@ export const RECRUITER_IDENTITY = {
 
 export const RECRUITER_RESUME_PATH = "/resume.pdf";
 
-// An empty collection means nothing has been recorded, not a measured zero.
-const NOT_AVAILABLE = "Not available";
-const orNotAvailable = (count: number) => (count > 0 ? count : NOT_AVAILABLE);
 export const RECRUITER_CREDENTIALS = [
   {
     label: "Education",
@@ -42,13 +39,14 @@ export const RECRUITER_CONTACT = {
   links: PROFILE_LINKS,
 } as const;
 
+// Only display categories with recorded evidence.
 export function getRecruiterQuickSignals(counts: RegistryCounts) {
   return [
-    { label: "Projects", value: orNotAvailable(counts.projects) },
-    { label: "Constraints", value: orNotAvailable(counts.constraints) },
-    { label: "Tradeoffs", value: orNotAvailable(counts.tradeoffs) },
-    { label: "Observations", value: orNotAvailable(counts.observations) },
-  ];
+    { label: "Projects", value: counts.projects },
+    { label: "Constraints", value: counts.constraints },
+    { label: "Tradeoffs", value: counts.tradeoffs },
+    { label: "Observations", value: counts.observations },
+  ].filter((signal) => signal.value > 0);
 }
 
 export function getCategoryIntegrityExamples(

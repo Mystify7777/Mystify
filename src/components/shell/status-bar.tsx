@@ -20,7 +20,6 @@ import {
   ICON_BUTTON,
   MotionToggle,
   ObservatoryPulse,
-  WeatherReadout,
 } from "@/components/shell/status-bar-controls";
 import type { ObservatoryMode } from "@/lib/observatory-mode";
 import { useObservatoryStore } from "@/state/use-observatory-store";
@@ -251,9 +250,6 @@ export function StatusBar({ onTogglePalette, onOpenProfile }: StatusBarProps) {
         </div>
 
         <div className="col-start-3 flex h-full items-center justify-end gap-1">
-          {mode === "recruiter" || mode === "explorer" ? (
-            <WeatherReadout />
-          ) : null}
           {mode === "engineer" ? (
             <>
               {connectionOff ? null : <ConnectivityIndicator />}

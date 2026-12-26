@@ -235,6 +235,10 @@ export function TerminalApp({ mode }: AppProps) {
       ...(result.clear ? [] : current),
       ...(result.clear ? [] : [{ input, lines: result.lines }]),
     ]);
+    // The same mode action the mode switcher calls: one place a mode is kept.
+    if (result.switchMode) {
+      useObservatoryStore.getState().setMode(result.switchMode);
+    }
     if (result.execute) {
       useObservatoryStore
         .getState()

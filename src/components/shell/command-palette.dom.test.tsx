@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
 import React from "react";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CommandPalette } from "@/components/shell/command-palette";
@@ -666,5 +673,151 @@ describe("CommandPalette ARIA structure", () => {
     expect(detail()!.getAttribute("aria-hidden")).toBe("true");
     const option = screen.getByRole("option", { name: /Open Projects/ });
     expect(option.textContent).toContain("Browse every project.");
+  });
+});
+
+describe("CommandPalette on phones and short screens", () => {
+  const stubNarrow = (matches: boolean) =>
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn(() => ({
+        matches,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    );
+  const more: CommandAction[] = [
+    { id: "lab.refresh", label: "Refresh Lab", execute: vi.fn() },
+    { id: "shell.reset", label: "Reset layout", execute: vi.fn() },
+  ];
+  /** Narrow, with one command run, so Recent and its Clear control exist. */
+  const openWithRecents = async () => {
+    const user = userEvent.setup();
+    stubNarrow(true);
+    setup("recruiter", more);
+    const first = render(<CommandPalette open onClose={() => {}} />);
+    await user.click(screen.getByRole("option", { name: /Open Lab/ }));
+    first.unmount();
+    render(<CommandPalette open onClose={() => {}} />);
+    return user;
+  };
+  const chips = () =>
+    document.querySelector<HTMLElement>("[data-controls-scroll]")!;
+  const clearButton = () =>
+    screen.getByRole("button", { name: "Clear recent commands" });
+  const dialog = () => screen.getByRole("dialog", { name: "Command Palette" });
+
+  describe("the category chips", () => {
+    it("scroll on their own, with Clear recent kept outside them", async () => {
+      await openWithRecents();
+
+      const toggles = chips().querySelectorAll("[data-toggle]");
+      expect(toggles.length).toBeGreaterThan(1);
+      // On a phone the chips are wider than the screen. Clear must not be
+      // somewhere in that overflow, where a tap can't find it.
+      expect(chips().contains(clearButton())).toBe(false);
+      expect(
+        screen
+          .getByRole("group", { name: "Category controls" })
+          .contains(clearButton()),
+      ).toBe(true);
+    });
+
+    it("keep the keyboard order: Shift+Tab walks back from Clear to the field", async () => {
+      const user = await openWithRecents();
+      const toggles = [
+        ...chips().querySelectorAll<HTMLElement>("[data-toggle]"),
+      ];
+
+      const visited: Element[] = [];
+      for (let step = 0; step <= toggles.length + 1; step++) {
+        await user.tab({ shift: true });
+        visited.push(document.activeElement!);
+      }
+
+      expect(visited).toEqual([
+        clearButton(),
+        ...[...toggles].reverse(),
+        box(),
+      ]);
+    });
+
+    it("scroll the chip that takes keyboard focus fully into view", async () => {
+      const reveal = vi.fn();
+      Element.prototype.scrollIntoView = reveal;
+      try {
+        const user = await openWithRecents();
+        await user.tab({ shift: true }); // Clear
+        await user.tab({ shift: true }); // the last chip
+
+        const chip = document.activeElement as HTMLElement;
+        expect(chip.dataset.toggle).toBeTruthy();
+        const index = reveal.mock.contexts.lastIndexOf(chip);
+        expect(index).toBeGreaterThanOrEqual(0);
+        expect(reveal.mock.calls[index][0]).toEqual({
+          block: "nearest",
+          inline: "nearest",
+        });
+      } finally {
+        delete (Element.prototype as Partial<Element>).scrollIntoView;
+      }
+    });
+
+    it("fade the edge that has more beyond it, and say nothing when they fit", async () => {
+      await openWithRecents();
+      const row = chips();
+      const scrollTo = (left: number, width: number, visible: number) => {
+        Object.defineProperty(row, "scrollWidth", {
+          configurable: true,
+          value: width,
+        });
+        Object.defineProperty(row, "clientWidth", {
+          configurable: true,
+          value: visible,
+        });
+        Object.defineProperty(row, "scrollLeft", {
+          configurable: true,
+          value: left,
+        });
+        fireEvent.scroll(row);
+      };
+
+      scrollTo(0, 800, 300);
+      expect(row.style.maskImage).toContain("calc(100% - 24px)");
+
+      scrollTo(500, 800, 300);
+      expect(row.style.maskImage).toContain("transparent 0, #000 24px");
+      expect(row.style.maskImage).not.toContain("calc(100% - 24px)");
+
+      scrollTo(0, 300, 300);
+      expect(row.style.maskImage).toBe("");
+    });
+
+    it("drop the Shift+Tab hint on touch screens, which cannot press it", async () => {
+      await openWithRecents();
+      const hint = screen.getByText("Shift+Tab");
+
+      expect(hint.className).toContain("[@media(pointer:coarse)]:hidden");
+    });
+  });
+
+  describe("a short, wide screen (a phone on its side)", () => {
+    // Layout is measured in a real browser (844x390 and 667x375: the dialog's
+    // bottom edge was 394-414px and 400-420px, clipping the footer). jsdom has
+    // no layout, so this guards the classes that fixed it.
+    it("keeps the dialog inside the viewport, and lets the list give way", () => {
+      stubNarrow(false);
+      setup("recruiter", more);
+      render(<CommandPalette open onClose={() => {}} />);
+
+      expect(dialog().className).toContain(
+        "sm:max-h-[calc(100dvh-12dvh-2rem)]",
+      );
+      expect(dialog().className).toContain("sm:mt-[12dvh]");
+      expect(dialog().className).not.toContain("sm:max-h-none");
+      const list = screen.getByRole("listbox", { name: "Actions" });
+      expect(list.className).toContain("sm:flex-[0_1_auto]");
+      expect(list.className).not.toContain("sm:flex-none");
+    });
   });
 });

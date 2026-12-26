@@ -7,6 +7,7 @@ import { RecruiterCrossProjectSignal } from "@/features/recruiter/cross-project-
 import { getRecruiterCardModels } from "@/features/recruiter/flagship-content";
 import {
   getRecruiterQuickSignals,
+  RECRUITER_CONTACT,
   RECRUITER_CREDENTIALS,
   RECRUITER_IDENTITY,
   RECRUITER_RESUME_PATH,
@@ -192,25 +193,26 @@ export function RecruiterDashboard({
           >
             <ul className="space-y-1">
               {featured.map((project) => (
-                <li key={project.projectId}>
+                <li
+                  key={project.projectId}
+                  className="relative rounded-lg px-2 py-1 hover:bg-white/5 [@media(pointer:coarse)]:min-h-11"
+                >
                   <button
                     type="button"
                     data-flagship={project.projectId}
                     aria-label={`View Project: ${project.name}`}
                     aria-describedby={`flagship-${project.projectId}-identity`}
                     onClick={() => onViewProject?.(project.projectId)}
-                    className={`block w-full rounded-lg px-2 py-1 text-left transition duration-observatory hover:bg-white/5 [@media(pointer:coarse)]:min-h-11 ${FOCUS}`}
+                    className="block text-left text-sm leading-5 text-observatory-ink after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-observatory-amber"
                   >
-                    <span className="block text-sm leading-5 text-observatory-ink">
-                      {project.name}
-                    </span>
-                    <span
-                      id={`flagship-${project.projectId}-identity`}
-                      className="block text-[11px] leading-4 text-observatory-muted"
-                    >
-                      {project.engineeringIdentity}
-                    </span>
+                    {project.name}
                   </button>
+                  <span
+                    id={`flagship-${project.projectId}-identity`}
+                    className="block text-[11px] leading-4 text-observatory-muted"
+                  >
+                    {project.engineeringIdentity}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -244,7 +246,19 @@ export function RecruiterDashboard({
               Download Resume
             </a>
             <Points>
-              <li>LinkedIn and GitHub</li>
+              <li className="flex-wrap">
+                {RECRUITER_CONTACT.links.map(({ id, label, href }) => (
+                  <a
+                    key={id}
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`inline-flex items-center underline underline-offset-4 [@media(pointer:coarse)]:min-h-11 ${FOCUS}`}
+                  >
+                    {label}
+                  </a>
+                ))}
+              </li>
             </Points>
           </Module>
         </div>
