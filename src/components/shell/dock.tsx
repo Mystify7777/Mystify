@@ -605,6 +605,31 @@ export function Dock({
   const shown = fits ? unpinned : unpinned.slice(0, Math.max(0, free - 1));
   const hidden = unpinned.slice(shown.length);
   const [showHidden, setShowHidden] = useState(false);
+  const moreButton = useRef<HTMLButtonElement>(null);
+  const moreList = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    if (!showHidden) return;
+    if (!moreList.current) {
+      setShowHidden(false);
+      return;
+    }
+    moreList.current.querySelector("button")?.focus();
+    const dismissOutside = (event: Event) => {
+      const target = event.target;
+      if (
+        target instanceof Node &&
+        !moreList.current?.contains(target) &&
+        !moreButton.current?.contains(target)
+      )
+        setShowHidden(false);
+    };
+    document.addEventListener("pointerdown", dismissOutside, true);
+    document.addEventListener("focusin", dismissOutside);
+    return () => {
+      document.removeEventListener("pointerdown", dismissOutside, true);
+      document.removeEventListener("focusin", dismissOutside);
+    };
+  }, [showHidden, hidden.length]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const saved = useMemo(() => loadDockOrder(mode), [mode, orderVersion]);
   const orderedIds = resolveDockOrder(defaultIds, reorderable ? saved : null);
@@ -762,10 +787,15 @@ export function Dock({
 
       {showHidden && hidden.length > 0 ? (
         <ul
+          ref={moreList}
           aria-label="More open windows"
           className="fixed bottom-[calc(var(--dock-offset,0.5rem)+4.5rem)] right-2 z-[1050] max-h-64 space-y-1 overflow-y-auto rounded-xl border border-white/10 bg-observatory-elevated p-2 text-xs shadow-2xl"
           onKeyDown={(event) => {
-            if (event.key === "Escape") setShowHidden(false);
+            if (event.key === "Escape") {
+              event.stopPropagation();
+              setShowHidden(false);
+              moreButton.current?.focus();
+            }
           }}
         >
           {hidden.map((item) => (
@@ -985,6 +1015,7 @@ export function Dock({
             {hidden.length > 0 ? (
               <button
                 type="button"
+                ref={moreButton}
                 aria-expanded={showHidden}
                 className={look(false)}
                 onClick={() => setShowHidden((value) => !value)}
