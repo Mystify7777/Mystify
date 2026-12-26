@@ -4,6 +4,17 @@
   scroll-snap-type: y mandatory;
 }
 
+/* Dots and the chapter count show progress. Keep the scroll mechanism
+   and leave the active chapter's own overflow indicator available. */
+@media (forced-colors: none) {
+  .stage {
+    scrollbar-width: none;
+  }
+  .stage::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 .stage-pin {
   position: sticky;
   top: 0;

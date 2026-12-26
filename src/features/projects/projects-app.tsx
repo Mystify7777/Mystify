@@ -84,8 +84,10 @@ export function ProjectsApp({
   const showcaseHeaderRef = useRef<HTMLDivElement>(null);
   // The showcase card fills its window, however large the window is.
   const fill = useFillHeight(regionRef, showcaseHeaderRef, {
-    min: SHOWCASE_MIN_HEIGHT,
-    enabled: showcase,
+    // Desktop chapters scroll internally. Reserve room for navigation and
+    // avoid forcing a second scroll region around the entire story.
+    min: 220,
+    enabled: showcase && projectId === null,
   });
   const { rememberOrigin, close } = useProjectTransitions(
     regionRef,
