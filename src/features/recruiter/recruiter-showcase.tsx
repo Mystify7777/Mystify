@@ -42,10 +42,10 @@ export function RecruiterShowcase({
   onDismiss,
 }: RecruiterDashboardProps & { featured: FlagshipCardModel[] }) {
   return (
-    <div className="mx-auto w-full max-w-6xl">
+    <div className="mx-auto w-full max-w-5xl">
       <header className="flex items-end justify-between gap-8">
         <div>
-          <h1 className="text-5xl font-semibold tracking-tight text-observatory-ink">
+          <h1 className="text-[2.625rem] leading-none font-semibold tracking-tight text-observatory-ink">
             {profileData.name}
           </h1>
           <p className="mt-2 text-lg text-observatory-ink">
@@ -107,7 +107,7 @@ export function RecruiterShowcase({
       </header>
 
       <h2 className="sr-only">Featured projects</h2>
-      <ul className="mt-6 grid grid-cols-4 gap-4 [perspective:900px]">
+      <ul className="mt-4 [@media(max-height:699px)]:mt-2 grid grid-cols-4 gap-4 [perspective:900px]">
         {featured.map((project) => {
           const image = PROJECT_MEDIA[project.projectId]?.hero;
           const describedBy = `showcase-${project.projectId}`;
@@ -116,7 +116,7 @@ export function RecruiterShowcase({
               key={project.projectId}
               onPointerMove={tilt}
               onPointerLeave={level}
-              className="group relative aspect-[9/10] overflow-hidden rounded-2xl border border-[#c9924a]/35 bg-[#0d0b08] transition duration-200 [transform:rotateX(var(--rx,0deg))_rotateY(var(--ry,0deg))] focus-within:border-[#ecc27c] hover:border-[#ecc27c] hover:shadow-[0_0_30px_rgba(201,146,74,0.3)] motion-reduce:transform-none motion-reduce:transition-none"
+              className="group relative aspect-[9/10] min-h-60 [@media(max-height:699px)]:aspect-auto overflow-hidden rounded-2xl border border-[#c9924a]/35 bg-[#0d0b08] transition duration-200 [transform:rotateX(var(--rx,0deg))_rotateY(var(--ry,0deg))] focus-within:border-[#ecc27c] hover:border-[#ecc27c] hover:shadow-[0_0_30px_rgba(201,146,74,0.3)] motion-reduce:transform-none motion-reduce:transition-none"
             >
               {image ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -126,7 +126,7 @@ export function RecruiterShowcase({
                   className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-focus-within:scale-105 group-hover:scale-105 motion-reduce:transform-none motion-reduce:transition-none"
                 />
               ) : null}
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/95 via-80% to-black/0 p-4 pt-12">
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/95 via-80% to-black/0 p-4 pt-8">
                 <button
                   type="button"
                   data-flagship={project.projectId}
