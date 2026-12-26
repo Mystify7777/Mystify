@@ -12,6 +12,7 @@ import {
   scheduleObservatoryBootTransition,
   type ObservatoryBootStage,
 } from "@/features/observatory-boot/boot-state";
+import { SignatureNumber } from "@/features/observatory-boot/signature-number";
 import { SIGNATURE_PATHS } from "@/features/observatory-boot/signature-paths";
 
 const GREETINGS = [
@@ -84,7 +85,7 @@ function IdentityAnimation({
         <svg
           viewBox="0 0 560 240"
           role="img"
-          aria-label="Mystify"
+          aria-label="Mystify 7777"
           className="mx-auto h-auto max-h-[40svh] w-full overflow-visible"
         >
           {SIGNATURE_PATHS.map((d, index) => (
@@ -110,6 +111,16 @@ function IdentityAnimation({
               }}
             />
           ))}
+          <SignatureNumber
+            // Full motion waits for the last letters; reduced motion has a
+            // much shorter intro, so it shows the number with the name.
+            rolling={
+              reducedMotion
+                ? started
+                : stage === "GREETING" || stage === "COMPLETE"
+            }
+            reducedMotion={reducedMotion}
+          />
         </svg>
 
         <div className="mt-1 grid w-full grid-cols-[minmax(0,1fr)_minmax(5rem,0.7fr)_auto] items-center gap-3 px-1 font-mono text-[9px] tracking-wide text-observatory-amber/75 sm:mt-0 sm:grid-cols-[minmax(0,1fr)_minmax(8rem,1fr)_auto] sm:gap-5 sm:text-[11px]">
