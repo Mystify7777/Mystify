@@ -498,8 +498,13 @@ describe("JourneyApp while hidden", () => {
   });
 
   it("puts the reader back on their chapter when it is shown again", async () => {
-    render(<JourneyApp />);
+    const navigate = vi.fn();
+    render(<JourneyApp navigate={navigate} />);
     await readTo(3);
+    // The active label renders before the effect commits the resume point.
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith({ view: chapterIds()[3] }),
+    );
     height = 0;
     act(() => resized());
     scrolled.set(story(), 0);
