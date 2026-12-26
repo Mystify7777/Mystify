@@ -26,14 +26,19 @@ for (const [width, height] of [
     });
     const button = (name) => page.getByRole("button", { name, exact: true });
     await page.goto("/");
-    await expect(
-      page.getByRole("button", { name: /continue in normal view/i }),
-    ).toBeVisible();
-    await page
-      .getByRole("button", { name: /continue in normal view/i })
-      .click();
-    await page.getByRole("radio", { name: /^recruiter/i }).click();
-    await page.getByRole("button", { name: /enter recruiter/i }).click();
+    if (width < 1024) {
+      await button(/^Recruiter /i).click();
+      await button("Enter Recruiter").click();
+    } else {
+      await expect(
+        page.getByRole("button", { name: /continue in normal view/i }),
+      ).toBeVisible();
+      await page
+        .getByRole("button", { name: /continue in normal view/i })
+        .click();
+      await page.getByRole("radio", { name: /^recruiter/i }).click();
+      await page.getByRole("button", { name: /enter recruiter/i }).click();
+    }
     const close = button(/^Close quick access$|Dismiss quick access/);
     await close.click();
     const reopen = button("Open quick access");

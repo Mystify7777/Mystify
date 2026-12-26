@@ -202,11 +202,9 @@ export function ObservatoryShell({
     if (process.env.NEXT_PUBLIC_INSIGHTS_ENABLED === "true")
       preserveLegacyPreference();
     hydrateMode();
-    // Opt-in entry comparison for mobile QA. Keep the choice stable across rotation.
-    const compact =
-      new URLSearchParams(window.location.search).get("entry") === "compact" &&
-      window.matchMedia?.("(max-width: 1023px)").matches;
-    setCompactEntry(Boolean(compact));
+    const smallScreen = window.matchMedia?.("(max-width: 1023px)");
+    const compact = smallScreen?.matches ?? false;
+    setCompactEntry(compact);
     // First visit: offer full screen before the intro, where the browser
     // supports it. Replays from the palette skip the question.
     setIntro(
@@ -224,6 +222,19 @@ export function ObservatoryShell({
     setStartedAt(Date.now());
   }, [hydrateMode]);
 
+  // Re-evaluate while the visitor is choosing, including device emulation
+  // enabled after a desktop load. Never interrupt an active perspective.
+  useEffect(() => {
+    if (mode !== null) return;
+    const query = window.matchMedia?.("(max-width: 1023px)");
+    const resize = () => {
+      setCompactEntry(Boolean(query?.matches));
+      if (query?.matches) setIntro("done");
+    };
+    query?.addEventListener?.("change", resize);
+    return () => query?.removeEventListener?.("change", resize);
+  }, [mode]);
+
   const startIntro = useCallback(() => setIntro("playing"), []);
 
   const completeObservatoryBoot = useCallback(() => {
@@ -238,6 +249,15 @@ export function ObservatoryShell({
     },
     [],
   );
+  const enterCompactMode = useCallback(
+    (selected: ObservatoryMode) => {
+      completeObservatoryBoot();
+      completeModeBoot(selected);
+      setMode(selected);
+    },
+    [completeObservatoryBoot, completeModeBoot, setMode],
+  );
+
   const completeRecruiterBoot = useCallback(
     () => completeModeBoot("recruiter"),
     [completeModeBoot],
@@ -803,15 +823,7 @@ export function ObservatoryShell({
               >
                 {mode === null ? (
                   compactEntry ? (
-                    <CompactEntry
-                      enter={(selected) => {
-                        // Treat explicitly skipping the two intros like finishing them.
-                        // A later shared link can omit the trial parameter.
-                        completeObservatoryBoot();
-                        completeModeBoot(selected);
-                        setMode(selected);
-                      }}
-                    />
+                    <CompactEntry enter={enterCompactMode} />
                   ) : (
                     <ModeSelector />
                   )
