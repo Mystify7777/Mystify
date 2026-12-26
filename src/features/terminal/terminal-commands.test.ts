@@ -163,9 +163,8 @@ describe("easter eggs", () => {
     ["rm -rf /", /refusing/],
     ["exit", /nowhere else/],
     ["hello", /observer/],
-    ["cd ..", /not that kind/],
     ["coffee", /418/],
-    ["42", /the answer/],
+    ["answer", /the answer/],
   ])("%s", (input, reply) => {
     for (const context of [CONTEXT, EXPLORER]) {
       expect(runTerminalCommand(input, context).lines[0]).toMatch(reply);
@@ -260,7 +259,16 @@ const known = (input: string, context: TerminalContext) =>
   !/unknown command/.test(runTerminalCommand(input, context).lines[0] ?? "");
 
 describe("the mode matrix", () => {
-  const BASE = ["help", "clear", "about", "projects", "search", "open", "ls"];
+  const BASE = [
+    "help",
+    "clear",
+    "about",
+    "projects",
+    "search",
+    "open",
+    "ls",
+    "cd",
+  ];
   const EXPLORING = [
     "status",
     "log",
@@ -652,11 +660,11 @@ describe("the sky", () => {
 
     const after = sky("sky chatter", {
       ...CONTEXT,
-      history: ["Hello", "42 now", "sky chatter"],
+      history: ["Hello", "answer now", "sky chatter"],
     });
     expect(after[0]).toBe("chatter  2 of 5 lit");
-    // A number-like name sorts first among an object's keys.
-    expect(after[2]).toBe("42  hello  ·  ·  ·");
+    // Each command keeps its own place on the chart, lit or not.
+    expect(after[2]).toBe("hello  ·  ·  ·  answer");
     expect(sky("sky", { ...CONTEXT, history: ["hello"] }).join("\n")).toContain(
       "1 of 5 lit",
     );
@@ -675,8 +683,8 @@ describe("the sky", () => {
 
   it("keeps a mode's own hidden commands to that mode", () => {
     const refusals = (context: TerminalContext) => sky("sky refusals", context);
-    expect(refusals(CONTEXT)[0]).toBe("refusals  0 of 7 lit");
-    expect(refusals(EXPLORER)[0]).toBe("refusals  0 of 6 lit");
+    expect(refusals(CONTEXT)[0]).toBe("refusals  0 of 6 lit");
+    expect(refusals(EXPLORER)[0]).toBe("refusals  0 of 5 lit");
   });
 
   it("finds a group by a unique start, and explains a miss", () => {
@@ -694,4 +702,123 @@ describe("the sky", () => {
     expect(wayfinding(declared)).toContain("open the command palette");
     expect(wayfinding([])).not.toContain("palette");
   });
+});
+
+describe("cd and switch", () => {
+  const ask = (input: string, context: TerminalContext = CONTEXT) =>
+    runTerminalCommand(input, context);
+
+  it.each(["recruiter", "explorer", "engineer"] as const)(
+    "asks the shell to switch to %s, with either word",
+    (target) => {
+      const from = target === "recruiter" ? EXPLORER : RECRUITER;
+      for (const word of ["cd", "switch", "CD", "Switch"]) {
+        const result = ask(`${word} ${target}`, from);
+        expect(result.switchMode, `${word} ${target}`).toBe(target);
+        expect(result.lines).toEqual([`switching to ${target} mode.`]);
+      }
+      // The mode may be typed in any case.
+      expect(ask(`cd ${target.toUpperCase()}`, from).switchMode).toBe(target);
+    },
+  );
+
+  it("changes nothing when already there", () => {
+    const result = ask("cd engineer", CONTEXT);
+    expect(result.switchMode).toBeUndefined();
+    expect(result.lines).toEqual(["already in engineer mode."]);
+  });
+
+  it.each([
+    "cd",
+    "switch",
+    "cd ..",
+    "cd /",
+    "cd observer",
+    "cd explorer now",
+    "cd 42",
+  ])(
+    "answers %j with usage and the valid modes, and changes nothing",
+    (input) => {
+      for (const context of [RECRUITER, EXPLORER, CONTEXT]) {
+        const result = ask(input, context);
+        expect(result.switchMode, input).toBeUndefined();
+        expect(result.lines).toHaveLength(1);
+        expect(result.lines[0]).toMatch(/^\[ERROR\]/);
+        expect(result.lines[0]).toContain("usage: cd <mode>");
+        expect(result.lines[0]).toContain("recruiter | explorer | engineer");
+      }
+    },
+  );
+
+  it("is in every mode's help once, under cd, and not under its alias", () => {
+    for (const context of [RECRUITER, EXPLORER, CONTEXT]) {
+      const help = ask("help", context).lines.join("\n");
+      expect(help.match(/\bcd <mode>/g)).toHaveLength(1);
+      expect(help).not.toMatch(/^switch\b/m);
+    }
+  });
+});
+
+describe("dir", () => {
+  it("is ls, in every mode, with the same output and the same limits", () => {
+    for (const context of [RECRUITER, EXPLORER, CONTEXT]) {
+      expect(runTerminalCommand("dir", context)).toEqual(
+        runTerminalCommand("ls", context),
+      );
+      expect(runTerminalCommand("DIR", context)).toEqual(
+        runTerminalCommand("ls", context),
+      );
+    }
+    // Mode-aware visibility comes from the same registered commands.
+    const fewer = { ...CONTEXT, commandIds: new Set(["lab.open"]) };
+    expect(runTerminalCommand("dir", fewer).lines).toEqual(["lab"]);
+    expect(runTerminalCommand("dir", fewer)).toEqual(
+      runTerminalCommand("ls", fewer),
+    );
+  });
+
+  it("is not listed in help separately", () => {
+    expect(runTerminalCommand("help", CONTEXT).lines.join("\n")).not.toMatch(
+      /\bdir\b/,
+    );
+  });
+});
+
+describe("numbers", () => {
+  const reverse = (input: string, context: TerminalContext = CONTEXT) =>
+    runTerminalCommand(input, context);
+
+  it.each([
+    ["123", "321"],
+    ["42", "24"],
+    ["1000", "0001"],
+    ["0", "0"],
+    ["007", "700"],
+    ["9876543210", "0123456789"],
+    ["  58  ", "85"],
+  ])("returns %j as %s", (input, output) => {
+    for (const context of [RECRUITER, EXPLORER, CONTEXT]) {
+      expect(reverse(input, context).lines).toEqual([output]);
+    }
+  });
+
+  it("does not run the old 42 easter egg", () => {
+    expect(reverse("42").lines).not.toContain("the answer. not the question.");
+    expect(reverse("42").lines).toEqual(["24"]);
+  });
+
+  it("keeps the Hitchhiker's reference under its own name", () => {
+    expect(runTerminalCommand("answer", RECRUITER).lines).toEqual([
+      "the answer. not the question.",
+    ]);
+  });
+
+  it.each(["12 34", "-5", "3.14", "1e3", "12a", "a12", "٣٤", "+7", "0x1f"])(
+    "leaves %j alone: only a bare run of digits is reversed",
+    (input) => {
+      const lines = reverse(input).lines;
+      expect(lines).not.toEqual([[...input.trim()].reverse().join("")]);
+      expect(lines[0]).toMatch(/unknown command/);
+    },
+  );
 });

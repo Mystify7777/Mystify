@@ -305,3 +305,75 @@ describe("the sudo rm -rf easter egg", () => {
     }
   });
 });
+
+describe("TerminalApp: cd and switch", () => {
+  const mode = () => useObservatoryStore.getState().mode;
+  const run = async (user: ReturnType<typeof userEvent.setup>, line: string) =>
+    user.type(input(), `${line}{Enter}`);
+
+  it.each(["cd", "switch"])(
+    "%s changes the shell's own mode, to each of the three",
+    async (word) => {
+      const user = userEvent.setup();
+      mountApp("engineer");
+
+      for (const target of ["recruiter", "explorer", "engineer"] as const) {
+        await run(user, `${word} ${target}`);
+        expect(mode()).toBe(target);
+      }
+    },
+  );
+
+  it("applies the new mode to the very next line, without reopening the window", async () => {
+    const user = userEvent.setup();
+    mountApp("engineer");
+
+    await run(user, "cd recruiter");
+    expect(mode()).toBe("recruiter");
+    await run(user, "windows");
+    expect(screen.getByText(/\[ERROR\] unknown command: windows/)).toBeTruthy();
+
+    await run(user, "switch engineer");
+    await run(user, "windows");
+    expect(screen.getAllByText(/\[ERROR\] unknown command/)).toHaveLength(1);
+  });
+
+  it("leaves the mode alone for a missing, unknown or doubled argument", async () => {
+    const user = userEvent.setup();
+    mountApp("explorer");
+
+    for (const line of [
+      "cd",
+      "switch",
+      "cd nowhere",
+      "cd ..",
+      "switch engineer now",
+    ]) {
+      await run(user, line);
+      expect(mode(), line).toBe("explorer");
+    }
+    expect(screen.getAllByText(/usage: cd <mode>/)).toHaveLength(5);
+  });
+
+  it("says so when already there, and changes nothing", async () => {
+    const user = userEvent.setup();
+    mountApp("explorer");
+
+    await run(user, "cd explorer");
+    expect(mode()).toBe("explorer");
+    expect(screen.getByText("already in explorer mode.")).toBeTruthy();
+  });
+
+  it("reverses a bare number and keeps its zeros", async () => {
+    const user = userEvent.setup();
+    mountApp("recruiter");
+
+    await run(user, "1000");
+    await run(user, "42");
+
+    const text = screen.getByRole("log").textContent ?? "";
+    expect(text).toContain("0001");
+    expect(text).toContain("24");
+    expect(text).not.toContain("the answer. not the question.");
+  });
+});
