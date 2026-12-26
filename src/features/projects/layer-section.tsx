@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useId, useState, type ReactNode } from "react";
+import { Collapse } from "@/components/motion/collapse";
 import type { ProjectLayer } from "@/features/projects/view-model";
 
 interface LayerSectionProps {
@@ -61,9 +62,9 @@ export function LayerSection({
           {layer.emptyMessage}
         </p>
       ) : (
-        <div id={bodyId} hidden={!open} className="px-4 pb-4">
+        <Collapse id={bodyId} open={open} className="px-4 pb-4">
           {children}
-        </div>
+        </Collapse>
       )}
     </section>
   );

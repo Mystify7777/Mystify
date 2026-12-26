@@ -1,0 +1,249 @@
+/*
+ * Per-mode motion for the Profile and Projects windows. Everything is opt-in:
+ * nothing below applies under either reduced-motion setting, so the still page
+ * is the default. Fill mode is "backwards" so no transform lingers after an
+ * entrance (a lingering one would trap fixed-position descendants).
+ */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduced"]) {
+    /* Entrances: stagger step, length, rise and easing per mode. */
+    & [data-mode="recruiter"] {
+      --m-step: 40ms;
+      --m-time: 380ms;
+      --m-rise: 8px;
+      --m-ease: cubic-bezier(0, 0, 0.2, 1);
+    }
+    & [data-mode="explorer"] {
+      --m-step: 90ms;
+      --m-time: 700ms;
+      --m-rise: 18px;
+      --m-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    & [data-mode="engineer"] {
+      --m-step: 28ms;
+      --m-time: 220ms;
+      --m-rise: 4px;
+      --m-ease: steps(5, end);
+    }
+
+    & [data-app="profile"] .profile-rise {
+      animation: motion-rise var(--m-time) var(--m-ease) backwards;
+      animation-delay: calc(var(--profile-i, 0) * var(--m-step));
+    }
+    & [data-app="profile"] > header {
+      animation: motion-settle var(--m-time) var(--m-ease) backwards;
+    }
+
+    & [data-view="index"] > *,
+    & article[data-project][data-mode] > * {
+      animation: motion-rise var(--m-time) var(--m-ease) backwards;
+      animation-delay: calc(var(--m-step) * 6);
+    }
+    & :is([data-view="index"], article[data-project][data-mode]) {
+      & > :nth-child(1) {
+        animation-delay: 0ms;
+      }
+      & > :nth-child(2) {
+        animation-delay: var(--m-step);
+      }
+      & > :nth-child(3) {
+        animation-delay: calc(var(--m-step) * 2);
+      }
+      & > :nth-child(4) {
+        animation-delay: calc(var(--m-step) * 3);
+      }
+      & > :nth-child(5) {
+        animation-delay: calc(var(--m-step) * 4);
+      }
+      & > :nth-child(6) {
+        animation-delay: calc(var(--m-step) * 5);
+      }
+    }
+
+    /* Explorer profile: a stage comes forward when the line reaches it. */
+    & [data-trace] > li:not([role="presentation"]) {
+      opacity: 0.3;
+      translate: 10px 0;
+      transition:
+        opacity 600ms ease,
+        translate 600ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    & [data-trace] > li[data-reached] {
+      opacity: 1;
+      translate: none;
+    }
+    & [data-trace-line] {
+      transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Engineer: provenance and registry IDs resolve, left to right. */
+    & [data-mode="engineer"] :is([data-provenance], [data-reference]) {
+      animation: motion-resolve 480ms steps(24, end) backwards;
+      animation-delay: calc(120ms + var(--profile-i, 0) * 70ms);
+    }
+    & [data-app="profile"][data-mode="engineer"] section[data-section]::after {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      top: 0;
+      height: 2px;
+      pointer-events: none;
+      opacity: 0;
+      background: var(--observatory-cyan);
+      animation: motion-scanline 520ms linear;
+      animation-delay: calc(var(--profile-i, 0) * 70ms);
+    }
+
+    /* Recruiter: the pointed-at card lifts and the others step back. */
+    @media (hover: hover) {
+      & [data-view="index"] li:has(> [data-featured]) {
+        transition:
+          translate 180ms ease-out,
+          opacity 180ms ease-out;
+      }
+      &
+        [data-view="index"]
+        ul:has(> li > [data-featured]:hover)
+        > li:not(:hover) {
+        opacity: 0.72;
+      }
+      & [data-view="index"] li:has(> [data-featured]):hover {
+        translate: 0 -3px;
+      }
+    }
+
+    /* Explorer: pointing at one neighbour quiets the rest. */
+    &
+      [data-mode="explorer"]
+      :is([aria-label="Version lineage"], [aria-label="Technologies"])
+      > li,
+    & [aria-label="Related by technology"] li {
+      transition:
+        opacity 300ms ease,
+        background-color 300ms ease,
+        translate 300ms ease;
+    }
+    &
+      [data-mode="explorer"]
+      [aria-label="Version lineage"]:has(button:hover, button:focus-visible)
+      > li:not([aria-current]):not([aria-hidden]):not(
+        :has(button:hover, button:focus-visible)
+      ),
+    &
+      [data-mode="explorer"]
+      [aria-label="Technologies"]:has(> li:hover)
+      > li:not(:hover),
+    & [aria-label="Related by technology"] ul:has(> li:hover) > li:not(:hover) {
+      opacity: 0.4;
+    }
+    /* The line beside the pointed-at version brightens. */
+    & [data-mode="explorer"] [aria-label="Version lineage"] {
+      & > li[aria-hidden]:has(+ li button:is(:hover, :focus-visible)),
+      & > li:has(button:is(:hover, :focus-visible)) + li[aria-hidden] {
+        background-color: var(--observatory-violet);
+        opacity: 1;
+      }
+    }
+
+    /* Version lines draw from the earlier record to the later one. */
+    & [aria-label="Version lineage"] > li[aria-hidden] {
+      animation: motion-draw var(--m-time) var(--m-ease) backwards;
+      animation-delay: 160ms;
+    }
+    & [aria-label="Version lineage"] > li[aria-hidden]:nth-child(4) {
+      animation-delay: calc(160ms + var(--m-time));
+    }
+
+    /* Rows revealed by a disclosure. */
+    &
+      [data-layer]
+      :is([data-decision], [data-constraint], [data-evolution-node]) {
+      animation: motion-rise var(--m-time) var(--m-ease) backwards;
+    }
+
+    /* One pass down the version comparison, row by row. */
+    & [data-layer="evolution"] tbody tr,
+    & [data-mode="engineer"] [data-evolution-node] {
+      position: relative;
+    }
+    & [data-mode="engineer"] [data-layer] [data-evolution-node] {
+      animation:
+        motion-rise var(--m-time) var(--m-ease) backwards,
+        motion-scan 600ms ease-out backwards;
+    }
+    & [data-layer="evolution"] tbody tr {
+      animation: motion-scan 500ms ease-out backwards;
+    }
+    & [data-layer="evolution"] tbody tr:nth-child(2) {
+      animation-delay: 70ms;
+    }
+    & [data-layer="evolution"] tbody tr:nth-child(3) {
+      animation-delay: 140ms;
+    }
+    & [data-layer="evolution"] tbody tr:nth-child(4) {
+      animation-delay: 210ms;
+    }
+    & [data-layer="evolution"] tbody tr:nth-child(n + 5) {
+      animation-delay: 280ms;
+    }
+  }
+}
+
+/* Engineer: pointing at a field marks where it comes from. Colour only. */
+[data-app="profile"][data-mode="engineer"] {
+  & :has(> [data-provenance]):is(:hover, :focus-within) > [data-provenance],
+  & [data-reference]:hover [data-via] {
+    color: var(--observatory-cyan);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+@keyframes motion-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--m-rise, 8px));
+  }
+}
+
+@keyframes motion-settle {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+@keyframes motion-resolve {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes motion-scanline {
+  from {
+    opacity: 0.7;
+    top: 0;
+  }
+  to {
+    opacity: 0;
+    top: 100%;
+  }
+}
+
+@keyframes motion-draw {
+  from {
+    clip-path: inset(0 100% 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes motion-scan {
+  from {
+    background-color: rgb(0 212 255 / 0.2);
+  }
+}
