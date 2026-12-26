@@ -9,7 +9,10 @@ for (const [width, height] of [
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("console", (m) => {
-      if (m.type() === "error" && /hydrat/i.test(m.text()))
+      if (
+        m.type() === "error" &&
+        /hydrat|react error #41[8-9]|react error #42[0-5]/i.test(m.text())
+      )
         errors.push(m.text());
     });
     await page.setViewportSize({ width, height });
@@ -23,8 +26,13 @@ for (const [width, height] of [
     });
     const button = (name) => page.getByRole("button", { name, exact: true });
     await page.goto("/");
-    await page.getByRole("radio", { name: /^recruiter/i }).click();
-    await page.getByRole("button", { name: /enter recruiter/i }).click();
+    if (width < 1024) {
+      await button(/^Recruiter /i).click();
+      await button("Enter Recruiter").click();
+    } else {
+      await page.getByRole("radio", { name: /^recruiter/i }).click();
+      await page.getByRole("button", { name: /enter recruiter/i }).click();
+    }
     const close = button(/^Close quick access$|Dismiss quick access/);
     if (width >= 1024) {
       const cards = page.locator("[data-flagship]");

@@ -8,6 +8,7 @@ import { ChaosPanel } from "@/components/shell/chaos-panel";
 import { CommandPalette } from "@/components/shell/command-palette";
 import { ShellContextMenu } from "@/components/shell/context-menu";
 import { Dock } from "@/components/shell/dock";
+import { CompactEntry } from "@/components/modes/compact-entry";
 import { ModeSelector } from "@/components/modes/mode-selector";
 import { Notifications } from "@/components/shell/notifications";
 import { EnvironmentBackground } from "./environment-background";
@@ -136,6 +137,7 @@ export function ObservatoryShell({
   const [intro, setIntro] = useState<"checking" | "playing" | "done">(
     "checking",
   );
+  const [compactEntry, setCompactEntry] = useState(false);
   const observatoryBootComplete = intro === "done";
   // Each mode's own entrance plays once, then is skipped (same flags as the
   // Observatory intro, one per mode).
@@ -197,7 +199,10 @@ export function ObservatoryShell({
     if (process.env.NEXT_PUBLIC_INSIGHTS_ENABLED === "true")
       preserveLegacyPreference();
     hydrateMode();
-    setIntro(hasSeenIntro(INTRO_SEEN_KEY) ? "done" : "playing");
+    const smallScreen = window.matchMedia?.("(max-width: 1023px)");
+    const compact = smallScreen?.matches ?? false;
+    setCompactEntry(compact);
+    setIntro(compact || hasSeenIntro(INTRO_SEEN_KEY) ? "done" : "playing");
     setModeBootDone({
       recruiter: hasSeenIntro(MODE_INTRO_KEYS.recruiter),
       explorer: hasSeenIntro(MODE_INTRO_KEYS.explorer),
@@ -205,6 +210,19 @@ export function ObservatoryShell({
     });
     setStartedAt(Date.now());
   }, [hydrateMode]);
+
+  // Re-evaluate while the visitor is choosing, including device emulation
+  // enabled after a desktop load. Never interrupt an active perspective.
+  useEffect(() => {
+    if (mode !== null) return;
+    const query = window.matchMedia?.("(max-width: 1023px)");
+    const resize = () => {
+      setCompactEntry(Boolean(query?.matches));
+      if (query?.matches) setIntro("done");
+    };
+    query?.addEventListener?.("change", resize);
+    return () => query?.removeEventListener?.("change", resize);
+  }, [mode]);
 
   const completeObservatoryBoot = useCallback(() => {
     markIntroSeen(INTRO_SEEN_KEY);
@@ -218,6 +236,15 @@ export function ObservatoryShell({
     },
     [],
   );
+  const enterCompactMode = useCallback(
+    (selected: ObservatoryMode) => {
+      completeObservatoryBoot();
+      completeModeBoot(selected);
+      setMode(selected);
+    },
+    [completeObservatoryBoot, completeModeBoot, setMode],
+  );
+
   const completeRecruiterBoot = useCallback(
     () => completeModeBoot("recruiter"),
     [completeModeBoot],
@@ -784,13 +811,21 @@ export function ObservatoryShell({
               className={`relative mx-auto flex items-center justify-center has-[[data-desktop-icons]]:items-start gap-4 p-4 outline-none sm:p-8 ${showPanels ? "min-h-full max-w-[96rem] lg:has-[[data-flagship]]:py-2" : "min-h-[calc(100vh-2rem)] max-w-7xl pb-[calc(var(--shell-bottom,5rem)+1rem)] sm:pb-[calc(var(--shell-bottom,5rem)+1rem)]"}`}
             >
               <motion.div
-                className="w-full min-w-0 flex-1"
+                className={
+                  compactEntry && mode === null
+                    ? "w-full min-w-0 flex-1 self-start pt-[clamp(0rem,calc(50svh-21rem),11rem)]"
+                    : "w-full min-w-0 flex-1"
+                }
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.18, ease: "easeOut" }}
               >
                 {mode === null ? (
-                  <ModeSelector />
+                  compactEntry ? (
+                    <CompactEntry enter={enterCompactMode} />
+                  ) : (
+                    <ModeSelector />
+                  )
                 ) : mode === "recruiter" && !recruiterBootComplete ? (
                   <ModeBootSequence
                     mode="recruiter"
