@@ -29,7 +29,7 @@ export const SECTORS: readonly Sector[] = [
     summary: "Projects the registry records as systems.",
     type: "ARCHIVE",
     accessibility: "OPEN",
-    anchor: { x: 0.6, y: 0.1 },
+    anchor: { x: 0.6, y: 0.04 },
   },
   {
     id: "libraries",
@@ -45,7 +45,7 @@ export const SECTORS: readonly Sector[] = [
     summary: "Projects the registry records as experimental platforms.",
     type: "RESEARCH",
     accessibility: "OPEN",
-    anchor: { x: 0.38, y: 0.5 },
+    anchor: { x: 0.38, y: 0.54 },
   },
   {
     id: "engineering",
@@ -75,15 +75,15 @@ export const POSITIONS: Readonly<Record<string, Position>> = {
   "project:halotask": { x: 0.28, y: 0.14 },
   "project:aquaveda-v0": { x: 0.1, y: 0.46 },
   "project:aquaveda-v2": { x: 0.3, y: 0.4 },
-  "project:shopstock": { x: 0.18, y: 0.66 },
+  "project:shopstock": { x: 0.17, y: 0.76 },
   "project:sweety": { x: 0.36, y: 0.7 },
-  "project:good-finds": { x: 0.08, y: 0.86 },
-  "project:word-wizards": { x: 0.28, y: 0.9 },
-  "project:stocksphere": { x: 0.51, y: 0.33 },
+  "project:good-finds": { x: 0.085, y: 0.9 },
+  "project:word-wizards": { x: 0.31, y: 0.9 },
+  "project:stocksphere": { x: 0.6, y: 0.14 },
   "project:aquaveda-v1": { x: 0.54, y: 0.46 },
-  "project:mystify": { x: 0.72, y: 0.38 },
+  "project:mystify": { x: 0.82, y: 0.55 },
   "project:devlens": { x: 0.62, y: 0.76 },
-  "feature:engine-room": { x: 0.88, y: 0.3 },
+  "feature:engine-room": { x: 0.88, y: 0.36 },
 };
 
 /**
