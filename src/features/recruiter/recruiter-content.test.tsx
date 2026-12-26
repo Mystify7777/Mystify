@@ -49,14 +49,11 @@ describe("recruiter content contracts", () => {
     );
   });
 
-  it("says not available instead of showing a zero", () => {
+  it("omits unrecorded signals", () => {
     const empty = { ...counts, constraints: 0, tradeoffs: 0, observations: 0 };
 
-    expect(getRecruiterQuickSignals(empty).map((s) => s.value)).toEqual([
-      6,
-      "Not available",
-      "Not available",
-      "Not available",
+    expect(getRecruiterQuickSignals(empty)).toEqual([
+      { label: "Projects", value: 6 },
     ]);
   });
 

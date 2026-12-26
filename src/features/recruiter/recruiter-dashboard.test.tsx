@@ -52,6 +52,11 @@ describe("recruiter dashboard", () => {
     expect(markup).not.toMatch(/CPU|operational|encrypted|Skills Matrix/i);
   });
 
+  it("uses every shared contact destination in the summary", () => {
+    for (const link of RECRUITER_CONTACT.links)
+      expect(markup).toContain(`href="${link.href}"`);
+  });
+
   it("offers the resume to view and to download", () => {
     expect(markup).toMatch(/href="\/resume\.pdf" target="_blank"/);
     expect(markup).toMatch(/href="\/resume\.pdf" download=""/);
@@ -78,7 +83,7 @@ describe("recruiter contact card", () => {
     expect(markup).toContain("Typically within 48 hours");
   });
 
-  it("links LinkedIn and GitHub as secondary routes without mailto", () => {
+  it("links social profiles as secondary routes without mailto", () => {
     for (const link of RECRUITER_CONTACT.links) {
       expect(markup).toContain(`href="${link.href}"`);
     }

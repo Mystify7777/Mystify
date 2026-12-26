@@ -123,7 +123,7 @@ export function RecruiterContactCard({
             onClick={() => setOpen((current) => !current)}
             className="rounded-xl bg-observatory-amber px-4 py-2 font-mono text-xs text-black transition duration-observatory ease-observatory hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-observatory-amber"
           >
-            Start Conversation
+            {open ? "Hide form" : "Start Conversation"}
           </button>
         )}
       </div>

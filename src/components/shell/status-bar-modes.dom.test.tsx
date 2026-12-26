@@ -52,9 +52,7 @@ describe("StatusBar mode variants", () => {
     expect(screen.queryByTestId("observatory-pulse") !== null).toBe(
       mode === "explorer",
     );
-    expect(screen.queryByText("Weather unavailable") !== null).toBe(
-      mode !== "engineer",
-    );
+    expect(screen.queryByText("Weather unavailable")).toBeNull();
   });
 
   it("applies and remembers reduced motion", async () => {

@@ -11,17 +11,6 @@ import {
 export const ICON_BUTTON =
   "flex h-7 w-7 [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-11 shrink-0 items-center justify-center rounded-md hover:bg-white/5 hover:text-observatory-ink focus-visible:outline focus-visible:outline-1";
 
-export function WeatherReadout() {
-  return (
-    <span
-      className="hidden whitespace-nowrap px-1 xl:inline"
-      title="No weather source is configured yet"
-    >
-      Weather unavailable
-    </span>
-  );
-}
-
 /** Four discovery slots. Nothing records discoveries yet, so none can fill. */
 export function DiscoveryIndicator() {
   return (
