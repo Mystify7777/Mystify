@@ -27,8 +27,8 @@ afterEach(() => {
   useObservatoryStore.getState().resetVisitorState();
 });
 
-function start(mode: "explorer" | "engineer" | "recruiter") {
-  vi.stubEnv("NEXT_PUBLIC_SUMMARY_ENABLED", "true");
+function start(mode: "explorer" | "engineer" | "recruiter", enabled = true) {
+  vi.stubEnv("NEXT_PUBLIC_SUMMARY_ENABLED", String(enabled));
   vi.stubGlobal(
     "fetch",
     vi
@@ -80,4 +80,26 @@ it("shows only the summary from the Engineer terminal", async () => {
   );
   expect(await screen.findByText("≈ 40")).toBeTruthy();
   expect(screen.getByText("≈ 1m 30s")).toBeTruthy();
+});
+
+it("omits the command in a disabled build", () => {
+  start("explorer", false);
+  expect(
+    useObservatoryStore
+      .getState()
+      .commands.some((c) => c.id === "shell.visitor-insights"),
+  ).toBe(false);
+});
+
+it("retries a failed report separately from a small cohort", async () => {
+  const user = start("engineer");
+  vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 503 }));
+  await user.keyboard("{Control>}k{/Control}");
+  await user.type(
+    screen.getByRole("combobox", { name: "Search actions" }),
+    "visitor insights{Enter}",
+  );
+  await user.click(await screen.findByRole("button", { name: "Try again" }));
+  expect(await screen.findByText("Waiting for more visits")).toBeTruthy();
+  expect(fetch).toHaveBeenCalledTimes(2);
 });
