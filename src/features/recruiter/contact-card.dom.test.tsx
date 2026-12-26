@@ -50,6 +50,7 @@ describe("contact card: disclosure", () => {
 
     await user.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(toggle.textContent).toBe("Hide form");
     expect(target()?.hidden).toBe(false);
 
     await user.click(toggle);
@@ -61,7 +62,7 @@ describe("contact card: disclosure", () => {
   it("keeps typed values when the visitor collapses and reopens the form", async () => {
     const user = await openForm();
     await user.type(screen.getByLabelText("Name"), "Ada");
-    const toggle = screen.getByRole("button", { name: "Start Conversation" });
+    const toggle = screen.getByRole("button", { name: "Hide form" });
 
     await user.click(toggle);
     await user.click(toggle);
@@ -244,7 +245,7 @@ describe("contact card: success lifecycle", () => {
 
   it("keeps showing the confirmation after collapsing and reopening, never a fresh form", async () => {
     const { user, fetchMock } = await sendSuccessfully();
-    const toggle = screen.getByRole("button", { name: "Start Conversation" });
+    const toggle = screen.getByRole("button", { name: "Hide form" });
 
     await user.click(toggle);
     await user.click(toggle);

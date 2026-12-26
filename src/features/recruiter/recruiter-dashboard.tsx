@@ -7,6 +7,7 @@ import { RecruiterCrossProjectSignal } from "@/features/recruiter/cross-project-
 import { getRecruiterCardModels } from "@/features/recruiter/flagship-content";
 import {
   getRecruiterQuickSignals,
+  RECRUITER_CONTACT,
   RECRUITER_CREDENTIALS,
   RECRUITER_IDENTITY,
   RECRUITER_RESUME_PATH,
@@ -244,7 +245,19 @@ export function RecruiterDashboard({
               Download Resume
             </a>
             <Points>
-              <li>LinkedIn and GitHub</li>
+              <li className="flex-wrap">
+                {RECRUITER_CONTACT.links.map(({ id, label, href }) => (
+                  <a
+                    key={id}
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`inline-flex items-center underline underline-offset-4 [@media(pointer:coarse)]:min-h-11 ${FOCUS}`}
+                  >
+                    {label}
+                  </a>
+                ))}
+              </li>
             </Points>
           </Module>
         </div>
