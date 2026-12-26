@@ -62,3 +62,5 @@ Per-mode motion lives in `src/components/motion/`: CSS in `motion.css`, tempo in
 - Phone-specific treatment is left to the mobile redesign.
 
 The Projects showcase uses `StageStory` when motion is allowed and the screen is at least 640px wide: chapters hold still, the one leaving recedes left and the next is led in from the right. Otherwise it is the scrolling `ScrollStory`.
+
+Recruiter's Immersive Profile uses the same stage with `variant="depth"`: forward travel instead of sideways, and a ring added per chapter for widening scope. The Explorer Journey app keeps the scrolling story.
