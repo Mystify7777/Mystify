@@ -1,6 +1,14 @@
 "use client";
 
-import React, { useEffect, useId, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   buildSections,
   commandType,
@@ -29,6 +37,15 @@ interface CommandPaletteProps {
 
 // Matches Tailwind's `sm`: below it the palette is a bottom sheet.
 const NARROW_QUERY = "(max-width: 639px)";
+
+/** A soft fade on each edge of a scrolling row that has more beyond it. */
+function fadeEdges(more: { before: boolean; after: boolean }) {
+  if (!more.before && !more.after) return undefined;
+  const mask = `linear-gradient(90deg, transparent 0, #000 ${
+    more.before ? 24 : 0
+  }px, #000 calc(100% - ${more.after ? 24 : 0}px), transparent 100%)`;
+  return { maskImage: mask, WebkitMaskImage: mask };
+}
 
 type Intent = "default" | "new-window" | "background";
 
@@ -145,6 +162,26 @@ export function CommandPalette({
   const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
+  // The category chips scroll sideways on a phone. Which edges have more
+  // beyond them, so the row can say so.
+  const chipsRef = useRef<HTMLDivElement>(null);
+  const [chipsMore, setChipsMore] = useState({ before: false, after: false });
+  const readChips = useCallback(() => {
+    const row = chipsRef.current;
+    if (!row) return;
+    const before = row.scrollLeft > 1;
+    const after = row.scrollLeft + row.clientWidth < row.scrollWidth - 1;
+    setChipsMore((current) =>
+      current.before === before && current.after === after
+        ? current
+        : { before, after },
+    );
+  }, []);
+  useLayoutEffect(readChips);
+  useEffect(() => {
+    window.addEventListener("resize", readChips);
+    return () => window.removeEventListener("resize", readChips);
+  }, [readChips]);
   const narrow = useNarrow(open);
 
   const commands = useMemo(
@@ -276,6 +313,13 @@ export function CommandPalette({
     setActiveId(next.commands[0].id);
   };
 
+  // Focusing a chip that is partly scrolled out of its row leaves most of it,
+  // and its focus ring, hidden. Bring all of it into view.
+  const focusControl = (element: HTMLElement | null | undefined) => {
+    element?.focus();
+    element?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  };
+
   const onKeyDown = (event: React.KeyboardEvent) => {
     if (
       event.key === "Escape" ||
@@ -314,11 +358,11 @@ export function CommandPalette({
       if (event.target instanceof HTMLButtonElement) {
         const index = controls.indexOf(event.target);
         const next = index + (event.shiftKey ? -1 : 1);
-        (controls[next] ?? inputRef.current)?.focus();
+        focusControl(controls[next] ?? inputRef.current);
         return;
       }
       if (event.shiftKey && controls.length) {
-        controls[controls.length - 1].focus();
+        focusControl(controls[controls.length - 1]);
         return;
       }
       cycleSection(event.shiftKey ? -1 : 1);
@@ -424,7 +468,7 @@ export function CommandPalette({
         aria-label="Command Palette"
         data-mode={mode}
         data-layout={narrow ? "sheet" : "dialog"}
-        className={`flex max-h-[85dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-b-0 bg-observatory-panel shadow-2xl sm:mx-auto sm:mt-[12vh] sm:max-h-none sm:w-[min(45rem,80vw)] sm:rounded-2xl sm:border-b ${accent.frame}`}
+        className={`flex max-h-[85dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-b-0 bg-observatory-panel shadow-2xl sm:mx-auto sm:mt-[12dvh] sm:max-h-[calc(100dvh-12dvh-2rem)] sm:w-[min(45rem,80vw)] sm:rounded-2xl sm:border-b ${accent.frame}`}
         onMouseDown={(event) => event.stopPropagation()}
         onKeyDown={onKeyDown}
       >
@@ -475,38 +519,52 @@ export function CommandPalette({
             aria-label="Category controls"
             ref={controlsRef}
             data-controls
-            className="flex shrink-0 items-center gap-2 overflow-x-auto px-3 pt-2 font-mono text-[10px] tracking-wider"
+            className="flex shrink-0 items-center gap-2 px-3 pt-2 font-mono text-[10px] tracking-wider"
           >
-            <span className="shrink-0 normal-case">Shift+Tab</span>
-            {canCollapse
-              ? sections.map((section) => {
-                  const isCollapsed = collapsed.has(section.key);
-                  return (
-                    <button
-                      key={section.key}
-                      type="button"
-                      data-toggle={section.key}
-                      aria-expanded={!isCollapsed}
-                      aria-controls={
-                        hasOptions
-                          ? `${listId}-group-${section.key}`
-                          : undefined
-                      }
-                      onClick={() => {
-                        setToggled((current) => ({
-                          ...current,
-                          [section.key]: isCollapsed,
-                        }));
-                        inputRef.current?.focus();
-                      }}
-                      className="flex min-h-8 shrink-0 items-center gap-1.5 rounded-full border border-white/10 px-2.5 text-left uppercase text-observatory-muted hover:text-observatory-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
-                    >
-                      <span aria-hidden="true">{isCollapsed ? "▸" : "▾"}</span>
-                      {section.title} ({section.commands.length})
-                    </button>
-                  );
-                })
-              : null}
+            <div
+              ref={chipsRef}
+              data-controls-scroll
+              onScroll={readChips}
+              style={fadeEdges(chipsMore)}
+              className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto"
+            >
+              {/* A keyboard hint: no use to a touch screen, where it only takes room. */}
+              <span className="shrink-0 normal-case [@media(pointer:coarse)]:hidden">
+                Shift+Tab
+              </span>
+              {canCollapse
+                ? sections.map((section) => {
+                    const isCollapsed = collapsed.has(section.key);
+                    return (
+                      <button
+                        key={section.key}
+                        type="button"
+                        data-toggle={section.key}
+                        aria-expanded={!isCollapsed}
+                        aria-controls={
+                          hasOptions
+                            ? `${listId}-group-${section.key}`
+                            : undefined
+                        }
+                        onClick={() => {
+                          setToggled((current) => ({
+                            ...current,
+                            [section.key]: isCollapsed,
+                          }));
+                          inputRef.current?.focus();
+                        }}
+                        className="flex min-h-8 shrink-0 items-center gap-1.5 rounded-full border border-white/10 px-2.5 text-left uppercase text-observatory-muted hover:text-observatory-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+                      >
+                        <span aria-hidden="true">
+                          {isCollapsed ? "▸" : "▾"}
+                        </span>
+                        {section.title} ({section.commands.length})
+                      </button>
+                    );
+                  })
+                : null}
+            </div>
+            {/* Outside the scrolling chips, so it is always on screen. */}
             {hasRecent ? (
               <button
                 type="button"
@@ -515,7 +573,7 @@ export function CommandPalette({
                   setRecent(clearRecents(mode));
                   inputRef.current?.focus();
                 }}
-                className="ml-auto min-h-8 shrink-0 px-1 text-observatory-muted hover:text-observatory-ink"
+                className="min-h-8 shrink-0 px-1 text-observatory-muted hover:text-observatory-ink"
               >
                 Clear recent
               </button>
@@ -528,7 +586,7 @@ export function CommandPalette({
             id={listId}
             role="listbox"
             aria-label="Actions"
-            className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 sm:max-h-[min(24rem,50dvh)] sm:flex-none"
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 sm:max-h-[min(24rem,50dvh)] sm:flex-[0_1_auto]"
           >
             {sections.map((section) => {
               const titleId = `${listId}-${section.key}`;
