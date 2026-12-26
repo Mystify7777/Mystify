@@ -36,6 +36,7 @@ export const APP_IDS = [
   "journey",
   "trash",
   "assistant",
+  "observatory-index",
 ] as const;
 
 export type AppId = (typeof APP_IDS)[number];
@@ -120,6 +121,11 @@ export interface AppProps {
    * Recruiter cards and the app itself share one source.
    */
   navigate: (intent: AppIntent) => void;
+  /**
+   * The visitor has finished here and wants to go on: the shell closes this
+   * app's window and opens the destination. Absent outside the shell.
+   */
+  leaveFor?: (destination: "projects" | "contact") => void;
 }
 
 /** What an app may use when contributing its own commands. */

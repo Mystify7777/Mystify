@@ -51,3 +51,14 @@ The values live in `.ambient-geometry[data-mode="…"]` in `globals.css`, and `s
 - **#125 (Index):** not built, so nothing here yet. Historical references to prefer over literal copying: nodes outward from the Core about 40 ms per layer, lines after their nodes by about 80 ms with a draw of about 200 ms, node feedback 150–200 ms. Connection lines can reuse `ambient-breathe` and the per-mode intensity variables. Engineer data-flow particles should appear only if they are drawn from real relationships; a particle on a decorative line would imply activity that does not exist.
 - **#130 (entities):** untouched. Reactions and traces are its own lifecycle.
 - **#94 (responsive):** mobile treatment above is the starting point; review on real devices is still open.
+
+## Profile and Projects windows
+
+Per-mode motion lives in `src/components/motion/`: CSS in `motion.css`, tempo in `motion-presets.ts`. Recruiter is calm, Explorer floaty, Engineer snappy and stepped. This is arrival and interaction motion only; nothing here loops.
+
+- CSS rules apply only when neither reduced-motion setting is on. JavaScript motion checks `useMotionAllowed()`.
+- Lines are drawn only between recorded version neighbours.
+- Scroll effects read the window's own scroller, not the page.
+- Phone-specific treatment is left to the mobile redesign.
+
+The Projects showcase uses `StageStory` when motion is allowed and the screen is at least 640px wide: chapters hold still, the one leaving recedes left and the next is led in from the right. Otherwise it is the scrolling `ScrollStory`.

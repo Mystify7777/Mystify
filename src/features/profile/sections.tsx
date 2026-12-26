@@ -1,5 +1,7 @@
 import { SocialIcon } from "@/components/shell/social-links";
-import type { CSSProperties, ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
+import { Collapse } from "@/components/motion/collapse";
+import { TraceList } from "@/components/motion/profile-effects";
 import { JourneyLink } from "@/features/profile/journey-link";
 import { PROFILE_ACCENT } from "@/features/profile/accent";
 import { provenanceLabel } from "@/features/profile/provenance-label";
@@ -91,6 +93,18 @@ function Block({
 }) {
   const accent = PROFILE_ACCENT[mode];
   const headingId = `profile-${id}`;
+  const bodyId = `${headingId}-body`;
+  // Engineer reads the profile as a tree: every branch can be folded.
+  const tree = mode === "engineer";
+  const [open, setOpen] = useState(true);
+  const title = (
+    <>
+      <span className={accent.text}>
+        <SectionIcon id={id} />
+      </span>
+      {sectionTitle(id, mode)}
+    </>
+  );
   return (
     <section
       data-section={id}
@@ -103,13 +117,50 @@ function Block({
         className={`absolute inset-y-3 left-0 w-[3px] rounded-r-full ${accent.bar}`}
       />
       <h3 id={headingId} className={`${EYEBROW} flex items-center gap-2`}>
-        <span className={accent.text}>
-          <SectionIcon id={id} />
-        </span>
-        {sectionTitle(id, mode)}
+        {tree ? (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={bodyId}
+            onClick={() => setOpen((current) => !current)}
+            className={`-m-1 flex items-center gap-2 rounded p-1 uppercase tracking-[0.2em] hover:text-observatory-ink focus-visible:outline focus-visible:outline-2 ${accent.focus} [@media(pointer:coarse)]:min-h-11`}
+          >
+            <span aria-hidden="true" className={`w-3 ${accent.text}`}>
+              {open ? "▾" : "▸"}
+            </span>
+            {title}
+          </button>
+        ) : (
+          title
+        )}
       </h3>
-      <div className="mt-4 space-y-5">{children}</div>
+      <Collapse id={bodyId} open={open} className="space-y-5 pt-4">
+        {children}
+      </Collapse>
     </section>
+  );
+}
+
+/** A version chain: traced as you scroll in Explorer, a plain spine elsewhere. */
+function ProgressionList({
+  trace,
+  border,
+  line,
+  children,
+}: {
+  trace: boolean;
+  border: string;
+  line: string;
+  children: ReactNode;
+}) {
+  const className = "mt-3 space-y-4 pl-5 text-sm leading-6";
+  const still = `border-l ${border}`;
+  return trace ? (
+    <TraceList className={className} stillClass={still} lineClass={line}>
+      {children}
+    </TraceList>
+  ) : (
+    <ol className={`relative ${still} ${className}`}>{children}</ol>
   );
 }
 
@@ -281,8 +332,10 @@ export function SectionBody({
                   ? `${chain.name} versions`
                   : `${chain.name}, version by version`}
               </Subheading>
-              <ol
-                className={`relative mt-3 space-y-4 border-l ${accent.border} pl-5 text-sm leading-6`}
+              <ProgressionList
+                trace={plain}
+                border={accent.border}
+                line={accent.bar}
               >
                 {chain.versions.map((version) => (
                   <li
@@ -306,7 +359,7 @@ export function SectionBody({
                     <ProvenanceTag provenance={version.provenance} />
                   </li>
                 ))}
-              </ol>
+              </ProgressionList>
             </div>
           ))}
           <div>
@@ -462,8 +515,8 @@ export function SectionBody({
                 data-reference={`${reference.kind}:${reference.id}`}
               >
                 <span className={accent.text}>{reference.kind}</span>{" "}
-                {reference.id} · {reference.name} · via{" "}
-                {reference.via.join(", ")}
+                {reference.id} · {reference.name} ·{" "}
+                <span data-via>via {reference.via.join(", ")}</span>
               </li>
             ))}
           </ul>

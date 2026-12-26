@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import "@/components/motion/motion.css";
+import { useProjectTransitions } from "@/features/projects/use-project-transitions";
 import { getProject, getProjects } from "@/data/registry/store";
 import { DEFAULT_MODE } from "@/features/projects/depth";
 import { buildProjectIndex } from "@/features/projects/index-model";
@@ -82,20 +84,16 @@ export function ProjectsApp({
   const showcaseHeaderRef = useRef<HTMLDivElement>(null);
   // The showcase card fills its window, however large the window is.
   const fill = useFillHeight(regionRef, showcaseHeaderRef, {
-    min: SHOWCASE_MIN_HEIGHT,
-    enabled: showcase,
+    // Desktop chapters scroll internally. Reserve room for navigation and
+    // avoid forcing a second scroll region around the entire story.
+    min: 220,
+    enabled: showcase && projectId === null,
   });
-  const firstRender = useRef(true);
-  useEffect(() => {
-    if (firstRender.current) {
-      firstRender.current = false;
-      return;
-    }
-    const region = regionRef.current;
-    if (!region) return;
-    region.scrollTop = 0;
-    region.focus({ preventScroll: true });
-  }, [projectId]);
+  const { rememberOrigin, close } = useProjectTransitions(
+    regionRef,
+    projectId,
+    mode,
+  );
 
   const regionLabel = project
     ? projectLabel(project)
@@ -111,104 +109,111 @@ export function ProjectsApp({
       role="region"
       aria-label={regionLabel}
       tabIndex={-1}
-      className="min-h-0 flex-1 overflow-y-auto pr-1 outline-none"
+      onClickCapture={rememberOrigin}
+      className="relative min-h-0 flex-1 overflow-y-auto pr-1 outline-none"
     >
-      {indexModel && showcase && showcaseMode ? (
-        <div className="space-y-3">
-          <div
-            ref={showcaseHeaderRef}
-            className="flex items-center justify-between gap-3"
-          >
-            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-observatory-muted">
-              {showcaseMode === "explorer" ? "Showcase" : "Immersive"}
-            </p>
-            <button
-              type="button"
-              onClick={() => setWantsShowcase(false)}
-              className={BACK_BUTTON}
+      <div data-view-slot="">
+        {indexModel && showcase && showcaseMode ? (
+          <div className="space-y-3">
+            <div
+              ref={showcaseHeaderRef}
+              className="flex items-center justify-between gap-3"
             >
-              {showcaseMode === "explorer"
-                ? "Browse all projects"
-                : "Exit immersive"}
-            </button>
-          </div>
-          <ProjectShowcase
-            mode={showcaseMode}
-            height={
-              fill
-                ? `${fill}px`
-                : `clamp(${SHOWCASE_MIN_HEIGHT}px, 56dvh, 480px)`
-            }
-            onSelectProject={(id) => onSelectProject?.(id)}
-            onLaunchLive={onLaunchLive}
-            onInspect={onInspect}
-            onBrowseAll={() => setWantsShowcase(false)}
-          />
-        </div>
-      ) : indexModel ? (
-        <div className="space-y-3">
-          {showcaseMode ? (
-            <div className="flex justify-end">
+              <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-observatory-muted">
+                {showcaseMode === "explorer" ? "Showcase" : "Immersive"}
+              </p>
               <button
                 type="button"
-                onClick={() => setWantsShowcase(true)}
+                onClick={() => setWantsShowcase(false)}
                 className={BACK_BUTTON}
               >
-                {showcaseMode === "explorer" ? "Back to showcase" : "Immersive"}
+                {showcaseMode === "explorer"
+                  ? "Browse all projects"
+                  : "Exit immersive"}
               </button>
             </div>
-          ) : null}
-          <ProjectIndex
-            model={indexModel}
-            onOpenProject={(id) => onSelectProject?.(id)}
-          />
-        </div>
-      ) : (
-        <div className="space-y-5">
-          {onShowIndex || origin ? (
-            <nav aria-label="Projects" className="flex flex-wrap gap-2">
-              {origin ? (
-                <button
-                  type="button"
-                  onClick={origin.onReturn}
-                  className={BACK_BUTTON}
-                >
-                  ← Back to {origin.label}
-                </button>
-              ) : null}
-              {onShowIndex ? (
-                <button
-                  type="button"
-                  onClick={onShowIndex}
-                  className={BACK_BUTTON}
-                >
-                  ← All projects
-                </button>
-              ) : null}
-            </nav>
-          ) : null}
-
-          {projectModel ? (
-            <ProjectView
-              model={projectModel}
-              onSelectProject={onSelectProject}
-              actions={actions ?? undefined}
-              onLaunchLive={
-                onLaunchLive && projectId
-                  ? () => onLaunchLive(projectId)
-                  : undefined
+            <ProjectShowcase
+              mode={showcaseMode}
+              height={
+                fill
+                  ? `${fill}px`
+                  : `clamp(${SHOWCASE_MIN_HEIGHT}px, 56dvh, 480px)`
               }
-              onInspect={
-                onInspect && projectId ? () => onInspect(projectId) : undefined
-              }
+              onSelectProject={(id) => onSelectProject?.(id)}
+              onLaunchLive={onLaunchLive}
+              onInspect={onInspect}
+              onBrowseAll={() => setWantsShowcase(false)}
             />
-          ) : (
-            <p className="text-sm text-observatory-muted">
-              This project is not in the registry.
-            </p>
-          )}
-        </div>
-      )}
+          </div>
+        ) : indexModel ? (
+          <div className="space-y-3">
+            {showcaseMode ? (
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setWantsShowcase(true)}
+                  className={BACK_BUTTON}
+                >
+                  {showcaseMode === "explorer"
+                    ? "Back to showcase"
+                    : "Immersive"}
+                </button>
+              </div>
+            ) : null}
+            <ProjectIndex
+              model={indexModel}
+              onOpenProject={(id) => onSelectProject?.(id)}
+            />
+          </div>
+        ) : (
+          <div className="space-y-5">
+            {onShowIndex || origin ? (
+              <nav aria-label="Projects" className="flex flex-wrap gap-2">
+                {origin ? (
+                  <button
+                    type="button"
+                    onClick={origin.onReturn}
+                    className={BACK_BUTTON}
+                  >
+                    ← Back to {origin.label}
+                  </button>
+                ) : null}
+                {onShowIndex ? (
+                  <button
+                    type="button"
+                    onClick={() => close(onShowIndex)}
+                    className={BACK_BUTTON}
+                  >
+                    ← All projects
+                  </button>
+                ) : null}
+              </nav>
+            ) : null}
+
+            {projectModel ? (
+              <ProjectView
+                model={projectModel}
+                onSelectProject={onSelectProject}
+                actions={actions ?? undefined}
+                onLaunchLive={
+                  onLaunchLive && projectId
+                    ? () => onLaunchLive(projectId)
+                    : undefined
+                }
+                onInspect={
+                  onInspect && projectId
+                    ? () => onInspect(projectId)
+                    : undefined
+                }
+              />
+            ) : (
+              <p className="text-sm text-observatory-muted">
+                This project is not in the registry.
+              </p>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -522,6 +522,19 @@ describe("compact browser navigation", () => {
     });
   }
 
+  it("keeps the desktop behind a Profile handoff on Back and restores the destination on Forward", async () => {
+    const user = start("recruiter");
+    await user.click(dock().getByRole("button", { name: "Profile" }));
+    await user.click(screen.getByRole("button", { name: "See the projects" }));
+    expect(showing()).toEqual(["projects"]);
+    expect(history.state.observatoryWindow.id).toBe("projects");
+    expect(history.state.framework).toBe("preserved");
+    await traverse(-1);
+    expect(showing()).toEqual([]);
+    await traverse(1);
+    expect(showing()).toEqual(["projects"]);
+  });
+
   it("returns from a detail to the list and desktop, then restores on Forward", async () => {
     const user = start("recruiter");
     await user.click(dock().getByRole("button", { name: "Projects" }));

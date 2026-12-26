@@ -20,7 +20,6 @@ import {
 } from "@/components/shell/chrome-visibility";
 import { StatusBar } from "@/components/shell/status-bar";
 import { StatusStrip } from "@/components/shell/status-strip";
-import { RoutePanel, SystemPanels } from "@/components/shell/side-panels";
 import { WindowManager } from "@/components/shell/window-manager";
 import { useCompactHistory } from "./use-compact-history";
 import {
@@ -66,8 +65,6 @@ import {
 import { projectLabel } from "@/features/projects/portfolio";
 import { ProjectsApp } from "@/features/projects/projects-app";
 import { ObservatoryBootSequence } from "@/features/observatory-boot/boot-sequence";
-import { canOfferFullscreen } from "@/features/observatory-boot/fullscreen";
-import { FullscreenPrompt } from "@/features/observatory-boot/fullscreen-prompt";
 import {
   INTRO_SEEN_KEY,
   MODE_INTRO_KEYS,
@@ -137,9 +134,9 @@ export function ObservatoryShell({
   const [resetPending, setResetPending] = useState(false);
   // "checking" keeps the intro out of the server markup, so a returning
   // visitor never sees it flash before storage has been read.
-  const [intro, setIntro] = useState<
-    "checking" | "prompt" | "playing" | "done"
-  >("checking");
+  const [intro, setIntro] = useState<"checking" | "playing" | "done">(
+    "checking",
+  );
   const [compactEntry, setCompactEntry] = useState(false);
   const observatoryBootComplete = intro === "done";
   // Each mode's own entrance plays once, then is skipped (same flags as the
@@ -205,15 +202,7 @@ export function ObservatoryShell({
     const smallScreen = window.matchMedia?.("(max-width: 1023px)");
     const compact = smallScreen?.matches ?? false;
     setCompactEntry(compact);
-    // First visit: offer full screen before the intro, where the browser
-    // supports it. Replays from the palette skip the question.
-    setIntro(
-      compact || hasSeenIntro(INTRO_SEEN_KEY)
-        ? "done"
-        : canOfferFullscreen()
-          ? "prompt"
-          : "playing",
-    );
+    setIntro(compact || hasSeenIntro(INTRO_SEEN_KEY) ? "done" : "playing");
     setModeBootDone({
       recruiter: hasSeenIntro(MODE_INTRO_KEYS.recruiter),
       explorer: hasSeenIntro(MODE_INTRO_KEYS.explorer),
@@ -234,8 +223,6 @@ export function ObservatoryShell({
     query?.addEventListener?.("change", resize);
     return () => query?.removeEventListener?.("change", resize);
   }, [mode]);
-
-  const startIntro = useCallback(() => setIntro("playing"), []);
 
   const completeObservatoryBoot = useCallback(() => {
     markIntroSeen(INTRO_SEEN_KEY);
@@ -315,6 +302,22 @@ export function ObservatoryShell({
     if (isOpen) restoreWindow(PROJECTS_WINDOW.id);
     else showProjectsIndex();
   }, [restoreWindow, showProjectsIndex]);
+
+  // From the end of one app on to the next. Closing first frees its place, so
+  // the window limit never refuses the move.
+  const handOff = useCallback(
+    (from: string, destination: "projects" | "contact") => {
+      useObservatoryStore.getState().closeWindow(from);
+      if (destination === "projects") showProjectsIndex();
+      else openWithinLimit(CONTACT_WINDOW);
+      window.requestAnimationFrame(() =>
+        document
+          .querySelector<HTMLElement>(`[data-window="${destination}"]`)
+          ?.focus({ preventScroll: true }),
+      );
+    },
+    [showProjectsIndex, openWithinLimit],
+  );
 
   const openPalette = useCallback(() => setPaletteOpen(true), []);
 
@@ -797,9 +800,7 @@ export function ObservatoryShell({
       <div
         className={`relative ${showPanels ? "h-[calc(100dvh-2rem-var(--shell-bottom))] [@media(pointer:coarse)]:h-[calc(100dvh-2.5rem-var(--shell-bottom))] overflow-y-auto scroll-py-4" : observatoryBootComplete ? "min-h-[calc(100vh-2rem)]" : ""}`}
       >
-        {intro === "checking" ? null : intro === "prompt" ? (
-          <FullscreenPrompt onDone={startIntro} />
-        ) : intro === "playing" ? (
+        {intro === "checking" ? null : intro === "playing" ? (
           <ObservatoryBootSequence onComplete={completeObservatoryBoot} />
         ) : (
           <>
@@ -807,14 +808,8 @@ export function ObservatoryShell({
               ref={surfaceRef}
               data-shell-surface
               tabIndex={-1}
-              className={`relative mx-auto flex items-center justify-center has-[[data-desktop-icons]]:items-start gap-4 p-4 outline-none sm:p-8 ${showPanels ? "min-h-full max-w-[96rem]" : "min-h-[calc(100vh-2rem)] max-w-7xl pb-[calc(var(--shell-bottom,5rem)+1rem)] sm:pb-[calc(var(--shell-bottom,5rem)+1rem)]"}`}
+              className={`relative mx-auto flex items-center justify-center has-[[data-desktop-icons]]:items-start gap-4 p-4 outline-none sm:p-8 ${showPanels ? "min-h-full max-w-[96rem] lg:has-[[data-flagship]]:py-2" : "min-h-[calc(100vh-2rem)] max-w-7xl pb-[calc(var(--shell-bottom,5rem)+1rem)] sm:pb-[calc(var(--shell-bottom,5rem)+1rem)]"}`}
             >
-              {showPanels ? (
-                <div className="hidden w-52 shrink-0 space-y-3 self-start xl:block">
-                  <SystemPanels startedAt={startedAt} />
-                </div>
-              ) : null}
-
               <motion.div
                 className="w-full min-w-0 flex-1"
                 initial={{ opacity: 0, y: 8 }}
@@ -908,12 +903,6 @@ export function ObservatoryShell({
                   </div>
                 )}
               </motion.div>
-
-              {showPanels ? (
-                <div className="hidden w-52 shrink-0 self-start xl:block">
-                  <RoutePanel onOpenProjects={openProjectsFromDock} />
-                </div>
-              ) : null}
             </div>
           </>
         )}
@@ -958,6 +947,7 @@ export function ObservatoryShell({
                   <AppComponent
                     mode={effectiveMode(mode)}
                     intent={appIntents[app.id] ?? null}
+                    leaveFor={(destination) => handOff(app.id, destination)}
                     navigate={(intent) =>
                       setAppIntents((current) => ({
                         ...current,

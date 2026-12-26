@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useMemo } from "react";
-import { ScrollStory, type StoryChapter } from "@/components/story";
+import React, { useMemo, useSyncExternalStore } from "react";
+import { useMotionAllowed } from "@/components/motion/use-motion-allowed";
+import { ScrollStory, StageStory, type StageChapter } from "@/components/story";
 import { getProjects } from "@/data/registry/store";
 import { MODE_ACCENT } from "@/features/projects/accent";
 import { MediaFrame } from "@/features/projects/media-frame";
@@ -298,6 +299,21 @@ function More({
   );
 }
 
+const ROOMY = "(min-width: 640px)";
+
+/** The stage needs room; narrow screens keep the scrolling page. */
+function useRoomy() {
+  return useSyncExternalStore(
+    (onChange) => {
+      const media = window.matchMedia?.(ROOMY);
+      media?.addEventListener?.("change", onChange);
+      return () => media?.removeEventListener?.("change", onChange);
+    },
+    () => window.matchMedia?.(ROOMY).matches === true,
+    () => false,
+  );
+}
+
 /**
  * The Projects Showcase: the featured work as a scroll story. Explorer reads
  * it as the long version in violet, Recruiter as the short one in amber, from
@@ -313,16 +329,24 @@ export function ProjectShowcase({
   height,
   media = PROJECT_MEDIA,
 }: ProjectShowcaseProps) {
+  const motion = useMotionAllowed();
+  const roomy = useRoomy();
   const beats = useMemo(
     () => buildShowcase(getProjects(), mode, media),
     [mode, media],
   );
 
-  const chapters = useMemo<StoryChapter[]>(
+  const chapters = useMemo<StageChapter[]>(
     () =>
       beats.map((beat: ShowcaseBeat) => ({
         id: beat.id,
         navLabel: beat.navLabel,
+        watermark:
+          beat.kind === "identity"
+            ? beat.name
+            : beat.kind === "more"
+              ? undefined
+              : beat.projectName,
         wide: true,
         content:
           beat.kind === "identity" ? (
@@ -351,11 +375,20 @@ export function ProjectShowcase({
     [beats, mode, onSelectProject, onLaunchLive, onInspect, onBrowseAll],
   );
 
-  return (
+  const tone = mode === "explorer" ? "violet" : "amber";
+
+  return motion && roomy ? (
+    <StageStory
+      label="Projects showcase"
+      chapters={chapters}
+      tone={tone}
+      height={height ?? "min(75dvh, 720px)"}
+    />
+  ) : (
     <ScrollStory
       label="Projects showcase"
       chapters={chapters}
-      tone={mode === "explorer" ? "violet" : "amber"}
+      tone={tone}
       height={height}
     />
   );

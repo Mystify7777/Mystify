@@ -1,6 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import "@/components/motion/motion.css";
+import { TEMPO } from "@/components/motion/motion-presets";
+import {
+  ParallaxMotif,
+  ProgressRail,
+} from "@/components/motion/profile-effects";
+import { boxWithin, unfold, type Box } from "@/components/motion/unfold";
+import { motionAllowed } from "@/components/motion/use-motion-allowed";
 import type { AppProps } from "@/components/shell/apps/contract";
 import { JourneyStory } from "@/features/journey/journey-story";
 import { PROFILE_ACCENT, type ProfileAccent } from "@/features/profile/accent";
@@ -12,6 +20,7 @@ import {
   SectionBody,
   sectionTitle,
 } from "@/features/profile/sections";
+import { NextSteps } from "@/features/profile/next-steps";
 import { buildProfileView } from "@/features/profile/view-model";
 
 /** "Aryan Kumar" → "AK". Decoration only; never shown as a fact. */
@@ -37,17 +46,21 @@ export function ProfileAvatar({
   accent: ProfileAccent;
   portrait?: Portrait | null;
 }) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const photo = portrait && portrait.src !== failedSrc ? portrait : null;
+
   return (
     <div
-      data-avatar={portrait ? "portrait" : "monogram"}
+      data-avatar={photo ? "portrait" : "monogram"}
       className={`relative flex h-[4.5rem] w-[4.5rem] shrink-0 items-center justify-center rounded-full border-2 sm:h-24 sm:w-24 ${accent.border} bg-black/40 shadow-[0_0_32px_-6px_currentColor] ${accent.text}`}
     >
-      {portrait ? (
-        <div
-          role="img"
-          aria-label={portrait.alt}
-          className="h-full w-full rounded-full bg-cover bg-center"
-          style={{ backgroundImage: `url("${portrait.src}")` }}
+      {photo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={photo.src}
+          alt={photo.alt}
+          onError={() => setFailedSrc(photo.src)}
+          className="h-full w-full rounded-full object-cover"
         />
       ) : (
         <span
@@ -66,7 +79,7 @@ export function ProfileAvatar({
  * prop and only chooses the lens (see PROFILE_DEPTH). All content is built by
  * buildProfileView; this component only renders it.
  */
-export function ProfileApp({ intent, mode }: AppProps) {
+export function ProfileApp({ intent, mode, leaveFor }: AppProps) {
   const view = useMemo(
     () => buildProfileView({ mode, intent }),
     [mode, intent],
@@ -86,6 +99,24 @@ export function ProfileApp({ intent, mode }: AppProps) {
   const opener = useRef<HTMLButtonElement>(null);
   const wasShowing = useRef(false);
 
+  // Immersive grows out of the header and folds back into it.
+  const header = useRef<HTMLElement>(null);
+  const headerBox = useRef<Box | null>(null);
+  const closing = useRef(false);
+  const enter = () => {
+    const element = header.current;
+    const host = element?.closest("article")?.parentElement;
+    headerBox.current = element && host ? boxWithin(element, host) : null;
+    setImmersive(true);
+  };
+  useLayoutEffect(() => {
+    const element = article.current;
+    const host = element?.parentElement;
+    if (!showStory || !element || !host || !headerBox.current) return;
+    if (motionAllowed())
+      void unfold(element, host, headerBox.current, "open", TEMPO.recruiter);
+  }, [showStory]);
+
   useEffect(() => {
     if (showStory) {
       article.current?.querySelector<HTMLElement>("[data-story]")?.focus();
@@ -95,11 +126,31 @@ export function ProfileApp({ intent, mode }: AppProps) {
     wasShowing.current = showStory;
   }, [showStory]);
 
-  const leave = () => setImmersive(false);
+  const leave = () => {
+    const element = article.current;
+    const host = element?.parentElement;
+    if (!element || !host || !headerBox.current || !motionAllowed()) {
+      setImmersive(false);
+      return;
+    }
+    if (closing.current) return;
+    closing.current = true;
+    void unfold(
+      element,
+      host,
+      headerBox.current,
+      "close",
+      TEMPO.recruiter,
+    ).then(() => {
+      closing.current = false;
+      setImmersive(false);
+    });
+  };
 
   if (showStory) {
     return (
       <article
+        key="story"
         ref={article}
         data-app="profile"
         data-mode={view.mode}
@@ -127,7 +178,15 @@ export function ProfileApp({ intent, mode }: AppProps) {
             Back to profile
           </button>
         </div>
-        <JourneyStory tone="amber" height="min(60dvh, 520px)" />
+        <JourneyStory
+          tone="amber"
+          height="min(60dvh, 520px)"
+          ending={
+            leaveFor ? (
+              <NextSteps accent={accent} leaveFor={leaveFor} />
+            ) : undefined
+          }
+        />
       </article>
     );
   }
@@ -136,7 +195,12 @@ export function ProfileApp({ intent, mode }: AppProps) {
     const reduce =
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    document.getElementById(`profile-${id}`)?.scrollIntoView?.({
+    const heading = document.getElementById(`profile-${id}`);
+    // Jumping to a folded branch opens it.
+    heading
+      ?.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')
+      ?.click();
+    heading?.scrollIntoView?.({
       behavior: reduce ? "auto" : "smooth",
       block: "start",
     });
@@ -148,14 +212,20 @@ export function ProfileApp({ intent, mode }: AppProps) {
 
   return (
     <article
+      key={`page-${view.mode}`}
       ref={article}
       data-app="profile"
       data-mode={view.mode}
       data-lens={view.lens}
       aria-label="Profile"
-      className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1 [scroll-padding-top:3.5rem]"
+      className="relative isolate min-h-0 flex-1 space-y-4 overflow-y-auto pr-1 [scroll-padding-top:3.5rem]"
     >
+      {view.mode === "recruiter" ? (
+        <ProgressRail className={accent.dot} />
+      ) : null}
+      {view.mode === "explorer" ? <ParallaxMotif /> : null}
       <header
+        ref={header}
         data-hero={view.mode}
         className={`relative overflow-hidden rounded-3xl border px-5 py-6 sm:px-7 sm:py-8 ${accent.border} ${accent.wash}`}
       >
@@ -176,7 +246,7 @@ export function ProfileApp({ intent, mode }: AppProps) {
                 type="button"
                 title="Read how the scope of the work widened, as a scroll story"
                 className={`min-h-9 rounded-lg border bg-black/20 px-3 py-1.5 font-mono text-xs hover:bg-white/10 focus-visible:outline focus-visible:outline-2 ${accent.border} ${accent.text} ${accent.focus} [@media(pointer:coarse)]:min-h-11`}
-                onClick={() => setImmersive(true)}
+                onClick={enter}
               >
                 Immersive
               </button>
@@ -224,6 +294,8 @@ export function ProfileApp({ intent, mode }: AppProps) {
           index={position + 1}
         />
       ))}
+
+      {leaveFor ? <NextSteps accent={accent} leaveFor={leaveFor} /> : null}
     </article>
   );
 }

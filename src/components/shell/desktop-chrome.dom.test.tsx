@@ -271,22 +271,6 @@ describe("recruiter panels and log strip", () => {
   const strip = () =>
     screen.getByRole("contentinfo", { name: "Session status" });
 
-  it("shows the side panels only to recruiters, and collapses them", async () => {
-    const user = renderShell("recruiter");
-    const monitor = screen.getByRole("region", { name: "Session monitor" });
-
-    expect(monitor.textContent).toContain("Time here resets when you reload.");
-    await user.click(
-      within(monitor).getByRole("button", { name: "Session monitor" }),
-    );
-    expect(monitor.textContent).not.toContain("Time here");
-
-    act(() => useObservatoryStore.getState().setMode("explorer"));
-    expect(
-      screen.queryByRole("region", { name: "Session monitor" }),
-    ).toBeNull();
-  });
-
   it("logs the window that is actually open", async () => {
     const user = renderShell("engineer");
     expect(strip().textContent).toContain("Interface ready.");

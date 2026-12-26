@@ -42,11 +42,11 @@ for (const mode of ["Recruiter", "Explorer", "Engineer"]) {
   });
 }
 
-test("mobile gateway retains the desktop prompt at 1024", async ({ page }) => {
+test("mobile gateway retains the desktop selector at 1024", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto("/?entry=compact");
   await expect(
-    page.getByRole("button", { name: /continue in normal view/i }),
+    page.getByRole("radio", { name: /^recruiter/i }),
   ).toBeVisible();
 });
 
@@ -56,7 +56,7 @@ test("resize, wait, compare and dismiss without saving or entering a mode", asyn
   await page.setViewportSize({ width: 1280, height: 768 });
   await page.goto("/");
   await page
-    .getByRole("button", { name: /continue in normal view/i })
+    .getByRole("radio", { name: /^recruiter/i })
     .waitFor();
   await page.setViewportSize({ width: 431, height: 788 });
   const card = page.getByRole("button", { name: /^Explorer /i });

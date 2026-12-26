@@ -17,7 +17,10 @@ export function JourneyStory({
   evidence = false,
   request,
   onActiveChange,
+  ending,
 }: {
+  /** Where to go once the story is over, as a last chapter of its own. */
+  ending?: React.ReactNode;
   tone?: StoryTone;
   height?: string;
   /** Offer each chapter's investigations. Explorer's app does; Recruiter's view does not. */
@@ -26,7 +29,7 @@ export function JourneyStory({
   request?: { id: string };
   onActiveChange?: (chapterId: string) => void;
 }) {
-  const chapters = useMemo(
+  const story = useMemo(
     () =>
       buildJourney().map((chapter) => ({
         id: chapter.id,
@@ -35,6 +38,9 @@ export function JourneyStory({
       })),
     [evidence],
   );
+  const chapters = ending
+    ? [...story, { id: "next", navLabel: "Where next", content: ending }]
+    : story;
 
   return (
     <ScrollStory

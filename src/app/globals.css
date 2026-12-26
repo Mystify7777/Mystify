@@ -20,6 +20,30 @@
   box-sizing: border-box;
 }
 
+/* Keep native scrolling and system contrast overrides. */
+@media (forced-colors: none) {
+  :root,
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #657180 transparent;
+  }
+
+  @supports not (scrollbar-color: auto) {
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #657180;
+      border-radius: 8px;
+    }
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+  }
+}
+
 html,
 body {
   min-height: 100%;

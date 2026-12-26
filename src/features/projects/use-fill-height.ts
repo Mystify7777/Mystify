@@ -47,6 +47,7 @@ export function useFillHeight(
     if (typeof ResizeObserver === "undefined") return;
     const watch = new ResizeObserver(measure);
     watch.observe(area);
+    if (above.current) watch.observe(above.current);
     return () => watch.disconnect();
   }, [active, min, region, above]);
 

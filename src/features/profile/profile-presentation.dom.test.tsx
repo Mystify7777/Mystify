@@ -44,8 +44,15 @@ describe("Profile presentation: header", () => {
     expect(PROFILE_ACCENT.engineer.texture).toContain("linear-gradient");
   });
 
-  it("shows initials, not a made-up photo, until a portrait is configured", () => {
-    renderProfile("recruiter");
+  it("falls back to initials when the photo file is missing", () => {
+    render(
+      <ProfileAvatar
+        name="Aryan Kumar"
+        accent={PROFILE_ACCENT.explorer}
+        portrait={{ src: "/images/profile.webp", alt: "Aryan Kumar" }}
+      />,
+    );
+    fireEvent.error(screen.getByRole("img", { name: "Aryan Kumar" }));
     const avatar = document.querySelector("[data-avatar]")!;
     expect(avatar.getAttribute("data-avatar")).toBe("monogram");
     const initials = avatar.querySelector("span")!;
@@ -62,7 +69,7 @@ describe("Profile presentation: header", () => {
       />,
     );
     const picture = screen.getByRole("img", { name: "Aryan Kumar" });
-    expect(picture.getAttribute("style")).toContain("/images/profile.webp");
+    expect(picture.getAttribute("src")).toContain("/images/profile.webp");
     expect(
       document.querySelector("[data-avatar]")!.getAttribute("data-avatar"),
     ).toBe("portrait");

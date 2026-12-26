@@ -13,6 +13,7 @@ const PATHS = {
   trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
   window: "M4 5h16v14H4zM4 9h16",
   lock: "M6 11h12v9H6zM9 11V8a3 3 0 016 0v3",
+  map: "M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15",
   journey: "M4 19c5 0 3-7 8-7s3-7 8-7M4 19h.01M20 5h.01",
   search: "M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4",
 } as const;

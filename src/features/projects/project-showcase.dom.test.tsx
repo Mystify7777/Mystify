@@ -310,10 +310,10 @@ describe("Projects showcase media", () => {
     });
 
     it("follows the system setting when it changes", async () => {
-      let handler: (() => void) | undefined;
+      const listeners: (() => void)[] = [];
       const query = {
         matches: false,
-        addEventListener: (_: string, fn: () => void) => (handler = fn),
+        addEventListener: (_: string, fn: () => void) => listeners.push(fn),
         removeEventListener: vi.fn(),
       };
       vi.stubGlobal("matchMedia", () => query);
@@ -323,7 +323,7 @@ describe("Projects showcase media", () => {
       await waitFor(() => expect(playing()).not.toBeNull());
 
       query.matches = true;
-      act(() => handler?.());
+      act(() => listeners.forEach((listener) => listener()));
       await waitFor(() => expect(playing()).toBeNull());
       vi.unstubAllGlobals();
     });

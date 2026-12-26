@@ -1,8 +1,10 @@
+import { existsSync } from "node:fs";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   env: {
+    NEXT_PUBLIC_HAS_PORTRAIT: String(existsSync("public/images/profile.webp")),
     NEXT_PUBLIC_SUMMARY_ENABLED: String(
       process.env.INSIGHTS_ENABLED === "true" &&
         Boolean(process.env.INSIGHTS_SUMMARY_URL),
