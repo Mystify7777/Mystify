@@ -302,6 +302,7 @@ export function ExplorerExperience({
                     {group.projects.map((project) => (
                       <ProjectCard
                         key={project.id}
+                        order={results.map((result) => result.id).join()}
                         idScope={group.key}
                         project={project}
                         selected={project.id === selectedId}

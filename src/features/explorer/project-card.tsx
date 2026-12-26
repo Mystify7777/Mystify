@@ -1,4 +1,7 @@
 import React from "react";
+import { motion } from "framer-motion";
+import { TEMPO } from "@/components/motion/motion-presets";
+import { useMotionAllowed } from "@/components/motion/use-motion-allowed";
 import type { ExplorerProject } from "@/features/explorer/explorer-model";
 import { ACCENT, FOCUS, TRANSITION } from "@/features/explorer/explorer-styles";
 
@@ -9,7 +12,10 @@ export function ProjectCard({
   selected,
   onSelect,
   idScope = "all",
+  order = "",
 }: {
+  /** Changes when the result set does: the only time cards glide. */
+  order?: string;
   /** Keeps DOM ids unique when a project is listed under several groups. */
   idScope?: string;
   project: ExplorerProject;
@@ -23,8 +29,18 @@ export function ProjectCard({
   const shown = project.technologies.slice(0, CARD_TECH_LIMIT);
   const extra = project.technologies.length - shown.length;
 
+  const allowed = useMotionAllowed();
+
   return (
-    <li>
+    <motion.li
+      // Position only, and only when the results change, so dragging or
+      // resizing the window never makes cards wobble.
+      layout={allowed ? "position" : false}
+      layoutDependency={order}
+      initial={allowed ? { opacity: 0 } : false}
+      animate={{ opacity: 1 }}
+      transition={TEMPO.explorer}
+    >
       <button
         type="button"
         data-explorer-card={project.id}
@@ -97,6 +113,6 @@ export function ProjectCard({
           )}
         </span>
       </button>
-    </li>
+    </motion.li>
   );
 }
