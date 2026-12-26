@@ -6,7 +6,9 @@
 
 I recommend one mobile shell with full-page destinations and a short, labeled navigation bar. Keep floating windows, dock rearrangement, snapping and desktop effects on desktop. Use the same project records, app permissions, content and backend in both presentations.
 
-**Release policy** — track mobile development on `v2`. Open integration PRs against `master` only. Keep `prod` on the verified 1.2.1 release until the complete redesign and polishing pass are accepted. Start v2 with a working Recruiter journey, then build Explorer and Engineer against the tested navigation contract. No major version bump until the complete experience passes the release checks.
+**Release policy** — track mobile development on `v2`. Open integration PRs against `master` only. Keep `prod` on the verified 1.x line until the complete redesign and polishing pass are accepted. Start v2 with a working Recruiter journey, then build Explorer and Engineer against the tested navigation contract. No major version bump until the complete experience passes the release checks.
+
+**Mobile entry (#299)** — Below 1024px, tap a card to show its explanation inline. The other cards stay active. Switching cards updates the explanation in place. Back dismisses the comparison in one step. Only Enter saves the perspective. Desktop keeps the existing selector. The screenshots below document the earlier baseline.
 
 [Delivery tracker #298](https://github.com/Mystify7777/Mystify/issues/298) · [M01 measurements and entry comparison](baseline.md)
 

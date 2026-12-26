@@ -811,7 +811,11 @@ export function ObservatoryShell({
               className={`relative mx-auto flex items-center justify-center has-[[data-desktop-icons]]:items-start gap-4 p-4 outline-none sm:p-8 ${showPanels ? "min-h-full max-w-[96rem] lg:has-[[data-flagship]]:py-2" : "min-h-[calc(100vh-2rem)] max-w-7xl pb-[calc(var(--shell-bottom,5rem)+1rem)] sm:pb-[calc(var(--shell-bottom,5rem)+1rem)]"}`}
             >
               <motion.div
-                className="w-full min-w-0 flex-1"
+                className={
+                  compactEntry && mode === null
+                    ? "w-full min-w-0 flex-1 self-start pt-[clamp(0rem,calc(50svh-21rem),11rem)]"
+                    : "w-full min-w-0 flex-1"
+                }
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.18, ease: "easeOut" }}

@@ -14,12 +14,14 @@ for (const mode of ["Recruiter", "Explorer", "Engineer"]) {
     });
     await expect(lens).toBeInViewport({ ratio: 1 });
     await lens.click();
-    const preview = page.getByRole("dialog", { name: mode });
+    const preview = page.getByRole("region", { name: mode, exact: true });
     await expect(preview).toBeVisible();
     await expect(
       page.getByRole("navigation", { name: "Applications" }),
     ).toBeHidden();
-    await preview.getByRole("button", { name: "Enter " + mode }).click();
+    const enter = preview.getByRole("button", { name: "Enter " + mode });
+    await expect(enter).toBeInViewport({ ratio: 1 });
+    await enter.click();
     await expect(preview).toBeHidden();
     const active = page.getByRole("button", {
       name: new RegExp(mode + " mode. Switch perspective", "i"),
@@ -42,12 +44,12 @@ for (const mode of ["Recruiter", "Explorer", "Engineer"]) {
   });
 }
 
-test("mobile gateway retains the desktop selector at 1024", async ({ page }) => {
+test("mobile gateway retains the desktop selector at 1024", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto("/?entry=compact");
-  await expect(
-    page.getByRole("radio", { name: /^recruiter/i }),
-  ).toBeVisible();
+  await expect(page.getByRole("radio", { name: /^recruiter/i })).toBeVisible();
 });
 
 test("resize, wait, compare and dismiss without saving or entering a mode", async ({
@@ -55,26 +57,41 @@ test("resize, wait, compare and dismiss without saving or entering a mode", asyn
 }) => {
   await page.setViewportSize({ width: 1280, height: 768 });
   await page.goto("/");
-  await page
-    .getByRole("radio", { name: /^recruiter/i })
-    .waitFor();
+  await page.getByRole("radio", { name: /^recruiter/i }).waitFor();
   await page.setViewportSize({ width: 431, height: 788 });
   const card = page.getByRole("button", { name: /^Explorer /i });
   await expect(card).toBeVisible();
   await page.waitForTimeout(6500);
   await expect(card).toBeVisible();
   await card.click();
-  const sheet = page.getByRole("dialog", { name: "Explorer" });
-  await expect(sheet).toBeVisible();
+  const details = page.getByRole("region", { name: "Explorer", exact: true });
+  await expect(details).toBeVisible();
+  const before = await card.boundingBox();
+  for (const mode of ["Engineer", "Recruiter", "Explorer"]) {
+    const next = page.getByRole("button", {
+      name: new RegExp("^" + mode + " ", "i"),
+    });
+    await next.click();
+    await expect(next).toHaveAttribute("aria-expanded", "true");
+    await expect(
+      page.getByRole("region", { name: mode, exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Enter / })).toHaveCount(1);
+    await expect(
+      page.getByRole("button", { name: "Enter " + mode, exact: true }),
+    ).toBeVisible();
+    await expect(card).toBeInViewport({ ratio: 1 });
+    expect((await card.boundingBox()).y).toBeCloseTo(before.y, 0);
+  }
   await page.goBack();
-  await expect(sheet).toBeHidden();
+  await expect(details).toBeHidden();
   await expect(card).toBeFocused();
   await card.click();
   await page.keyboard.press("Escape");
   await expect(card).toBeFocused();
   await card.click();
-  await page.mouse.click(20, 65);
-  await expect(sheet).toBeHidden();
+  await card.click();
+  await expect(details).toBeHidden();
   await page.getByRole("button", { name: /^Engineer /i }).click();
   await page.getByRole("button", { name: "Close explanation" }).click();
   await expect(page.getByRole("button", { name: /^Engineer /i })).toBeFocused();
