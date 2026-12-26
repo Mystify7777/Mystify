@@ -26,6 +26,25 @@ for (const [width, height] of [
     await page.getByRole("radio", { name: /^recruiter/i }).click();
     await page.getByRole("button", { name: /enter recruiter/i }).click();
     const close = button(/^Close quick access$|Dismiss quick access/);
+    if (width >= 1024) {
+      const cards = page.locator("[data-flagship]");
+      await expect(cards).toHaveCount(4);
+      for (const [w, h] of [
+        [1536, 700],
+        [1366, 650],
+      ]) {
+        await page.setViewportSize({ width: w, height: h });
+        await expect
+          .poll(() =>
+            page.locator("[data-shell-surface]").evaluate((surface) => {
+              const panel = surface.parentElement;
+              return panel.scrollHeight - panel.clientHeight;
+            }),
+          )
+          .toBe(0);
+      }
+      await page.setViewportSize({ width, height });
+    }
     await close.click();
     const reopen = button("Open quick access");
     await expect(reopen).toBeFocused();
