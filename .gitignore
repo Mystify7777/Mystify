@@ -55,3 +55,6 @@ Thumbs.db
 tmp/
 temp/
 *.local
+
+/test-results/
+/playwright-report/
