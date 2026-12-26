@@ -26,6 +26,7 @@ function Field({ mode }: { mode: ObservatoryMode }) {
   idleRef.current = idle;
 
   useEffect(() => {
+    if (typeof CanvasRenderingContext2D === "undefined") return;
     const canvas = ref.current;
     const context = canvas?.getContext("2d");
     if (!canvas || !context) return;

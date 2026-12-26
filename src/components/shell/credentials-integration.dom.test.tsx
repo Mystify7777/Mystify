@@ -63,28 +63,35 @@ describe.each(MODE_ORDER)("Credentials reachability in %s mode", (mode) => {
   };
 
   // In Explorer, Credentials lives in the Index's Extensions, not the dock.
-  it.skipIf(mode === "explorer")(
-    "opens from the dock at that mode's depth, once",
-    async () => {
-      const user = renderShell();
-      expect(credentialsWindow()).toBeNull();
+  it("opens from the mode launcher at that mode's depth, once", async () => {
+    const user = renderShell();
+    expect(credentialsWindow()).toBeNull();
 
+    if (mode === "explorer") {
+      await user.click(await dock().findByRole("button", { name: "Index" }));
+      const extensions = await screen.findByRole("region", {
+        name: "Extensions",
+      });
+      await user.click(
+        within(extensions).getByRole("button", { name: "Credentials" }),
+      );
+    } else {
       await user.click(
         await dock().findByRole("button", { name: "Credentials" }),
       );
+    }
 
-      const win = credentialsWindow()!;
-      expect(
-        win
-          .querySelector("[data-app='certifications']")
-          ?.getAttribute("data-mode"),
-      ).toBe(mode);
-      expect(within(win).getByText(/Smart India Hackathon 2024/)).toBeTruthy();
-      expect(
-        dock().getAllByRole("button", { name: "Credentials" }),
-      ).toHaveLength(1);
-    },
-  );
+    const win = credentialsWindow()!;
+    expect(
+      win
+        .querySelector("[data-app='certifications']")
+        ?.getAttribute("data-mode"),
+    ).toBe(mode);
+    expect(within(win).getByText(/Smart India Hackathon 2024/)).toBeTruthy();
+    expect(dock().getAllByRole("button", { name: "Credentials" })).toHaveLength(
+      1,
+    );
+  });
 
   it("opens from the registered command", async () => {
     renderShell();
