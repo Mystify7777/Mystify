@@ -4,9 +4,11 @@
 
 ## Entry decision
 
-On a compact Preview, open the root path in a fresh visitor session for the existing intro and six-second countdown. In a second fresh session open the same Preview with `/?entry=compact`. Both journeys use the same role selection store and project records. The compact choice skips fullscreen, startup, timer and perspective animation. The saved perspective still takes priority. The prototype reads the width once on arrival to avoid switching controls mid-tap. At 1024px and above visitors get the existing entry. Leave desktop entry, privacy preferences and the default URL intact.
+At revision 410f6ab, the compact comparison became the default below 1024px. The owner reviewed the tested Preview and approved proceeding on 26 December 2026. A card reveals its explanation inline; Enter is the only action that saves a perspective. There is no mobile countdown or fullscreen prompt. Desktop entry stays as it was. This is the product decision for M02; it does not replace the pending independent first-time visitor study.
 
-The prototype removes two actions for someone who explicitly chooses their perspective. The automatic path can enter Recruiter without any mode taps if the visitor waits. Test whether people discover the three choices and recognize what they open before changing the default.
+The earlier trial compared the root path's intro and six-second countdown with `/?entry=compact` in separate fresh sessions. Both journeys used the same role selection store and project records. The compact choice skipped fullscreen, startup, timer and perspective animation. These observations below describe that trial; the compact choice is now the default below 1024px, while saved perspectives still take priority. At 1024px and above visitors get the existing entry.
+
+The prototype removed two actions for someone who explicitly chose their perspective. The former automatic path could enter Recruiter without any mode taps if the visitor waited. Independent visitor testing still needs to check whether people discover the three choices and recognize what they open.
 
 | Automated task at 390 × 844 | Current entry | Compact alternative | Completion                                                |
 | --------------------------- | ------------: | ------------------: | --------------------------------------------------------- |
@@ -21,18 +23,18 @@ One controlled local Chrome run per journey at the integrated 1.3.0 build plus t
 A shared project opened from the compact trial initially prompted for fullscreen again when the visitor followed a plain project link. Completing entry now stores the intro flags for the Observatory and the selected mode. The corrected build passed all six combinations of mode and entry variant. The bare project URL opened, reloaded, closed and returned to the saved perspective.
 
 | Journey (scripted, cumulative ms from navigation) | Existing | Compact |
-| --- | ---: | ---: |
-| Recruiter · featured proof | 1605 | 444 |
-| Recruiter · completed PDF download | 1734 | 563 |
-| Recruiter · Contact name field | 1875 | 673 |
-| Explorer · version lineage | 1562 | 595 |
-| Engineer · pinned source | 1403 | 501 |
+| ------------------------------------------------- | -------: | ------: |
+| Recruiter · featured proof                        |     1605 |     444 |
+| Recruiter · completed PDF download                |     1734 |     563 |
+| Recruiter · Contact name field                    |     1875 |     673 |
+| Explorer · version lineage                        |     1562 |     595 |
+| Engineer · pinned source                          |     1403 |     501 |
 
 The Recruiter run downloaded the résumé and opened Contact after closing project proof. Neither path sent a message. The earlier run at 052923e timed out on the shared link after the compact Contact task. One rerun lost its loopback server during the PDF check. The table uses the completed isolated rerun. Each time represents one scripted observation, including the 100 ms screenshot delay on compact Recruiter.
 
 ### Visitor comparison pending
 
-Recruit first-time visitors with consent. Alternate which entry appears first and use new contexts. Ask them to find project proof, get the résumé and find Contact, follow a version, or locate an engineering source. Give a task in plain language and let the visitor choose a path. Record the device, viewport, SHA, entry variant, first action, time to visible proof, unwanted navigation, help and completion. Exclude names, drafts and personal details. Record abandoned journeys alongside successes. Use the same connection and device for both variants. Hold the default decision until the results and owner review are on #299. The proposed shared navigation has Home, Projects, Contact / Journey / Engine Room, and More. Test label comprehension with the [three sketches](compare.html) before M02.
+Recruit first-time visitors with consent. To compare the former entry and the approved compact default, alternate which appears first and use new contexts against the recorded revisions. Ask them to find project proof, get the résumé and find Contact, follow a version, or locate an engineering source. Give a task in plain language and let the visitor choose a path. Record the device, viewport, SHA, entry variant, first action, time to visible proof, unwanted navigation, help and completion. Exclude names, drafts and personal details. Record abandoned journeys alongside successes. Use the same connection and device for both variants. The proposed shared navigation has Home, Projects, Contact / Journey / Engine Room, and More. Test label comprehension with the [three sketches](compare.html) before M02 sign-off.
 
 ## Measurements on production 1.2.1
 
@@ -60,5 +62,6 @@ For the lab run, use the [measurement script](measure.mjs) with the same browser
 - [x] M00 shipped in #297. Companion desktop controls and compact layouts checked.
 - [x] #283 summary visibility and suppression checked. #263 addressed by #309. #310 adds CI coverage. #311 fixes the baseline accessibility finding.
 - [x] Automate one meaningful path in each mode. Repeat after each shell change.
-- [ ] Record fresh visitor findings and agree on automatic entry and navigation. Continue to expose the variant only through the Preview opt-in until reviewed.
+- [x] Agree on compact entry, countdown, fullscreen and tablet breakpoint after owner Preview review. Default compact entry is below 1024px.
+- [ ] Record independent first-time visitor findings and test navigation label comprehension before M02 sign-off.
 - [ ] Verify physical device journeys and source destinations under #276 and #306 before release.

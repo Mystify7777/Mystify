@@ -61,3 +61,28 @@ test("Engineer finds a pinned investigation source without Terminal", async ({
     /^https:\/\/github\.com\/.+\/tree\/[a-f0-9]{40}$/,
   );
 });
+
+test("compact Projects returns through browser Back and Forward", async ({
+  page,
+}) => {
+  const launch = await enter(page, "engineer");
+  await launch("Projects");
+  await expect(
+    page.getByRole("region", { name: "Project index" }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: /CyberShield/i })
+    .first()
+    .tap();
+  await expect(
+    page.getByRole("region", { name: "CyberShield", exact: true }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(
+    page.getByRole("region", { name: "Project index" }),
+  ).toBeVisible();
+  await page.goForward();
+  await expect(
+    page.getByRole("region", { name: "CyberShield", exact: true }),
+  ).toBeVisible();
+});
