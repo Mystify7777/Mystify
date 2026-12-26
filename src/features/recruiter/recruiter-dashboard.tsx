@@ -1,6 +1,7 @@
 "use client";
 
 import React, { type ReactNode } from "react";
+import { useIsDesktop } from "@/components/shell/window-manager";
 import { profileData } from "@/data/profile/data";
 import { getProjects, getRegistryCounts } from "@/data/registry/store";
 import { RecruiterCrossProjectSignal } from "@/features/recruiter/cross-project-signal";
@@ -12,6 +13,7 @@ import {
   RECRUITER_IDENTITY,
   RECRUITER_RESUME_PATH,
 } from "@/features/recruiter/recruiter-content";
+import { RecruiterShowcase } from "@/features/recruiter/recruiter-showcase";
 
 export interface RecruiterDashboardProps {
   /** Every action opens a shared app or window: the dashboard owns no views. */
@@ -19,6 +21,8 @@ export interface RecruiterDashboardProps {
   onViewProject?: (projectId: string) => void;
   onBrowseProjects?: () => void;
   onContact?: () => void;
+  /** Wide screens only: the close control sits in the panel header. */
+  onDismiss?: () => void;
 }
 
 const FOCUS =
@@ -137,8 +141,20 @@ export function RecruiterDashboard({
   onViewProject,
   onBrowseProjects,
   onContact,
+  onDismiss,
 }: RecruiterDashboardProps) {
   const featured = getRecruiterCardModels(getProjects());
+  const wide = useIsDesktop();
+  if (wide)
+    return (
+      <RecruiterShowcase
+        featured={featured}
+        onOpenProfile={onOpenProfile}
+        onViewProject={onViewProject}
+        onContact={onContact}
+        onDismiss={onDismiss}
+      />
+    );
   return (
     <div className="mx-auto w-full max-w-4xl lg:pt-12">
       <h1 className="sr-only">Recruiter mode: quick access</h1>

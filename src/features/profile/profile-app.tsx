@@ -46,17 +46,21 @@ export function ProfileAvatar({
   accent: ProfileAccent;
   portrait?: Portrait | null;
 }) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const photo = portrait && portrait.src !== failedSrc ? portrait : null;
+
   return (
     <div
-      data-avatar={portrait ? "portrait" : "monogram"}
+      data-avatar={photo ? "portrait" : "monogram"}
       className={`relative flex h-[4.5rem] w-[4.5rem] shrink-0 items-center justify-center rounded-full border-2 sm:h-24 sm:w-24 ${accent.border} bg-black/40 shadow-[0_0_32px_-6px_currentColor] ${accent.text}`}
     >
-      {portrait ? (
-        <div
-          role="img"
-          aria-label={portrait.alt}
-          className="h-full w-full rounded-full bg-cover bg-center"
-          style={{ backgroundImage: `url("${portrait.src}")` }}
+      {photo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={photo.src}
+          alt={photo.alt}
+          onError={() => setFailedSrc(photo.src)}
+          className="h-full w-full rounded-full object-cover"
         />
       ) : (
         <span

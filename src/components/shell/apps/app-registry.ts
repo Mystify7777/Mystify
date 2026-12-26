@@ -8,6 +8,7 @@ import { discoverApp } from "@/features/explorer/app";
 import { journeyApp } from "@/features/journey/app";
 import { terminalApp } from "@/features/terminal/app";
 import { trashApp } from "@/features/trash/app";
+import { observatoryIndexApp } from "@/features/observatory-index/app";
 
 /**
  * The production app registry (ADR-0001). The shell mounts, launches and
@@ -24,4 +25,5 @@ export const appRegistry = createAppRegistry([
   journeyApp,
   trashApp,
   assistantApp,
+  observatoryIndexApp,
 ]);
