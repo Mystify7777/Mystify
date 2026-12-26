@@ -16,6 +16,20 @@ The prototype removes two actions for someone who explicitly chooses their persp
 
 One controlled local Chrome run per journey at the integrated 1.3.0 build plus this prototype, with fresh storage, touch emulation, reduced motion and no throttling. Counts include explicit perspective selection. Scripted browser timings exclude human reading time and cannot establish which design helps a new visitor. Playwright also exercises the PDF, simulated delivery retry, browser Back, safe version ordering, all three saved modes and the 1024px boundary.
 
+## Return-path regression
+
+A shared project opened from the compact trial initially prompted for fullscreen again when the visitor followed a plain project link. Completing entry now stores the intro flags for the Observatory and the selected mode. The corrected build passed all six combinations of mode and entry variant. The bare project URL opened, reloaded, closed and returned to the saved perspective.
+
+| Journey (scripted, cumulative ms from navigation) | Existing | Compact |
+| --- | ---: | ---: |
+| Recruiter · featured proof | 1605 | 444 |
+| Recruiter · completed PDF download | 1734 | 563 |
+| Recruiter · Contact name field | 1875 | 673 |
+| Explorer · version lineage | 1562 | 595 |
+| Engineer · pinned source | 1403 | 501 |
+
+The Recruiter run downloaded the résumé and opened Contact after closing project proof. Neither path sent a message. The earlier run at 052923e timed out on the shared link after the compact Contact task. One rerun lost its loopback server during the PDF check. The table uses the completed isolated rerun. Each time represents one scripted observation, including the 100 ms screenshot delay on compact Recruiter.
+
 ### Visitor comparison pending
 
 Recruit first-time visitors with consent. Alternate which entry appears first and use new contexts. Ask them to find project proof, get the résumé and find Contact, follow a version, or locate an engineering source. Give a task in plain language and let the visitor choose a path. Record the device, viewport, SHA, entry variant, first action, time to visible proof, unwanted navigation, help and completion. Exclude names, drafts and personal details. Record abandoned journeys alongside successes. Use the same connection and device for both variants. Hold the default decision until the results and owner review are on #299. The proposed shared navigation has Home, Projects, Contact / Journey / Engine Room, and More. Test label comprehension with the [three sketches](compare.html) before M02.

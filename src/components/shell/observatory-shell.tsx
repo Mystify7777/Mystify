@@ -217,9 +217,9 @@ export function ObservatoryShell({
           : "playing",
     );
     setModeBootDone({
-      recruiter: compact || hasSeenIntro(MODE_INTRO_KEYS.recruiter),
-      explorer: compact || hasSeenIntro(MODE_INTRO_KEYS.explorer),
-      engineer: compact || hasSeenIntro(MODE_INTRO_KEYS.engineer),
+      recruiter: hasSeenIntro(MODE_INTRO_KEYS.recruiter),
+      explorer: hasSeenIntro(MODE_INTRO_KEYS.explorer),
+      engineer: hasSeenIntro(MODE_INTRO_KEYS.engineer),
     });
     setStartedAt(Date.now());
   }, [hydrateMode]);
@@ -803,7 +803,15 @@ export function ObservatoryShell({
               >
                 {mode === null ? (
                   compactEntry ? (
-                    <CompactEntry enter={setMode} />
+                    <CompactEntry
+                      enter={(selected) => {
+                        // Treat explicitly skipping the two intros like finishing them.
+                        // A later shared link can omit the trial parameter.
+                        completeObservatoryBoot();
+                        completeModeBoot(selected);
+                        setMode(selected);
+                      }}
+                    />
                   ) : (
                     <ModeSelector />
                   )

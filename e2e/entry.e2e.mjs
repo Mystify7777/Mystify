@@ -18,7 +18,18 @@ for (const mode of ["Recruiter", "Explorer", "Engineer"]) {
       name: new RegExp(mode + " mode. Switch perspective", "i"),
     });
     await expect(active).toBeVisible();
+    // External links omit the entry trial parameter.
+    await page.goto("/?project=cybershield");
+    const close = page.getByRole("button", {
+      name: "Close Projects",
+      exact: true,
+    });
+    await expect(close).toBeVisible();
     await page.reload();
+    await expect(close).toBeVisible();
+    await close.click();
+    await expect(close).toBeHidden();
+    await expect(page).toHaveURL(/\?project=cybershield$/);
     await expect(active).toBeVisible();
     await expect(page.locator("[data-shell-surface]")).toBeVisible();
   });
