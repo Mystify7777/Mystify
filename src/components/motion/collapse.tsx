@@ -36,27 +36,32 @@ export function Collapse({
     }
     element.style.overflow = "hidden";
     const full = element.scrollHeight;
-    const controls = animate(
-      element,
-      { height: open ? [0, full] : [full, 0], opacity: open ? [0, 1] : [1, 0] },
-      { duration: 0.24, ease: [0, 0, 0.2, 1] },
-    );
     let cancelled = false;
-    controls.then(() => {
-      if (cancelled) return;
+    const reset = () => {
       element.style.height = "";
       element.style.overflow = "";
       element.style.opacity = "";
+    };
+    // Own these styles directly. Stopping a native animation can commit its
+    // last frame after cleanup and leave the newly opened content clipped.
+    const controls = animate(open ? 0 : 1, open ? 1 : 0, {
+      duration: 0.24,
+      ease: [0, 0, 0.2, 1],
+      onUpdate: (progress) => {
+        if (cancelled) return;
+        element.style.height = `${full * progress}px`;
+        element.style.opacity = String(progress);
+      },
+    });
+    controls.then(() => {
+      if (cancelled) return;
+      reset();
       if (!open) setRendered(false);
     });
     return () => {
       cancelled = true;
       controls.stop();
-      // A preference change can interrupt an opening panel mid-frame.
-      // The next effect may skip animation entirely, so release the clip here.
-      element.style.height = "";
-      element.style.overflow = "";
-      element.style.opacity = "";
+      reset();
     };
   }, [open, allowed]);
 
