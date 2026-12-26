@@ -8,6 +8,7 @@ import { ChaosPanel } from "@/components/shell/chaos-panel";
 import { CommandPalette } from "@/components/shell/command-palette";
 import { ShellContextMenu } from "@/components/shell/context-menu";
 import { Dock } from "@/components/shell/dock";
+import { CompactEntry } from "@/components/modes/compact-entry";
 import { ModeSelector } from "@/components/modes/mode-selector";
 import { Notifications } from "@/components/shell/notifications";
 import { EnvironmentBackground } from "./environment-background";
@@ -139,6 +140,7 @@ export function ObservatoryShell({
   const [intro, setIntro] = useState<
     "checking" | "prompt" | "playing" | "done"
   >("checking");
+  const [compactEntry, setCompactEntry] = useState(false);
   const observatoryBootComplete = intro === "done";
   // Each mode's own entrance plays once, then is skipped (same flags as the
   // Observatory intro, one per mode).
@@ -200,19 +202,24 @@ export function ObservatoryShell({
     if (process.env.NEXT_PUBLIC_INSIGHTS_ENABLED === "true")
       preserveLegacyPreference();
     hydrateMode();
+    // Opt-in entry comparison for mobile QA. Keep the choice stable across rotation.
+    const compact =
+      new URLSearchParams(window.location.search).get("entry") === "compact" &&
+      window.matchMedia?.("(max-width: 1023px)").matches;
+    setCompactEntry(Boolean(compact));
     // First visit: offer full screen before the intro, where the browser
     // supports it. Replays from the palette skip the question.
     setIntro(
-      hasSeenIntro(INTRO_SEEN_KEY)
+      compact || hasSeenIntro(INTRO_SEEN_KEY)
         ? "done"
         : canOfferFullscreen()
           ? "prompt"
           : "playing",
     );
     setModeBootDone({
-      recruiter: hasSeenIntro(MODE_INTRO_KEYS.recruiter),
-      explorer: hasSeenIntro(MODE_INTRO_KEYS.explorer),
-      engineer: hasSeenIntro(MODE_INTRO_KEYS.engineer),
+      recruiter: compact || hasSeenIntro(MODE_INTRO_KEYS.recruiter),
+      explorer: compact || hasSeenIntro(MODE_INTRO_KEYS.explorer),
+      engineer: compact || hasSeenIntro(MODE_INTRO_KEYS.engineer),
     });
     setStartedAt(Date.now());
   }, [hydrateMode]);
@@ -795,7 +802,11 @@ export function ObservatoryShell({
                 transition={{ duration: 0.18, ease: "easeOut" }}
               >
                 {mode === null ? (
-                  <ModeSelector />
+                  compactEntry ? (
+                    <CompactEntry enter={setMode} />
+                  ) : (
+                    <ModeSelector />
+                  )
                 ) : mode === "recruiter" && !recruiterBootComplete ? (
                   <ModeBootSequence
                     mode="recruiter"
