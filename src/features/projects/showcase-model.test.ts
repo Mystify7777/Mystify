@@ -1,11 +1,26 @@
 import { describe, expect, it } from "vitest";
 import { getProjects } from "@/data/registry/store";
 import { getCaseStudy } from "@/features/projects/case-studies";
-import type { ProjectMedia } from "@/features/projects/project-media";
+import {
+  PROJECT_MEDIA,
+  type ProjectMedia,
+} from "@/features/projects/project-media";
 import {
   buildShowcase,
   MAX_FEATURE_BEATS,
 } from "@/features/projects/showcase-model";
+
+it("shows the supplied offline queue in both HaloTask showcase views", () => {
+  for (const mode of ["recruiter", "explorer"] as const) {
+    const id = mode === "recruiter" ? "halotask:proof" : "halotask:feature-1";
+    const beat = buildShowcase(getProjects(), mode, PROJECT_MEDIA).find(
+      (b) => b.id === id,
+    );
+    expect(beat && "media" in beat && beat.media?.src).toBe(
+      "/projects/halotask/halotask-pro-offline.webp",
+    );
+  }
+});
 
 const FEATURED = ["aquaveda-v2", "halotask", "cybershield", "stocksphere"];
 const kinds = (mode: "explorer" | "recruiter") =>
