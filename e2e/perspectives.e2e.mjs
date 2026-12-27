@@ -86,3 +86,62 @@ test("compact Projects returns through browser Back and Forward", async ({
     page.getByRole("region", { name: "CyberShield", exact: true }),
   ).toBeVisible();
 });
+
+test("compact project history survives a reload", async ({ page }) => {
+  const launch = await enter(page, "engineer");
+  await launch("Projects");
+  await page
+    .getByRole("button", { name: /CyberShield/i })
+    .first()
+    .tap();
+  await expect(
+    page.getByRole("region", { name: "CyberShield", exact: true }),
+  ).toBeVisible();
+  await page.reload();
+  await page.goBack();
+  await expect(
+    page.getByRole("region", { name: "Project index" }),
+  ).toBeVisible();
+  await page.goForward();
+  await expect(
+    page.getByRole("region", { name: "CyberShield", exact: true }),
+  ).toBeVisible();
+});
+
+test("closing a restored project does not reopen it on Back", async ({
+  page,
+}) => {
+  const launch = await enter(page, "engineer");
+  await launch("Projects");
+  await page
+    .getByRole("button", { name: /CyberShield/i })
+    .first()
+    .tap();
+  await page.reload();
+  await page.getByRole("button", { name: "Close Projects" }).tap();
+  await expect(
+    page.getByRole("region", { name: "CyberShield", exact: true }),
+  ).toBeHidden();
+  await page.goBack();
+  await expect(
+    page.getByRole("region", { name: "CyberShield", exact: true }),
+  ).toBeHidden();
+});
+
+test("all projects consumes a restored detail entry", async ({ page }) => {
+  const launch = await enter(page, "engineer");
+  await launch("Projects");
+  await page
+    .getByRole("button", { name: /CyberShield/i })
+    .first()
+    .tap();
+  await page.reload();
+  await page.getByRole("button", { name: "← All projects" }).tap();
+  await expect(
+    page.getByRole("region", { name: "Project index" }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(
+    page.getByRole("region", { name: "CyberShield", exact: true }),
+  ).toBeHidden();
+});
