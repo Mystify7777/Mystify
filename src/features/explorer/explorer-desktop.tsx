@@ -13,7 +13,7 @@ export function ExplorerDesktop({ icons }: { icons: readonly DesktopIcon[] }) {
       <h1 className="sr-only">Explorer desktop</h1>
       <DesktopIcons
         label="Explorer desktop"
-        hint="Projects open as details. Apps are in the dock."
+        hint="Select a project to see its details."
         accent="explorer"
         icons={icons}
       />
