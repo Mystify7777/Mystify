@@ -15,6 +15,7 @@ type Frame = {
 };
 
 const key = "observatoryWindow";
+const seenDocuments = new WeakSet<Document>();
 type Marker = {
   version: 2;
   session: string;
@@ -113,16 +114,16 @@ export function useCompactHistory(
     collapse: { kind: "close" | "list"; id: string; frame: Frame } | null;
   } | null>(null);
   const [revision, refresh] = useState(0);
-  const historyMode = useRef<ObservatoryMode | null>(null);
 
   useEffect(() => {
     if (desktop || !mode) return;
     const current = marker();
-    const canRestore =
-      historyMode.current === null || historyMode.current === mode;
-    historyMode.current = mode;
-    // A new shell may restore its browser entry. Reconfiguring this mounted
-    // shell for another perspective must not replay the old perspective.
+    const canRestore = !seenDocuments.has(document);
+    seenDocuments.add(document);
+    // A browser reload creates a new document. Re-mounting this shell within
+    // the same document (including a mode change) must not replay old state.
+    if (current && !canRestore)
+      history.replaceState({ ...history.state, [key]: undefined }, "");
     const saved = canRestore ? current : undefined;
     const nav: NonNullable<typeof stack.current> = {
       session:
