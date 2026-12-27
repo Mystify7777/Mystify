@@ -54,7 +54,7 @@ const dockButton = (name: string) => dock().getByRole("button", { name });
 
 describe("dock", () => {
   it.each(["Profile", "Lab", "Credentials"])("opens %s", async (title) => {
-    const user = renderShell("explorer");
+    const user = renderShell("engineer");
 
     await user.click(dockButton(title));
 
@@ -64,7 +64,6 @@ describe("dock", () => {
 
   it.each([
     ["recruiter", "Get Help"],
-    ["explorer", "Observatory Guide"],
     ["engineer", "System Assistant"],
   ] as const)(
     "opens the Assistant in %s mode, named %s",

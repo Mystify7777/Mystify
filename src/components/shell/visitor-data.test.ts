@@ -114,7 +114,7 @@ describe("the registry of visitor-owned keys", () => {
     );
     expect(describeVisitorData()).toEqual([...new Set(listed)]);
     // Grouped, not one line per intro flag, and no internal bookkeeping.
-    expect(describeVisitorData()).toHaveLength(10);
+    expect(describeVisitorData()).toHaveLength(11);
     expect(describeVisitorData()).toContain(
       "your random browser ID (an analytics opt-out stays in place)",
     );

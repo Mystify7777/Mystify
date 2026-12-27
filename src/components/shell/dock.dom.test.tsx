@@ -65,6 +65,31 @@ const notice = () =>
   screen.queryByRole("dialog", { name: "Not available here" });
 
 describe("dock launchers", () => {
+  it("dismisses More on outside clicks and restores focus on Escape", async () => {
+    const user = renderShell("explorer");
+    act(() => {
+      const { openWindow } = useObservatoryStore.getState();
+      openWindow({ id: "lab", appId: "lab", title: "Lab" });
+      openWindow({
+        id: "certifications",
+        appId: "certifications",
+        title: "Credentials",
+      });
+    });
+    const more = dock().getByRole("button", { name: /More/ });
+    expect(dock().getAllByRole("button")).toHaveLength(10);
+    await user.click(more);
+    expect(
+      screen
+        .getByRole("list", { name: "More open windows" })
+        .contains(document.activeElement),
+    ).toBe(true);
+    await user.keyboard("{Escape}");
+    expect(document.activeElement).toBe(more);
+    await user.click(more);
+    await user.click(document.body);
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+  });
   it.each(["recruiter", "explorer", "engineer"] as const)(
     "keeps the canonical order in %s mode, with Commands last",
     (mode) => {
@@ -77,13 +102,10 @@ describe("dock launchers", () => {
       ).toEqual([
         "Profile",
         "Projects",
-        ...(mode === "explorer" ? ["Discover", "Journey"] : []),
+        ...(mode === "explorer" ? ["Discover", "Journey", "Index"] : []),
         "Engine Room",
         "Terminal",
-        "Lab",
-        "Credentials",
-        "Assistant",
-        ...(mode === "explorer" ? ["Index"] : []),
+        ...(mode === "explorer" ? [] : ["Lab", "Credentials", "Assistant"]),
         "Trash",
         "Commands",
       ]);
@@ -103,13 +125,13 @@ describe("dock launchers", () => {
 
   it("marks a minimized window as open, not active", async () => {
     const user = renderShell("explorer");
-    await user.click(dockButton("Lab"));
+    await user.click(dockButton("Terminal"));
 
-    await user.click(screen.getByRole("button", { name: "Minimize Lab" }));
-    expect(dockButton("Lab").getAttribute("data-state")).toBe("open");
+    await user.click(screen.getByRole("button", { name: "Minimize Terminal" }));
+    expect(dockButton("Terminal").getAttribute("data-state")).toBe("open");
 
-    await user.click(dockButton("Lab"));
-    expect(dockButton("Lab").getAttribute("data-state")).toBe("active");
+    await user.click(dockButton("Terminal"));
+    expect(dockButton("Terminal").getAttribute("data-state")).toBe("active");
     expect(useObservatoryStore.getState().windows).toHaveLength(1);
   });
 });
@@ -713,4 +735,14 @@ describe("dock on a narrow screen", () => {
     await user.keyboard("{Home}");
     expect(document.activeElement).toBe(dockButton("Profile"));
   });
+});
+
+describe("dock item limit", () => {
+  it.each(["recruiter", "explorer", "engineer"] as const)(
+    "shows at most ten items in %s mode",
+    (mode) => {
+      renderShell(mode);
+      expect(dock().getAllByRole("button").length).toBeLessThanOrEqual(10);
+    },
+  );
 });

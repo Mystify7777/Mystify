@@ -62,13 +62,24 @@ describe.each(MODE_ORDER)("Credentials reachability in %s mode", (mode) => {
     return userEvent.setup();
   };
 
-  it("opens from the dock at that mode's depth, once", async () => {
+  // In Explorer, Credentials lives in the Index's Extensions, not the dock.
+  it("opens from the mode launcher at that mode's depth, once", async () => {
     const user = renderShell();
     expect(credentialsWindow()).toBeNull();
 
-    await user.click(
-      await dock().findByRole("button", { name: "Credentials" }),
-    );
+    if (mode === "explorer") {
+      await user.click(await dock().findByRole("button", { name: "Index" }));
+      const extensions = await screen.findByRole("region", {
+        name: "Extensions",
+      });
+      await user.click(
+        within(extensions).getByRole("button", { name: "Credentials" }),
+      );
+    } else {
+      await user.click(
+        await dock().findByRole("button", { name: "Credentials" }),
+      );
+    }
 
     const win = credentialsWindow()!;
     expect(
@@ -84,7 +95,7 @@ describe.each(MODE_ORDER)("Credentials reachability in %s mode", (mode) => {
 
   it("opens from the registered command", async () => {
     renderShell();
-    await dock().findByRole("button", { name: "Credentials" });
+    await dock().findByRole("button", { name: "Projects" });
 
     const command = useObservatoryStore
       .getState()

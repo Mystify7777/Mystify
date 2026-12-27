@@ -179,6 +179,7 @@ export function ProfileApp({ intent, mode, leaveFor }: AppProps) {
           </button>
         </div>
         <JourneyStory
+          staged
           tone="amber"
           height="min(60dvh, 520px)"
           ending={

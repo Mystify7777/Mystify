@@ -1,7 +1,13 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { ScrollStory, type StoryTone } from "@/components/story";
+import {
+  ScrollStory,
+  StageStory,
+  useStage,
+  type StageChapter,
+  type StoryTone,
+} from "@/components/story";
 import { JourneyChapterView } from "@/features/journey/journey-chapter";
 import { buildJourney } from "@/features/journey/journey-model";
 
@@ -18,7 +24,10 @@ export function JourneyStory({
   request,
   onActiveChange,
   ending,
+  staged = false,
 }: {
+  /** Travel through the chapters on a stage, where motion and room allow. */
+  staged?: boolean;
   /** Where to go once the story is over, as a last chapter of its own. */
   ending?: React.ReactNode;
   tone?: StoryTone;
@@ -29,23 +38,46 @@ export function JourneyStory({
   request?: { id: string };
   onActiveChange?: (chapterId: string) => void;
 }) {
-  const story = useMemo(
+  const canStage = useStage();
+  const story = useMemo<StageChapter[]>(
     () =>
       buildJourney().map((chapter) => ({
         id: chapter.id,
         navLabel: chapter.eyebrow,
-        content: <JourneyChapterView chapter={chapter} evidence={evidence} />,
+        // The level of scope, when the chapter names one.
+        watermark: chapter.eyebrow.split(" · ")[1],
+        // Lists need the width on a stage, where a chapter has one screen.
+        wide: chapter.versions.length > 0 || chapter.lists.length > 0,
+        content: (
+          <JourneyChapterView
+            // A host with its own ending replaces the closing chapter's links.
+            chapter={ending ? { ...chapter, destinations: [] } : chapter}
+            evidence={evidence}
+          />
+        ),
       })),
-    [evidence],
+    [evidence, ending],
   );
   const chapters = ending
     ? [...story, { id: "next", navLabel: "Where next", content: ending }]
     : story;
 
+  if (staged && canStage) {
+    return (
+      <StageStory
+        label="Journey story"
+        chapters={chapters}
+        tone={tone}
+        height={height ?? "min(75dvh, 720px)"}
+        variant="depth"
+      />
+    );
+  }
+
   return (
     <ScrollStory
       label="Journey story"
-      chapters={chapters}
+      chapters={chapters.map((chapter) => ({ ...chapter, wide: false }))}
       tone={tone}
       height={height}
       request={request}

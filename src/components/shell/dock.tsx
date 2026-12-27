@@ -24,6 +24,7 @@ import { arcRise } from "@/components/shell/dock-arc";
 import { useDockReorder } from "@/components/shell/use-dock-reorder";
 import { MODE_GATEWAY_CONTENT } from "@/components/modes/mode-gateway";
 import { Icon, type IconName } from "@/components/shell/icons";
+import { DOCK_LIMIT, dockExtensionIds } from "@/components/shell/dock-layout";
 import { TRASH_NAMES } from "@/features/trash/model";
 import type { WindowId } from "@/components/shell/types";
 import type { ObservatoryMode } from "@/lib/observatory-mode";
@@ -123,6 +124,7 @@ const ORDER = [
   "projects",
   "discover",
   "journey",
+  "observatory-index",
   "engine-room",
   "terminal",
   "lab",
@@ -581,12 +583,53 @@ export function Dock({
   // Launchers the visitor may rearrange, in the default order. Trash stays
   // last, and open windows follow it.
   const reorderable = canReorderDock(mode);
-  const defaultIds = [
+  const launcherIds = [
     ...ORDER.filter((entryId) => entryId !== "trash"),
     ...pinned
       .map((item) => item.windowId as string)
       .filter((windowId) => !ORDER.includes(windowId)),
   ].filter((entryId) => buildEntry(entryId) !== null);
+  const extensions = dockExtensionIds<string>([...launcherIds, "trash"]);
+  const defaultIds = launcherIds.filter((id) => !extensions.includes(id));
+  // Open windows without a launcher of their own share what room is left.
+  const free =
+    DOCK_LIMIT -
+    defaultIds.length -
+    (buildEntry("trash") ? 1 : 0) -
+    (onOpenPalette ? 1 : 0);
+  const unpinned = [
+    ...windows.filter((w) => w.isOpen && extensions.includes(w.id)),
+    ...otherWindows,
+  ];
+  const fits = unpinned.length <= free;
+  const shown = fits ? unpinned : unpinned.slice(0, Math.max(0, free - 1));
+  const hidden = unpinned.slice(shown.length);
+  const [showHidden, setShowHidden] = useState(false);
+  const moreButton = useRef<HTMLButtonElement>(null);
+  const moreList = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    if (!showHidden) return;
+    if (!moreList.current) {
+      setShowHidden(false);
+      return;
+    }
+    moreList.current.querySelector("button")?.focus();
+    const dismissOutside = (event: Event) => {
+      const target = event.target;
+      if (
+        target instanceof Node &&
+        !moreList.current?.contains(target) &&
+        !moreButton.current?.contains(target)
+      )
+        setShowHidden(false);
+    };
+    document.addEventListener("pointerdown", dismissOutside, true);
+    document.addEventListener("focusin", dismissOutside);
+    return () => {
+      document.removeEventListener("pointerdown", dismissOutside, true);
+      document.removeEventListener("focusin", dismissOutside);
+    };
+  }, [showHidden, hidden.length]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const saved = useMemo(() => loadDockOrder(mode), [mode, orderVersion]);
   const orderedIds = resolveDockOrder(defaultIds, reorderable ? saved : null);
@@ -740,6 +783,37 @@ export function Dock({
             </button>
           </div>
         </div>
+      ) : null}
+
+      {showHidden && hidden.length > 0 ? (
+        <ul
+          ref={moreList}
+          aria-label="More open windows"
+          className="fixed bottom-[calc(var(--dock-offset,0.5rem)+4.5rem)] right-2 z-[1050] max-h-64 space-y-1 overflow-y-auto rounded-xl border border-white/10 bg-observatory-elevated p-2 text-xs shadow-2xl"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.stopPropagation();
+              setShowHidden(false);
+              moreButton.current?.focus();
+            }
+          }}
+        >
+          {hidden.map((item) => (
+            <li key={item.id}>
+              <button
+                type="button"
+                className="min-h-10 w-full rounded-lg px-3 text-left hover:bg-white/5"
+                onClick={() => {
+                  setShowHidden(false);
+                  if (item.isMinimized) restoreWindow(item.id);
+                  else focusWindow(item.id);
+                }}
+              >
+                {item.title}
+              </button>
+            </li>
+          ))}
+        </ul>
       ) : null}
 
       {tip ? (
@@ -926,18 +1000,30 @@ export function Dock({
                 {entry("trash")}
               </>
             ) : null}
-            {!hasLaunchers && otherWindows.length === 0 ? (
+            {!hasLaunchers && unpinned.length === 0 ? (
               <span className="px-3 py-1 font-mono text-[11px] text-observatory-muted">
                 no open windows
               </span>
             ) : (
-              otherWindows.map((item) =>
+              shown.map((item) =>
                 windowButton(item.id, item.title, "window", () => {
                   if (item.isMinimized) restoreWindow(item.id);
                   else focusWindow(item.id);
                 }),
               )
             )}
+            {hidden.length > 0 ? (
+              <button
+                type="button"
+                ref={moreButton}
+                aria-expanded={showHidden}
+                className={look(false)}
+                onClick={() => setShowHidden((value) => !value)}
+              >
+                <Face icon="window" ring={ringFor(false)} />
+                More ({hidden.length})
+              </button>
+            ) : null}
           </nav>
           {more.before ? (
             <span

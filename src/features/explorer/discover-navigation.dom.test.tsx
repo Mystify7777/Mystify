@@ -182,7 +182,7 @@ describe("Discover opens the shared Projects window by stable project id", () =>
   it("is refused with an explanation at the window limit, and Discover is left as it was", async () => {
     await startExplorer();
     // Explorer allows four windows: Discover plus three more fill them.
-    for (const name of ["Profile", "Lab", "Credentials"]) {
+    for (const name of ["Profile", "Terminal", "Journey"]) {
       await userEvent.click(
         within(
           screen.getByRole("navigation", { name: "Applications" }),

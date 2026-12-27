@@ -25,6 +25,16 @@ import {
   neighbours,
   nodesInSector,
 } from "@/features/observatory-index/world";
+import {
+  catalogueNode,
+  DISCOVERIES,
+  useDiscovery,
+} from "@/features/observatory-index/discovery";
+import {
+  Extensions,
+  openPath,
+  RecentTraces,
+} from "@/features/observatory-index/traces";
 import { useObservatoryStore } from "@/state/use-observatory-store";
 
 /** Below this the map becomes a list by sector: labels would collide. */
@@ -52,6 +62,7 @@ export function IndexApp({ intent, navigate }: Partial<AppProps> = {}) {
   const [selectedId, setSelectedId] = useState<NodeId | null>(
     intent?.view ?? null,
   );
+  const { catalogued } = useDiscovery();
   const rootRef = useRef<HTMLDivElement>(null);
   const width = useElementWidth(rootRef);
   const asList = width !== null && width < MAP_FROM;
@@ -97,6 +108,12 @@ export function IndexApp({ intent, navigate }: Partial<AppProps> = {}) {
               : "border-white/10 hover:bg-white/5"
         }`}
       >
+        {catalogued.includes(node.id) ? (
+          <>
+            <span aria-hidden="true">✓ </span>
+            <span className="sr-only">Opened: </span>
+          </>
+        ) : null}
         {title(node)}
         {isLinked ? <span className="sr-only">, connected</span> : null}
       </button>
@@ -108,7 +125,8 @@ export function IndexApp({ intent, navigate }: Partial<AppProps> = {}) {
       <header>
         <h1 className="text-base font-semibold">Observatory Index</h1>
         <p className="mt-0.5 text-xs text-observatory-muted">
-          Choose a node to see what it connects to and why.
+          Choose a node to see what it connects to and why. ✓ marks what you
+          have opened.
           {asList
             ? ""
             : " Solid lines are versions, dashed are investigations, dotted are shared technologies."}
@@ -189,6 +207,9 @@ export function IndexApp({ intent, navigate }: Partial<AppProps> = {}) {
       <div>
         {selected ? <Inspector node={selected} onSelect={select} /> : null}
       </div>
+
+      <RecentTraces />
+      <Extensions />
     </div>
   );
 }
@@ -204,6 +225,9 @@ function Inspector({
   const description = describeNode(node);
   const commands = useObservatoryStore((state) => state.commands);
   const action = `${CHIP_BASE} ${CHIP_ON}`;
+  const path = DISCOVERIES.find((d) =>
+    (d.nodes as readonly string[]).includes(node.id),
+  );
 
   return (
     <section
@@ -220,11 +244,18 @@ function Inspector({
           type="button"
           className={action}
           onClick={() => {
-            if (node.ref.kind === "project")
-              openProjectInShell(node.ref.projectId);
+            if (node.ref.kind !== "project") return;
+            catalogueNode(node.id);
+            openProjectInShell(node.ref.projectId);
           }}
         >
           Open full project
+        </button>
+      ) : null}
+
+      {path ? (
+        <button type="button" className={action} onClick={() => openPath(path)}>
+          Open evolution path: {path.title}
         </button>
       ) : null}
 

@@ -3,4 +3,4 @@ export {
   type StoryChapter,
   type StoryTone,
 } from "@/components/story/scroll-story";
-export { StageStory, type StageChapter } from "./stage-story";
+export { StageStory, useStage, type StageChapter } from "./stage-story";

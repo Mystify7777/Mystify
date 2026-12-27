@@ -5,8 +5,10 @@ import React, {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
 } from "react";
+import { useMotionAllowed } from "@/components/motion/use-motion-allowed";
 import "./stage-story.css";
 import type { StoryChapter, StoryTone } from "./scroll-story";
 
@@ -27,10 +29,36 @@ const FOCUS: Record<StoryTone, string> = {
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
+const ROOMY = "(min-width: 640px)";
+
+function subscribeRoomy(onChange: () => void) {
+  const media = window.matchMedia?.(ROOMY);
+  media?.addEventListener?.("change", onChange);
+  return () => media?.removeEventListener?.("change", onChange);
+}
+
+/**
+ * Whether to stage a story: motion is allowed and the screen has room. Anyone
+ * else gets the still, scrolling ScrollStory.
+ */
+export function useStage() {
+  const motion = useMotionAllowed();
+  const roomy = useSyncExternalStore(
+    subscribeRoomy,
+    () => window.matchMedia?.(ROOMY).matches === true,
+    () => false,
+  );
+  return motion && roomy;
+}
+
 /**
  * The story as a stage instead of a page. The chapters stay put and scrolling
  * decides which one is on: the one leaving falls back to one side while the
  * next is led in from the other. Scrolling back reverses both.
+ *
+ * "slide" hands over sideways. "depth" travels forward: the one leaving passes
+ * the reader, the next rises out of the distance, and a ring is added for each
+ * chapter reached.
  *
  * Only for readers who allow motion; ScrollStory is the still version.
  */
@@ -39,7 +67,9 @@ export function StageStory({
   chapters,
   tone = "violet",
   height,
+  variant = "slide",
 }: {
+  variant?: "slide" | "depth";
   label: string;
   chapters: readonly StageChapter[];
   tone?: StoryTone;
@@ -99,6 +129,7 @@ export function StageStory({
   useEffect(() => {
     layers.current.forEach((layer, index) => {
       layer?.toggleAttribute("inert", index !== active);
+      if (layer && index === active) layer.scrollTop = 0;
     });
   }, [active, chapters.length]);
 
@@ -122,6 +153,7 @@ export function StageStory({
       tabIndex={0}
       data-story=""
       data-stage=""
+      data-variant={variant}
       data-active={active}
       data-tone={tone}
       style={{ "--story-height": height } as CSSProperties}
@@ -145,6 +177,22 @@ export function StageStory({
             <p key={watermark} className="stage-watermark">
               {watermark}
             </p>
+          ) : null}
+          {variant === "depth" ? (
+            <div className="stage-rings">
+              {chapters.map((chapter, index) => (
+                <span
+                  key={chapter.id}
+                  data-reached={index <= active}
+                  style={
+                    {
+                      "--ring": index - active,
+                      "--story-hue": hues[index % hues.length],
+                    } as CSSProperties
+                  }
+                />
+              ))}
+            </div>
           ) : null}
           {/* Remounted on each change, so it runs ahead of the arrival. */}
           <span

@@ -1,8 +1,12 @@
 "use client";
 
-import React, { useMemo, useSyncExternalStore } from "react";
-import { useMotionAllowed } from "@/components/motion/use-motion-allowed";
-import { ScrollStory, StageStory, type StageChapter } from "@/components/story";
+import React, { useMemo } from "react";
+import {
+  ScrollStory,
+  StageStory,
+  useStage,
+  type StageChapter,
+} from "@/components/story";
 import { getProjects } from "@/data/registry/store";
 import { MODE_ACCENT } from "@/features/projects/accent";
 import { MediaFrame } from "@/features/projects/media-frame";
@@ -299,21 +303,6 @@ function More({
   );
 }
 
-const ROOMY = "(min-width: 640px)";
-
-/** The stage needs room; narrow screens keep the scrolling page. */
-function useRoomy() {
-  return useSyncExternalStore(
-    (onChange) => {
-      const media = window.matchMedia?.(ROOMY);
-      media?.addEventListener?.("change", onChange);
-      return () => media?.removeEventListener?.("change", onChange);
-    },
-    () => window.matchMedia?.(ROOMY).matches === true,
-    () => false,
-  );
-}
-
 /**
  * The Projects Showcase: the featured work as a scroll story. Explorer reads
  * it as the long version in violet, Recruiter as the short one in amber, from
@@ -329,8 +318,7 @@ export function ProjectShowcase({
   height,
   media = PROJECT_MEDIA,
 }: ProjectShowcaseProps) {
-  const motion = useMotionAllowed();
-  const roomy = useRoomy();
+  const staged = useStage();
   const beats = useMemo(
     () => buildShowcase(getProjects(), mode, media),
     [mode, media],
@@ -377,7 +365,7 @@ export function ProjectShowcase({
 
   const tone = mode === "explorer" ? "violet" : "amber";
 
-  return motion && roomy ? (
+  return staged ? (
     <StageStory
       label="Projects showcase"
       chapters={chapters}
