@@ -953,6 +953,7 @@ export function ObservatoryShell({
                       <SocialLinks />
                       {process.env.NEXT_PUBLIC_INSIGHTS_ENABLED === "true" && (
                         <VisitorTools
+                          compact={compactShell}
                           mode={mode}
                           project={requestedProjectId}
                           palette={paletteOpen}

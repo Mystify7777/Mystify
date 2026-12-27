@@ -6,6 +6,7 @@ import {
   type Category,
   type Feedback,
 } from "@mystify/insights/contract";
+import { useSheetHistory } from "@/components/shell/use-sheet-history";
 import { ModalOverlay } from "@/components/shell/modal-overlay";
 import { useObservatoryStore } from "@/state/use-observatory-store";
 import type { ObservatoryMode } from "@/lib/observatory-mode";
@@ -136,6 +137,7 @@ function FeedbackForm({ mode }: { mode: ObservatoryMode }) {
 }
 
 interface Props {
+  compact?: boolean;
   mode: ObservatoryMode;
   project: string | null;
   palette: boolean;
@@ -144,6 +146,7 @@ interface Props {
 }
 
 export function VisitorTools({
+  compact = false,
   mode,
   project,
   palette,
@@ -151,6 +154,13 @@ export function VisitorTools({
   buttonClass,
 }: Props) {
   const [open, setOpen] = useState(false);
+  const finish = useSheetHistory(
+    "feedback",
+    compact && open,
+    () => setOpen(false),
+    () => setOpen(true),
+  );
+  const close = () => finish();
   const [visitor, setVisitor] = useState<string | null>(null);
   const [error, setError] = useState(false);
   const active = useObservatoryStore((state) =>
@@ -222,7 +232,11 @@ export function VisitorTools({
         )}
       </button>
       {open && (
-        <ModalOverlay title="Feedback & privacy" onClose={() => setOpen(false)}>
+        <ModalOverlay
+          title="Feedback & privacy"
+          sheet={compact}
+          onClose={close}
+        >
           <FeedbackForm mode={mode} />
           <div className="my-4 space-y-2 border-t border-white/10 pt-3 text-left">
             <label className="flex min-h-11 items-center gap-3">
@@ -253,11 +267,7 @@ export function VisitorTools({
               </p>
             )}
           </div>
-          <button
-            type="button"
-            className={action}
-            onClick={() => setOpen(false)}
-          >
+          <button type="button" className={action} onClick={close}>
             Close
           </button>
         </ModalOverlay>

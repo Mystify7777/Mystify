@@ -268,3 +268,53 @@ test("a shared project and perspective switch retain compact navigation", async 
   ).toBeVisible();
   await expect(page).toHaveURL(/\?project=cybershield$/);
 });
+
+test("two compact mode changes leave Back free to exit from Home", async ({
+  page,
+}) => {
+  await page.goto("/robots.txt");
+  await enter(page, "engineer");
+  const nav = page.getByRole("navigation", { name: "Applications" });
+  for (const [mode, destination] of [
+    ["Explorer", "Journey"],
+    ["Engineer", "Engine Room"],
+  ]) {
+    await page
+      .getByRole("button", { name: /mode. Switch perspective/i })
+      .click();
+    const dialog = page.getByRole("dialog", { name: "Switch perspective" });
+    await dialog.getByRole("button", { name: mode, exact: true }).click();
+    await dialog.getByRole("button", { name: "Switch mode" }).click();
+    await expect(nav.getByRole("button", { name: destination })).toBeVisible();
+    await expect(nav.getByRole("button")).toHaveCount(4);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
+  await page.goBack();
+  await expect(page).toHaveURL(/\/robots\.txt$/);
+});
+
+test("compact privacy returns to the underlying screen without sharing activity", async ({
+  page,
+}) => {
+  test.skip(
+    process.env.INSIGHTS_ENABLED !== "true" ||
+      !process.env.INSIGHTS_DATABASE_URL,
+    "Requires an insights-enabled build",
+  );
+  const requests = [];
+  await page.route("**/api/**", (route) => {
+    requests.push(route.request().url());
+    return route.abort();
+  });
+  await enter(page, "engineer");
+  const more = page.getByRole("button", { name: "More", exact: true });
+  await more.click();
+  await page.getByRole("button", { name: "Feedback & privacy" }).click();
+  const dialog = page.getByRole("dialog", { name: "Feedback & privacy" });
+  await expect(dialog).toBeVisible();
+  await expect(page.locator("main")).toHaveJSProperty("inert", true);
+  await page.goBack();
+  await expect(dialog).toHaveCount(0);
+  await expect(more).toBeFocused();
+  expect(requests.filter((url) => url.includes("/api/analytics"))).toEqual([]);
+});
