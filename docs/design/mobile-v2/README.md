@@ -148,3 +148,7 @@ Track M01–M09 in #299–#307 under #298. Each row should end with a focused PR
 6. **Rollout.** Integrate v2 changes into master through reviewed PRs and verify them on Preview. Keep prod at 1.2.1 throughout polishing. Rehearse rollback before release. Cut 2.0.0 in the root package and lockfile when ready. Verify status and Terminal version, promote tested master through a prod PR and reconfirm the live SHA, PDF and journeys. Roll back to the last known-good deployment on blockers, reconcile Git, then remove the temporary switch after stabilization.
 
 **Leave for later** — installable/offline mode, gesture-only navigation, native wrappers, a spatial graph, new ambient entities and more terminal effects. The best test of v2 is whether someone can understand a project, inspect the evidence and get back to where they were with one hand.
+
+### Future backlog · 3.0.0 candidate
+
+- **Minimalist mode:** Explore a quieter presentation alongside Recruiter, Explorer and Engineer. Define its audience, navigation and content boundaries before design or implementation. Deferred beyond the 2.0.0 release; no 3.0.0 scope or release commitment has been made.

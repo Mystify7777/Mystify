@@ -4,7 +4,7 @@
 
 ## Entry decision
 
-At revision 410f6ab, the compact comparison became the default below 1024px. The owner reviewed the tested Preview and approved proceeding on 26 December 2026. A card reveals its explanation inline; Enter is the only action that saves a perspective. There is no mobile countdown or fullscreen prompt. Desktop entry stays as it was. This is the product decision for M02; it does not replace the pending independent first-time visitor study.
+At revision 410f6ab, the compact comparison became the default below 1024px. The owner reviewed the tested Preview and approved proceeding on 26 December 2026, then approved the M01 entry choice and navigation labels with a request for more space between the three cards and the explanation on 27 December 2026. A card reveals its explanation inline; Enter is the only action that saves a perspective. There is no mobile countdown or fullscreen prompt. Desktop entry stays as it was. Independent first-time visitor observations have not been recorded; this approval is the owner's product decision, not a claim of visitor-study results.
 
 The earlier trial compared the root path's intro and six-second countdown with `/?entry=compact` in separate fresh sessions. Both journeys used the same role selection store and project records. The compact choice skipped fullscreen, startup, timer and perspective animation. These observations below describe that trial; the compact choice is now the default below 1024px, while saved perspectives still take priority. At 1024px and above visitors get the existing entry.
 

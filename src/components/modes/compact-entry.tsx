@@ -141,7 +141,7 @@ export function CompactEntry({
         id="entry-detail"
         aria-live="polite"
         aria-atomic="true"
-        className="mt-3 self-center max-[360px]:mt-2"
+        className="mt-6 self-center max-[360px]:mt-4"
       >
         {choice && path ? (
           <section
