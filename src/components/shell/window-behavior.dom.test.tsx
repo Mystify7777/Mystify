@@ -569,6 +569,24 @@ describe("compact browser navigation", () => {
     expect(showing()).toEqual([]);
   });
 
+  it("restores a project detail when the shell mounts again in the same document", async () => {
+    const user = start("recruiter");
+    await user.click(dock().getByRole("button", { name: "Projects" }));
+    await user.click(
+      screen.getByRole("button", { name: "Project details: CyberShield" }),
+    );
+    expect(history.state.observatoryWindow.project).toBe("cybershield");
+    cleanup();
+    reset("recruiter");
+    render(<ObservatoryShell />);
+    await waitFor(() =>
+      expect(
+        screen.getByRole("region", { name: "CyberShield", exact: true }),
+      ).toBeTruthy(),
+    );
+    expect(history.state.observatoryWindow.project).toBe("cybershield");
+  });
+
   it("dismisses and reopens Quick Access with focus on the return control", async () => {
     const user = start("recruiter");
     const reopen = () =>
