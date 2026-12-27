@@ -26,6 +26,10 @@ for (const [width, height] of [
     });
     const button = (name) => page.getByRole("button", { name, exact: true });
     await page.goto("/");
+    if (width >= 1024)
+      await page
+        .getByRole("button", { name: /continue in normal view/i })
+        .click();
     if (width < 1024) {
       await button(/^Recruiter /i).click();
       await button("Enter Recruiter").click();

@@ -65,6 +65,8 @@ import {
 } from "@/features/live/live-projects";
 import { projectLabel } from "@/features/projects/portfolio";
 import { ProjectsApp } from "@/features/projects/projects-app";
+import { canOfferFullscreen } from "@/features/observatory-boot/fullscreen";
+import { FullscreenPrompt } from "@/features/observatory-boot/fullscreen-prompt";
 import { ObservatoryBootSequence } from "@/features/observatory-boot/boot-sequence";
 import {
   INTRO_SEEN_KEY,
@@ -141,9 +143,9 @@ export function ObservatoryShell({
   const [resetPending, setResetPending] = useState(false);
   // "checking" keeps the intro out of the server markup, so a returning
   // visitor never sees it flash before storage has been read.
-  const [intro, setIntro] = useState<"checking" | "playing" | "done">(
-    "checking",
-  );
+  const [intro, setIntro] = useState<
+    "checking" | "prompt" | "playing" | "done"
+  >("checking");
   const [compactEntry, setCompactEntry] = useState(false);
   const observatoryBootComplete = intro === "done";
   // Each mode's own entrance plays once, then is skipped (same flags as the
@@ -209,7 +211,13 @@ export function ObservatoryShell({
     const smallScreen = window.matchMedia?.("(max-width: 1023px)");
     const compact = smallScreen?.matches ?? false;
     setCompactEntry(compact);
-    setIntro(compact || hasSeenIntro(INTRO_SEEN_KEY) ? "done" : "playing");
+    setIntro(
+      compact || hasSeenIntro(INTRO_SEEN_KEY)
+        ? "done"
+        : canOfferFullscreen()
+          ? "prompt"
+          : "playing",
+    );
     setModeBootDone({
       recruiter: hasSeenIntro(MODE_INTRO_KEYS.recruiter),
       explorer: hasSeenIntro(MODE_INTRO_KEYS.explorer),
@@ -231,6 +239,7 @@ export function ObservatoryShell({
     return () => query?.removeEventListener?.("change", resize);
   }, [mode]);
 
+  const startIntro = useCallback(() => setIntro("playing"), []);
   const completeObservatoryBoot = useCallback(() => {
     markIntroSeen(INTRO_SEEN_KEY);
     setIntro("done");
@@ -671,7 +680,7 @@ export function ObservatoryShell({
       id: "shell.owner",
       label: "Owner Dashboard",
       description:
-        "Open the private dashboard in a new tab. GitHub sign-in required.",
+        "Open the private dashboard in this tab. GitHub sign-in required.",
       keywords: ["owner", "analytics", "inbox", "feedback"],
       terminal: {
         name: "owner",
@@ -679,7 +688,7 @@ export function ObservatoryShell({
         description: "open the private owner dashboard",
       },
       execute: () => {
-        window.open("/owner", "_blank", "noopener,noreferrer");
+        window.location.assign("/owner");
       },
     }),
     [],
@@ -890,7 +899,9 @@ export function ObservatoryShell({
       <div
         className={`relative ${showPanels && !compactShell ? "h-[calc(100dvh-2rem-var(--shell-bottom))] [@media(pointer:coarse)]:h-[calc(100dvh-2.5rem-var(--shell-bottom))] overflow-y-auto scroll-py-4" : observatoryBootComplete ? "min-h-[calc(100vh-2rem)]" : ""}`}
       >
-        {intro === "checking" ? null : intro === "playing" ? (
+        {intro === "checking" ? null : intro === "prompt" ? (
+          <FullscreenPrompt onDone={startIntro} />
+        ) : intro === "playing" ? (
           <ObservatoryBootSequence onComplete={completeObservatoryBoot} />
         ) : (
           <>
