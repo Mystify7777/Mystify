@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
 import React from "react";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ObservatoryShell } from "@/components/shell/observatory-shell";
@@ -558,7 +565,7 @@ describe("compact browser navigation", () => {
     });
     await user.click(screen.getByRole("button", { name: "Close Projects" }));
     await act(async () => consumed);
-    expect(history.state.observatoryWindow.index).toBe(0);
+    await waitFor(() => expect(history.state.observatoryWindow.index).toBe(0));
     expect(showing()).toEqual([]);
   });
 

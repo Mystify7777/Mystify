@@ -15,6 +15,7 @@ type Frame = {
 };
 
 const key = "observatoryWindow";
+const seenDocuments = new WeakSet<Document>();
 type Marker = {
   version: 2;
   session: string;
@@ -116,22 +117,29 @@ export function useCompactHistory(
 
   useEffect(() => {
     if (desktop || !mode) return;
+    const current = marker();
+    const canRestore = !seenDocuments.has(document);
+    seenDocuments.add(document);
+    // A browser reload creates a new document. Re-mounting this shell within
+    // the same document (including a mode change) must not replay old state.
+    if (current && !canRestore)
+      history.replaceState({ ...history.state, [key]: undefined }, "");
+    const saved = canRestore ? current : undefined;
     const nav: NonNullable<typeof stack.current> = {
       session:
-        marker()?.mode === mode
-          ? marker()!.session
+        saved?.mode === mode
+          ? saved.session
           : crypto.getRandomValues(new Uint32Array(4)).join("-"),
       frames: [],
-      index: marker()?.mode === mode ? marker()!.index : 0,
+      index: saved?.mode === mode ? saved.index : 0,
       pending: false,
       collapse: null,
     };
     stack.current = nav;
-    const current = marker();
-    if (current?.session === nav.session && current.mode === mode) {
-      const restored = frameFromMarker(current, mode);
+    if (saved?.session === nav.session && saved.mode === mode) {
+      const restored = frameFromMarker(saved, mode);
       if (restored) {
-        nav.frames[current.index] = restored;
+        nav.frames[saved.index] = restored;
         nav.pending = true;
         select(restored.project);
         store.setState({
@@ -170,11 +178,18 @@ export function useCompactHistory(
         refresh((n) => n + 1);
         return;
       }
-      const frame = nav.frames[entry.index] ?? frameFromMarker(entry, mode);
+      let frame = nav.frames[entry.index] ?? frameFromMarker(entry, mode);
       if (!frame) return;
+      if (collapse?.kind === "close")
+        frame = { ...frame, project: collapse.frame.project };
+      if (collapse?.kind === "list") frame = collapse.frame;
       nav.frames[entry.index] = frame;
       nav.index = entry.index;
-      if (frame.activeWindowId !== entry.id || frame.project !== entry.project)
+      if (
+        frame.activeWindowId !== entry.id ||
+        (frame.activeWindowId === "projects" ? frame.project : null) !==
+          entry.project
+      )
         write(nav.session, nav.index, frame, mode, true);
       select(frame.project);
       store.setState({
@@ -193,11 +208,7 @@ export function useCompactHistory(
     const nav = stack.current;
     if (!nav || nav.pending || !mode) return;
     const entry = marker();
-    const frame = {
-      windows,
-      activeWindowId,
-      project: activeWindowId === "projects" ? project : null,
-    };
+    const frame = { windows, activeWindowId, project };
     if (!nav.frames.length || entry?.session !== nav.session) {
       // Reload, reset or mode change. Unwind only our own same-URL entries
       // before recording a fresh launch (including a shared project link).
@@ -219,6 +230,16 @@ export function useCompactHistory(
     }
     const previous = nav.frames[nav.index];
     const id = previous.activeWindowId;
+    if (
+      id &&
+      windows.some(
+        (window) => window.id === id && window.isOpen && window.isMinimized,
+      )
+    ) {
+      nav.frames[nav.index] = frame;
+      write(nav.session, nav.index, frame, mode, true);
+      return;
+    }
     const sameApp = id === activeWindowId;
     if (sameApp && (id !== "projects" || previous.project === project)) {
       nav.frames[nav.index] = frame;
@@ -227,17 +248,10 @@ export function useCompactHistory(
 
     // A close/minimize consumes all adjacent detail entries for that app.
     // Going to the Projects list from a detail consumes just its detail trail.
-    const leaving =
-      id && !windows.some((w) => w.id === id && w.isOpen && !w.isMinimized);
+    const leaving = id && !windows.some((w) => w.id === id && w.isOpen);
     const list = sameApp && id === "projects" && !project;
     if (nav.index && (leaving || list)) {
-      let to = nav.index - 1;
-      while (
-        to > 0 &&
-        nav.frames[to]?.activeWindowId === id &&
-        (leaving || nav.frames[to]?.project)
-      )
-        to--;
+      const to = nav.index - 1;
       // A handoff replaces Profile in place. Only consume its entry when
       // the destination is already the screen directly underneath it.
       if (
@@ -251,17 +265,15 @@ export function useCompactHistory(
         write(nav.session, nav.index, frame, mode, true);
         return;
       }
-      if (leaving || list) {
-        // Replace the detail before moving back so a later reload cannot
-        // resurrect a destination the visitor explicitly left.
-        write(nav.session, nav.index, frame, mode, true);
-        if (!nav.frames[to])
-          nav.collapse = { kind: leaving ? "close" : "list", id, frame };
-        nav.frames[to] = frame;
-        nav.pending = true;
-        history.go(to - nav.index);
-        return;
-      }
+      // Walk owned entries one at a time, replacing each with the state the
+      // visitor requested. Skipping several entries would leave stale detail
+      // markers that could reopen after a later reload or Forward.
+      write(nav.session, nav.index, frame, mode, true);
+      nav.frames[nav.index] = frame;
+      nav.collapse = { kind: leaving ? "close" : "list", id, frame };
+      nav.pending = true;
+      history.go(-1);
+      return;
     }
     nav.frames.splice(++nav.index, Infinity, frame);
     write(nav.session, nav.index, frame, mode);
