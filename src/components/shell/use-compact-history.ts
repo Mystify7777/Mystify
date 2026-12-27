@@ -12,7 +12,40 @@ type Frame = {
   windows: ShellWindow[];
   activeWindowId: string | null;
   project: string | null;
+  scrollTop?: number;
+  focus?: HTMLElement | null;
 };
+
+function capture(frame: Frame) {
+  const id = frame.activeWindowId;
+  if (!id) return;
+  const windowElement = [
+    ...document.querySelectorAll<HTMLElement>("[data-window]"),
+  ].find((element) => element.dataset.window === id);
+  const scroll = windowElement?.querySelector<HTMLElement>(
+    "[data-window-scroll-owner]",
+  );
+  if (scroll) frame.scrollTop = scroll.scrollTop;
+  const focused = document.activeElement;
+  if (focused instanceof HTMLElement && windowElement?.contains(focused))
+    frame.focus = focused;
+}
+
+function restoreContext(frame: Frame) {
+  requestAnimationFrame(() => {
+    const id = frame.activeWindowId;
+    const windowElement = [
+      ...document.querySelectorAll<HTMLElement>("[data-window]"),
+    ].find((element) => element.dataset.window === id);
+    const scroll = windowElement?.querySelector<HTMLElement>(
+      "[data-window-scroll-owner]",
+    );
+    if (scroll && frame.scrollTop !== undefined)
+      scroll.scrollTop = frame.scrollTop;
+    if (frame.focus?.isConnected) frame.focus.focus({ preventScroll: true });
+    else windowElement?.focus({ preventScroll: true });
+  });
+}
 
 const key = "observatoryWindow";
 const seenDocuments = new WeakSet<Document>();
@@ -106,7 +139,10 @@ export function useCompactHistory(
   const mode = store((s) => s.mode);
   const windows = store((s) => s.windows);
   const activeWindowId = store((s) => s.activeWindowId);
+  const projectRef = useRef(project);
+  projectRef.current = project;
   const stack = useRef<{
+    mode: ObservatoryMode;
     session: string;
     frames: Frame[];
     index: number;
@@ -118,14 +154,18 @@ export function useCompactHistory(
   useEffect(() => {
     if (desktop || !mode) return;
     const current = marker();
+    // The desktop layout pauses compact navigation. Keep its session and
+    // earlier frames so returning to a narrow viewport retains Back/Forward.
+    const preserved = stack.current?.mode === mode ? stack.current : null;
     const canRestore = !seenDocuments.has(document);
     seenDocuments.add(document);
     // A browser reload creates a new document. Re-mounting this shell within
     // the same document (including a mode change) must not replay old state.
-    if (current && !canRestore)
+    if (current && !canRestore && !preserved)
       history.replaceState({ ...history.state, [key]: undefined }, "");
     const saved = canRestore ? current : undefined;
-    const nav: NonNullable<typeof stack.current> = {
+    const nav: NonNullable<typeof stack.current> = preserved ?? {
+      mode,
       session:
         saved?.mode === mode
           ? saved.session
@@ -136,7 +176,23 @@ export function useCompactHistory(
       collapse: null,
     };
     stack.current = nav;
-    if (saved?.session === nav.session && saved.mode === mode) {
+    if (preserved) {
+      // Desktop may have changed the foreground window. The current entry
+      // reflects what is actually visible; older compact entries stay intact.
+      const state = store.getState();
+      const frame = {
+        windows: state.windows,
+        activeWindowId: state.activeWindowId,
+        project: projectRef.current,
+      };
+      nav.frames[nav.index] = frame;
+      nav.pending = true;
+      write(nav.session, nav.index, frame, mode, true);
+      queueMicrotask(() => {
+        nav.pending = false;
+        refresh((n) => n + 1);
+      });
+    } else if (saved?.session === nav.session && saved.mode === mode) {
       const restored = frameFromMarker(saved, mode);
       if (restored) {
         nav.frames[saved.index] = restored;
@@ -178,6 +234,8 @@ export function useCompactHistory(
         refresh((n) => n + 1);
         return;
       }
+      // Sheet traversal leaves the underlying screen and its focus intact.
+      if (!collapse && entry.index === nav.index) return;
       let frame = nav.frames[entry.index] ?? frameFromMarker(entry, mode);
       if (!frame) return;
       if (collapse?.kind === "close")
@@ -196,11 +254,11 @@ export function useCompactHistory(
         windows: frame.windows,
         activeWindowId: frame.activeWindowId,
       });
+      restoreContext(frame);
     }
     window.addEventListener("popstate", onPop);
     return () => {
       window.removeEventListener("popstate", onPop);
-      stack.current = null;
     };
   }, [desktop, mode, select]);
 
@@ -229,6 +287,7 @@ export function useCompactHistory(
       write(nav.session, 0, nav.frames[0], mode);
     }
     const previous = nav.frames[nav.index];
+    capture(previous);
     const id = previous.activeWindowId;
     if (
       id &&

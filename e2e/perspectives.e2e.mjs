@@ -12,7 +12,15 @@ async function enter(page, mode) {
   await page.goto("/");
   const apps = page.getByRole("navigation", { name: "Applications" });
   await expect(apps).toBeVisible();
-  return (name) => apps.getByRole("button", { name, exact: true }).tap();
+  return async (name) => {
+    const direct = apps.getByRole("button", { name, exact: true });
+    if (await direct.count()) return direct.tap();
+    await apps.getByRole("button", { name: "More" }).tap();
+    return page
+      .getByRole("dialog", { name: "More" })
+      .getByRole("button", { name, exact: true })
+      .tap();
+  };
 }
 
 test("Explorer follows a version trail and returns to Discover", async ({
@@ -144,4 +152,119 @@ test("all projects consumes a restored detail entry", async ({ page }) => {
   await expect(
     page.getByRole("region", { name: "CyberShield", exact: true }),
   ).toBeHidden();
+});
+
+test("compact navigation closes More with one Back and survives a desktop resize", async ({
+  page,
+}) => {
+  const launch = await enter(page, "engineer");
+  const nav = page.getByRole("navigation", { name: "Applications" });
+  const tab = (name) => nav.getByRole("button", { name, exact: true });
+  await expect(nav.getByRole("button")).toHaveText([
+    "Home",
+    "Projects",
+    "Engine Room",
+    "More",
+  ]);
+  await launch("Projects");
+  await expect(tab("Projects")).toHaveAttribute("aria-current", "page");
+  await tab("More").tap();
+  await expect(page.getByRole("dialog", { name: "More" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("dialog", { name: "More" })).toHaveCount(0);
+  await expect(
+    page.getByRole("region", { name: "Project index" }),
+  ).toBeVisible();
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(page.locator("[data-compact-nav]")).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(tab("Projects")).toHaveAttribute("aria-current", "page");
+  await page.goBack();
+  await expect(tab("Home")).toHaveAttribute("aria-current", "page");
+});
+
+test("Search is a keyboard-accessible sheet through landscape and tablet widths", async ({
+  page,
+}) => {
+  await enter(page, "engineer");
+  for (const viewport of [
+    { width: 320, height: 568 },
+    { width: 844, height: 390 },
+    { width: 768, height: 1024 },
+  ]) {
+    await page.setViewportSize(viewport);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    const search = page.getByRole("button", { name: "Search", exact: true });
+    await search.focus();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "Command Palette" });
+    await expect(dialog).toHaveAttribute("data-layout", "sheet");
+    await expect(
+      dialog.getByRole("combobox", { name: "Search actions" }),
+    ).toBeFocused();
+    await expect(page.locator("main")).toHaveJSProperty("inert", true);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(search).toBeFocused();
+    await search.click();
+    await expect(dialog).toBeVisible();
+    await page.goBack();
+    await expect(dialog).toHaveCount(0);
+    await expect(search).toBeFocused();
+  }
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.locator("html").evaluate((element) => {
+    element.style.fontSize = "32px";
+  });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.locator("html").evaluate((element) => {
+    element.style.fontSize = "";
+  });
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(page.locator("[data-compact-header]")).toHaveCount(0);
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Command Palette" }),
+  ).toHaveAttribute("data-layout", "dialog");
+});
+
+test("a shared project and perspective switch retain compact navigation", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("observatory.analytics", "off");
+    localStorage.setItem("observatory.mode", "engineer");
+    for (const prefix of ["", "engineer-"])
+      localStorage.setItem("mystify-observatory:" + prefix + "intro-seen", "1");
+  });
+  await page.goto("/?project=cybershield");
+  await expect(
+    page.getByRole("region", { name: "CyberShield", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Close Projects" }).click();
+  const switcher = page.getByRole("button", {
+    name: /engineer mode. Switch perspective/i,
+  });
+  await switcher.click();
+  const dialog = page.getByRole("dialog", { name: "Switch perspective" });
+  await expect(dialog).toBeVisible();
+  await page.goBack();
+  await expect(dialog).toHaveCount(0);
+  await switcher.click();
+  await dialog.getByRole("button", { name: "Explorer" }).click();
+  await dialog.getByRole("button", { name: "Switch mode" }).click();
+  await expect(
+    page
+      .getByRole("navigation", { name: "Applications" })
+      .getByRole("button", { name: "Journey" }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\?project=cybershield$/);
 });

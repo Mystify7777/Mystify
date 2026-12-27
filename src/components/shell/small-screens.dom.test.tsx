@@ -3,9 +3,9 @@ import React from "react";
 import {
   act,
   cleanup,
-  fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -104,7 +104,13 @@ describe("windows on small screens", () => {
     const projects = document.querySelector<HTMLElement>(
       '[data-window="projects"]',
     )!;
-    await user.click(dock.getByRole("button", { name: "Profile" }));
+    await user.click(dock.getByRole("button", { name: "More" }));
+    await user.click(
+      within(screen.getByRole("dialog", { name: "More" })).getByRole("button", {
+        name: "Profile",
+      }),
+    );
+    await screen.findByRole("region", { name: "Profile" });
     const profile = document.querySelector<HTMLElement>(
       '[data-window="profile"]',
     )!;
@@ -114,61 +120,38 @@ describe("windows on small screens", () => {
     await user.click(dock.getByRole("button", { name: "Projects" }));
     expect(projects.closest("[hidden]")).toBeNull();
     expect(profile.closest("[hidden]")).toBeTruthy();
-    expect(document.activeElement).toBe(projects);
+    await waitFor(() => expect(document.activeElement).toBe(projects));
     await user.click(screen.getByRole("button", { name: "Close Projects" }));
     expect(profile.closest("[hidden]")).toBeNull();
-    expect(document.activeElement).toBe(profile);
+    await waitFor(() => expect(document.activeElement).toBe(profile));
   });
 });
 
-describe("the dock on a screen too narrow for it", () => {
-  const dock = () => screen.getByRole("navigation", { name: "Applications" });
-  const scrollTo = (
-    nav: HTMLElement,
-    { left, width, visible }: { left: number; width: number; visible: number },
-  ) => {
-    Object.defineProperty(nav, "scrollWidth", {
-      configurable: true,
-      value: width,
-    });
-    Object.defineProperty(nav, "clientWidth", {
-      configurable: true,
-      value: visible,
-    });
-    Object.defineProperty(nav, "scrollLeft", {
-      configurable: true,
-      value: left,
-    });
-    fireEvent.scroll(nav);
-  };
-
-  it("fades the edge that has more beyond it", async () => {
+describe("compact navigation", () => {
+  it("keeps four labeled destinations and puts secondary tools in More", async () => {
     screenWidth(390);
     await open("explorer", "Projects");
-    const nav = dock();
-
-    scrollTo(nav, { left: 0, width: 600, visible: 300 });
-    expect(nav.dataset.more).toBe("after");
-    expect(nav.style.maskImage).toContain("calc(100% - 28px)");
-    const commands = screen.getByRole("button", { name: "Commands" });
-    expect(nav.contains(commands)).toBe(false);
-    expect(nav.closest("[data-dock]")?.contains(commands)).toBe(true);
-
-    scrollTo(nav, { left: 120, width: 600, visible: 300 });
-    expect(nav.dataset.more).toBe("both");
-
-    scrollTo(nav, { left: 300, width: 600, visible: 300 });
-    expect(nav.dataset.more).toBe("before");
-    expect(nav.style.maskImage).toContain("transparent 0, #000 28px");
+    const nav = within(
+      screen.getByRole("navigation", { name: "Applications" }),
+    );
+    expect(
+      nav.getAllByRole("button").map((button) => button.textContent),
+    ).toEqual(["Home", "Projects", "Journey", "More"]);
+    await userEvent.click(nav.getByRole("button", { name: "More" }));
+    expect(
+      within(screen.getByRole("dialog", { name: "More" })).getByRole("button", {
+        name: "Discover",
+      }),
+    ).toBeTruthy();
   });
 
-  it("says nothing when every app fits", async () => {
+  it("keeps the dock at desktop widths", async () => {
     screenWidth(1440);
     await open("explorer", "Projects");
-    const nav = dock();
-
-    scrollTo(nav, { left: 0, width: 300, visible: 300 });
-    expect(nav.dataset.more).toBeUndefined();
-    expect(nav.style.maskImage).toBe("");
+    expect(
+      screen
+        .getByRole("navigation", { name: "Applications" })
+        .hasAttribute("data-compact-nav"),
+    ).toBe(false);
   });
 });

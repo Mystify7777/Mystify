@@ -10,7 +10,7 @@ I recommend one mobile shell with full-page destinations and a short, labeled na
 
 **Mobile entry (#299)** — Below 1024px, tap a card to show its explanation inline. The other cards stay active. Switching cards updates the explanation in place. Back dismisses the comparison in one step. Only Enter saves the perspective. Desktop keeps the existing selector. The screenshots below document the earlier baseline.
 
-[Delivery tracker #298](https://github.com/Mystify7777/Mystify/issues/298) · [M01 measurements and entry comparison](baseline.md)
+[Delivery tracker #298](https://github.com/Mystify7777/Mystify/issues/298) · [M01 measurements and entry comparison](baseline.md) · [M02 shell review](m02-review.md)
 
 ## 1 · Phone audit of 1.2.0
 
@@ -151,4 +151,4 @@ Track M01–M09 in #299–#307 under #298. Each row should end with a focused PR
 
 ### Future backlog · 3.0.0 candidate
 
-- **Minimalist mode:** Explore a quieter presentation alongside Recruiter, Explorer and Engineer. Define its audience, navigation and content boundaries before design or implementation. Deferred beyond the 2.0.0 release; no 3.0.0 scope or release commitment has been made.
+- **[Minimalist mode (#320)](https://github.com/Mystify7777/Mystify/issues/320):** Explore a quieter presentation alongside Recruiter, Explorer and Engineer. Define its audience, navigation and content boundaries before design or implementation. Deferred beyond the 2.0.0 release; no 3.0.0 scope or release commitment has been made.

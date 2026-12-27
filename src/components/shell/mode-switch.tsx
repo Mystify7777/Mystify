@@ -1,5 +1,6 @@
 "use client";
 
+import { useSheetHistory } from "./use-sheet-history";
 import React, { useEffect, useState } from "react";
 import {
   MODE_GATEWAY_CONTENT,
@@ -9,6 +10,7 @@ import type { ObservatoryMode } from "@/lib/observatory-mode";
 import { MODE_PILL_BORDER, MODE_TEXT } from "@/components/shell/mode-accent";
 import { ModalOverlay } from "@/components/shell/modal-overlay";
 import { useObservatoryStore } from "@/state/use-observatory-store";
+import { useIsDesktop } from "@/components/shell/window-manager";
 
 /** Dispatched on `window` by anything else that wants the switch overlay. */
 export const OPEN_MODE_SWITCH_EVENT = "observatory:open-mode-switch";
@@ -19,6 +21,7 @@ export const OPEN_MODE_SWITCH_EVENT = "observatory:open-mode-switch";
  * exists.
  */
 export function ModeSwitch() {
+  const desktop = useIsDesktop();
   const mode = useObservatoryStore((state) => state.mode);
   const setMode = useObservatoryStore((state) => state.setMode);
   const [choice, setChoice] = useState<ObservatoryMode | null>(null);
@@ -30,9 +33,14 @@ export function ModeSwitch() {
     return () => window.removeEventListener(OPEN_MODE_SWITCH_EVENT, open);
   }, [mode]);
 
+  const finish = useSheetHistory(
+    "mode",
+    choice !== null && !desktop,
+    () => setChoice(null),
+    () => setChoice(mode),
+  );
+  const close = () => finish();
   if (mode === null) return null;
-
-  const close = () => setChoice(null);
 
   return (
     <div className="flex h-full items-center">
@@ -43,7 +51,7 @@ export function ModeSwitch() {
         // Starts with what the button shows ("Explorer mode"), for voice control.
         aria-label={`${MODE_GATEWAY_CONTENT[mode].title} mode. Switch perspective`}
         title="Ready to change perspective"
-        className={`h-7 [@media(pointer:coarse)]:h-10 whitespace-nowrap rounded-lg border bg-white/5 px-2 uppercase tracking-wider focus-visible:outline focus-visible:outline-2 ${MODE_TEXT[mode]} ${MODE_PILL_BORDER[mode]}`}
+        className={`h-7 [@media(pointer:coarse)]:h-11 whitespace-nowrap rounded-lg border bg-white/5 px-2 uppercase tracking-wider focus-visible:outline focus-visible:outline-2 ${MODE_TEXT[mode]} ${MODE_PILL_BORDER[mode]}`}
         onClick={() => setChoice(mode)}
       >
         {MODE_GATEWAY_CONTENT[mode].title}
@@ -51,10 +59,15 @@ export function ModeSwitch() {
       </button>
 
       {choice !== null ? (
-        <ModalOverlay title="Switch perspective" onClose={close}>
+        <ModalOverlay
+          title="Switch perspective"
+          onClose={close}
+          sheet={!desktop}
+        >
           <p className="text-xs leading-5 text-observatory-muted">
-            Open windows are carried over. Any beyond the new mode&apos;s limit
-            are minimized.
+            {desktop
+              ? "Open windows are carried over. Any beyond the new mode's limit are minimized."
+              : "Choose how to explore this portfolio. You can switch again from More."}
           </p>
           <div className="mt-4 grid gap-2 sm:grid-cols-3">
             {MODE_ORDER.map((option) => (
@@ -79,17 +92,16 @@ export function ModeSwitch() {
             <button
               type="button"
               disabled={choice === mode}
-              className="min-h-10 flex-1 rounded-lg bg-observatory-ink px-3 text-observatory-surface disabled:opacity-40"
+              className="min-h-11 flex-1 rounded-lg bg-observatory-ink px-3 text-observatory-surface disabled:opacity-40"
               onClick={() => {
-                setMode(choice);
-                close();
+                finish(() => setMode(choice));
               }}
             >
               Switch mode
             </button>
             <button
               type="button"
-              className="min-h-10 flex-1 rounded-lg border border-white/10 px-3 hover:bg-white/5"
+              className="min-h-11 flex-1 rounded-lg border border-white/10 px-3 hover:bg-white/5"
               onClick={close}
             >
               Cancel

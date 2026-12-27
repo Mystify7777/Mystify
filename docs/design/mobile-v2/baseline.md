@@ -63,5 +63,5 @@ For the lab run, use the [measurement script](measure.mjs) with the same browser
 - [x] #283 summary visibility and suppression checked. #263 addressed by #309. #310 adds CI coverage. #311 fixes the baseline accessibility finding.
 - [x] Automate one meaningful path in each mode. Repeat after each shell change.
 - [x] Agree on compact entry, countdown, fullscreen and tablet breakpoint after owner Preview review. Default compact entry is below 1024px.
-- [ ] Record independent first-time visitor findings and test navigation label comprehension before M02 sign-off.
+- [ ] Independent first-time visitor findings and navigation label comprehension were deferred by the owner on 27 December 2026. Keep [the study log](first-time-visitors.md) separate from automation; revisit before the full v2 release.
 - [ ] Verify physical device journeys and source destinations under #276 and #306 before release.

@@ -195,6 +195,9 @@ function Frame({
   const closeWindow = useObservatoryStore((state) => state.closeWindow);
 
   const desktop = useIsDesktop();
+  const showTitle =
+    desktop ||
+    (typeof window !== "undefined" && typeof window.matchMedia !== "function");
   // Recruiter uses fixed layouts; Explorer and Engineer float freely.
   const floating = desktop && effectiveMode(mode) !== "recruiter";
   const visible = windows.filter(
@@ -439,7 +442,7 @@ function Frame({
             ? "block"
             : split
               ? `flex px-2 ${primary ? "justify-start" : "justify-end"}`
-              : "flex items-center justify-center px-2"
+              : "flex items-center justify-center"
       }`}
       style={{ zIndex }}
     >
@@ -474,7 +477,7 @@ function Frame({
               : "single"
         }
         tabIndex={-1}
-        className={`pointer-events-auto flex max-h-full flex-col overflow-hidden rounded-lg border bg-observatory-panel shadow-2xl ${
+        className={`pointer-events-auto flex max-h-full flex-col overflow-hidden bg-observatory-panel ${desktop ? "rounded-lg border shadow-2xl" : "rounded-none border-0"} ${
           active ? "border-white/30" : "border-white/10"
         } ${
           floating
@@ -489,7 +492,7 @@ function Frame({
                 : "h-full w-[calc(30%-0.25rem)]"
               : desktop
                 ? "h-full w-full max-w-7xl"
-                : "w-[min(95vw,720px)]"
+                : "h-full w-full"
         }`}
         style={
           placed
@@ -504,137 +507,140 @@ function Frame({
         onPointerDown={() => focusWindow(item.id)}
         onFocus={() => focusWindow(item.id)}
       >
-        <div className="flex h-11 sm:h-9 [@media(pointer:coarse)]:h-11 shrink-0 items-center justify-between gap-2 border-b border-white/10 pl-3 pr-1 font-mono text-[11px] text-observatory-muted">
-          {movable ? (
-            <button
-              type="button"
-              data-window-title
-              aria-label={`Move ${item.title} (drag, or use the arrow keys)`}
-              className="h-full min-w-0 flex-1 cursor-move touch-none truncate text-left focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1"
-              onKeyDown={(event) => nudge(event, moveRect)}
-              onDoubleClick={toggleFromTitle}
-              {...dragProps(moveRect, true)}
-            >
-              {item.title}
-            </button>
-          ) : (
-            <span
-              data-window-title
-              className="flex h-full min-w-0 flex-1 items-center truncate"
-              onDoubleClick={floating ? toggleFromTitle : undefined}
-            >
-              {item.title}
-            </span>
-          )}
-          <div className="flex shrink-0 items-center">
-            {actions}
-            {movable && space ? (
-              <div
-                onBlur={(event) => {
-                  if (!event.currentTarget.contains(event.relatedTarget))
-                    setSnapMenuOpen(false);
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === "Escape" && snapMenuOpen) {
-                    event.stopPropagation();
-                    setSnapMenuOpen(false);
-                    snapButtonRef.current?.focus();
-                  }
-                }}
-              >
-                <button
-                  ref={snapButtonRef}
-                  type="button"
-                  className={CONTROL}
-                  aria-label={`Snap ${item.title}`}
-                  title="Snap to a half or quadrant"
-                  aria-expanded={snapMenuOpen}
-                  aria-controls={snapMenuId}
-                  onClick={() => setSnapMenuOpen((open) => !open)}
-                >
-                  <span aria-hidden="true">▥</span>
-                </button>
-                <div
-                  id={snapMenuId}
-                  hidden={!snapMenuOpen}
-                  className="absolute right-2 top-9 [@media(pointer:coarse)]:top-11 z-30 w-52 max-w-[calc(100%-1rem)] rounded-lg border border-white/20 bg-observatory-elevated p-2 shadow-xl"
-                >
-                  <div
-                    role="group"
-                    aria-label="Window snap positions"
-                    className="grid grid-cols-2 gap-1"
-                  >
-                    {SNAP_REGIONS.map(({ region, label }) => (
-                      <button
-                        type="button"
-                        key={region}
-                        disabled={!snapRegionRect(region, space)}
-                        className="min-h-9 rounded border border-white/10 px-2 text-xs text-observatory-ink hover:bg-white/10 focus-visible:outline disabled:opacity-40"
-                        onClick={() => snapTo(region)}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            ) : null}
+        {showTitle ? (
+          <div className="flex h-11 sm:h-9 [@media(pointer:coarse)]:h-11 shrink-0 items-center justify-between gap-2 border-b border-white/10 pl-3 pr-1 font-mono text-[11px] text-observatory-muted">
             {movable ? (
               <button
                 type="button"
-                className={CONTROL}
-                aria-label={`${fillRestore ? "Restore workspace size of" : "Fill Workspace with"} ${item.title}`}
-                title={
-                  fillRestore
-                    ? "Restore size before filling the workspace"
-                    : "Fill Workspace (keep move and resize controls)"
-                }
-                onClick={toggleFill}
+                data-window-title
+                aria-label={`Move ${item.title} (drag, or use the arrow keys)`}
+                className="h-full min-w-0 flex-1 cursor-move touch-none truncate text-left focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1"
+                onKeyDown={(event) => nudge(event, moveRect)}
+                onDoubleClick={toggleFromTitle}
+                {...dragProps(moveRect, true)}
               >
-                <span aria-hidden="true">{fillRestore ? "↙" : "⛶"}</span>
+                {item.title}
               </button>
-            ) : null}
-            <button
-              type="button"
-              className={CONTROL}
-              aria-label={`Minimize ${item.title}`}
-              onClick={() => {
-                minimizeWindow(item.id);
-                recoverFocus();
-              }}
-            >
-              —
-            </button>
-            {floating ? (
+            ) : (
+              <span
+                data-window-title
+                className="flex h-full min-w-0 flex-1 items-center truncate"
+                onDoubleClick={floating ? toggleFromTitle : undefined}
+              >
+                {item.title}
+              </span>
+            )}
+            <div className="flex shrink-0 items-center">
+              {actions}
+              {movable && space ? (
+                <div
+                  onBlur={(event) => {
+                    if (!event.currentTarget.contains(event.relatedTarget))
+                      setSnapMenuOpen(false);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape" && snapMenuOpen) {
+                      event.stopPropagation();
+                      setSnapMenuOpen(false);
+                      snapButtonRef.current?.focus();
+                    }
+                  }}
+                >
+                  <button
+                    ref={snapButtonRef}
+                    type="button"
+                    className={CONTROL}
+                    aria-label={`Snap ${item.title}`}
+                    title="Snap to a half or quadrant"
+                    aria-expanded={snapMenuOpen}
+                    aria-controls={snapMenuId}
+                    onClick={() => setSnapMenuOpen((open) => !open)}
+                  >
+                    <span aria-hidden="true">▥</span>
+                  </button>
+                  <div
+                    id={snapMenuId}
+                    hidden={!snapMenuOpen}
+                    className="absolute right-2 top-9 [@media(pointer:coarse)]:top-11 z-30 w-52 max-w-[calc(100%-1rem)] rounded-lg border border-white/20 bg-observatory-elevated p-2 shadow-xl"
+                  >
+                    <div
+                      role="group"
+                      aria-label="Window snap positions"
+                      className="grid grid-cols-2 gap-1"
+                    >
+                      {SNAP_REGIONS.map(({ region, label }) => (
+                        <button
+                          type="button"
+                          key={region}
+                          disabled={!snapRegionRect(region, space)}
+                          className="min-h-9 rounded border border-white/10 px-2 text-xs text-observatory-ink hover:bg-white/10 focus-visible:outline disabled:opacity-40"
+                          onClick={() => snapTo(region)}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+              {movable ? (
+                <button
+                  type="button"
+                  className={CONTROL}
+                  aria-label={`${fillRestore ? "Restore workspace size of" : "Fill Workspace with"} ${item.title}`}
+                  title={
+                    fillRestore
+                      ? "Restore size before filling the workspace"
+                      : "Fill Workspace (keep move and resize controls)"
+                  }
+                  onClick={toggleFill}
+                >
+                  <span aria-hidden="true">{fillRestore ? "↙" : "⛶"}</span>
+                </button>
+              ) : null}
               <button
-                ref={maximizeRef}
                 type="button"
                 className={CONTROL}
-                aria-label={`${maximized ? "Restore size of" : "Maximize"} ${item.title}`}
-                title={
-                  maximized || !canAutoHide
-                    ? undefined
-                    : "Maximize. The status bar and dock slide away; rest at the top or bottom edge to bring them back."
-                }
-                onClick={toggleMaximized}
+                aria-label={`Minimize ${item.title}`}
+                onClick={() => {
+                  minimizeWindow(item.id);
+                  recoverFocus();
+                }}
               >
-                {maximized ? "❐" : "□"}
+                —
               </button>
-            ) : null}
-            <button
-              type="button"
-              className={CONTROL}
-              aria-label={`Close ${item.title}`}
-              onClick={() => {
-                closeWindow(item.id);
-                recoverFocus();
-              }}
-            >
-              ×
-            </button>
+              {floating ? (
+                <button
+                  ref={maximizeRef}
+                  type="button"
+                  className={CONTROL}
+                  aria-label={`${maximized ? "Restore size of" : "Maximize"} ${item.title}`}
+                  title={
+                    maximized || !canAutoHide
+                      ? undefined
+                      : "Maximize. The status bar and dock slide away; rest at the top or bottom edge to bring them back."
+                  }
+                  onClick={toggleMaximized}
+                >
+                  {maximized ? "❐" : "□"}
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className={CONTROL}
+                aria-label={`Close ${item.title}`}
+                onClick={() => {
+                  closeWindow(item.id);
+                  recoverFocus();
+                }}
+              >
+                ×
+              </button>
+            </div>
           </div>
-        </div>
+        ) : null}
         <div
+          data-window-scroll-owner
           className={`flex min-h-0 flex-1 flex-col overflow-auto overscroll-contain ${flush ? "" : "p-4"}`}
         >
           {children}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSheetHistory } from "./use-sheet-history";
 import React, {
   useCallback,
   useEffect,
@@ -9,6 +10,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import {
   buildSections,
   commandType,
@@ -35,8 +37,8 @@ interface CommandPaletteProps {
   startedAt?: number | null;
 }
 
-// Matches Tailwind's `sm`: below it the palette is a bottom sheet.
-const NARROW_QUERY = "(max-width: 639px)";
+// The compact shell uses a sheet through portrait tablet and landscape.
+const DESKTOP_QUERY = "(min-width: 1024px)";
 
 /** A soft fade on each edge of a scrolling row that has more beyond it. */
 function fadeEdges(more: { before: boolean; after: boolean }) {
@@ -91,8 +93,8 @@ function useNarrow(active: boolean) {
   const [narrow, setNarrow] = useState(false);
   useEffect(() => {
     if (!active || typeof window.matchMedia !== "function") return;
-    const query = window.matchMedia(NARROW_QUERY);
-    const update = () => setNarrow(query.matches);
+    const query = window.matchMedia(DESKTOP_QUERY);
+    const update = () => setNarrow(!query.matches);
     update();
     query.addEventListener?.("change", update);
     return () => query.removeEventListener?.("change", update);
@@ -147,7 +149,7 @@ function SessionSummary({
 
 export function CommandPalette({
   open,
-  onClose,
+  onClose: dismiss,
   onOpen,
   startedAt = null,
 }: CommandPaletteProps) {
@@ -183,10 +185,17 @@ export function CommandPalette({
     return () => window.removeEventListener("resize", readChips);
   }, [readChips]);
   const narrow = useNarrow(open);
+  const finish = useSheetHistory("search", open && narrow, dismiss, onOpen);
+  const onClose = () => finish();
 
   const commands = useMemo(
-    () => allCommands.filter((command) => command.palette !== false),
-    [allCommands],
+    () =>
+      allCommands.filter(
+        (command) =>
+          command.palette !== false &&
+          (!narrow || (command.type !== "LAY" && !command.unavailable)),
+      ),
+    [allCommands, narrow],
   );
   const searching = query.trim() !== "";
   const sections = useMemo(
@@ -246,8 +255,30 @@ export function CommandPalette({
     if (!open) return;
     const opener = document.activeElement as HTMLElement | null;
     inputRef.current?.focus();
-    return () => opener?.focus({ preventScroll: true });
+    return () => {
+      const restore = () => {
+        // A command may open another dialog; its focus takes priority.
+        if (document.querySelector('[role="dialog"]:focus-within')) return;
+        opener?.focus({ preventScroll: true });
+      };
+      if (window.matchMedia?.("(min-width: 1024px)").matches === false)
+        queueMicrotask(restore);
+      else restore();
+    };
   }, [open]);
+
+  useEffect(() => {
+    if (!open || !narrow) return;
+    const main = document.querySelector<HTMLElement>("main");
+    const previouslyInert = main?.inert ?? false;
+    const previousOverflow = document.body.style.overflow;
+    if (main) main.inert = true;
+    document.body.style.overflow = "hidden";
+    return () => {
+      if (main) main.inert = previouslyInert;
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [open, narrow]);
 
   // Recent is read when the palette opens (and if the mode changes under it),
   // never during render, so the server and first client render agree.
@@ -285,8 +316,7 @@ export function CommandPalette({
     // back to the plain action.
     if (!action) return;
     setRecent(recordRecent(mode, command.id, Date.now()));
-    action();
-    onClose();
+    finish(action);
   };
 
   const move = (step: number) => {
@@ -456,9 +486,9 @@ export function CommandPalette({
     );
   };
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-[1200] flex items-end bg-black/40 backdrop-blur-sm sm:block sm:p-4"
+      className="fixed inset-0 z-[1200] flex items-end bg-black/40 backdrop-blur-sm lg:block lg:p-4"
       role="presentation"
       onMouseDown={onClose}
     >
@@ -468,13 +498,13 @@ export function CommandPalette({
         aria-label="Command Palette"
         data-mode={mode}
         data-layout={narrow ? "sheet" : "dialog"}
-        className={`flex max-h-[85dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-b-0 bg-observatory-panel shadow-2xl sm:mx-auto sm:mt-[12dvh] sm:max-h-[calc(100dvh-12dvh-2rem)] sm:w-[min(45rem,80vw)] sm:rounded-2xl sm:border-b ${accent.frame}`}
+        className={`flex max-h-[calc(100dvh-env(safe-area-inset-top,0px))] w-full flex-col overflow-hidden rounded-t-2xl border border-b-0 bg-observatory-panel pb-[env(safe-area-inset-bottom,0px)] shadow-2xl lg:mx-auto lg:mt-[12dvh] lg:max-h-[calc(100dvh-12dvh-2rem)] lg:w-[min(45rem,80vw)] lg:rounded-2xl lg:border-b lg:pb-0 ${accent.frame}`}
         onMouseDown={(event) => event.stopPropagation()}
         onKeyDown={onKeyDown}
       >
         <div
           aria-hidden="true"
-          className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-white/20 sm:hidden"
+          className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-white/20 lg:hidden"
         />
         <div className="flex shrink-0 items-center border-b border-white/10">
           <span aria-hidden="true" className={`pl-4 ${accent.text}`}>
@@ -498,14 +528,14 @@ export function CommandPalette({
             placeholder="Search the observatory..."
             className="min-w-0 flex-1 bg-transparent px-3 py-3 font-mono text-sm text-observatory-ink outline-none placeholder:text-observatory-muted"
           />
-          <kbd className="mr-3 hidden rounded border border-white/10 px-1.5 font-mono text-[10px] text-observatory-muted sm:inline">
+          <kbd className="mr-3 hidden rounded border border-white/10 px-1.5 font-mono text-[10px] text-observatory-muted lg:inline">
             ESC
           </kbd>
           <button
             type="button"
             aria-label="Close command palette"
             onClick={onClose}
-            className="mr-2 flex h-9 w-9 items-center justify-center rounded-lg text-observatory-muted hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-current sm:hidden"
+            className="mr-2 flex h-11 w-11 items-center justify-center rounded-lg text-observatory-muted hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-current lg:hidden"
           >
             <span aria-hidden="true" className="text-lg leading-none">
               ×
@@ -586,7 +616,7 @@ export function CommandPalette({
             id={listId}
             role="listbox"
             aria-label="Actions"
-            className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 sm:max-h-[min(24rem,50dvh)] sm:flex-[0_1_auto]"
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 lg:max-h-[min(24rem,50dvh)] lg:flex-[0_1_auto]"
           >
             {sections.map((section) => {
               const titleId = `${listId}-${section.key}`;
@@ -673,7 +703,7 @@ export function CommandPalette({
 
         <div className="flex shrink-0 items-center justify-between gap-3 border-t border-white/10 px-4 py-2 font-mono text-[10px] text-observatory-muted">
           {summary}
-          <span className="hidden items-center gap-3 sm:flex">
+          <span className="hidden items-center gap-3 lg:flex">
             <span>Navigate: ↑↓</span>
             <span>Select: Enter</span>
             <span className={activeSupportsWindow ? undefined : "invisible"}>
@@ -683,6 +713,7 @@ export function CommandPalette({
           </span>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -58,9 +58,17 @@ for (const [width, height] of [
     await expect(reopen).toBeFocused();
     await page.reload();
     await expect(reopen).toBeVisible();
-    const controls = page.locator(
-      'nav[aria-label="Portfolio"] a, nav[aria-label="Portfolio"] button,[data-desktop-icon]',
-    );
+    if (width < 1024)
+      await page
+        .getByRole("navigation", { name: "Applications" })
+        .getByRole("button", { name: "More" })
+        .click();
+    const controls =
+      width < 1024
+        ? page.locator('[role="dialog"] a')
+        : page.locator(
+            'nav[aria-label="Portfolio"] a, nav[aria-label="Portfolio"] button,[data-desktop-icon]',
+          );
     await expect(page.locator("[data-desktop-icon]")).toHaveCount(4);
     await expect(
       page.getByRole("link", { name: "Instagram", exact: true }),
@@ -89,6 +97,10 @@ for (const [width, height] of [
         (await control.getAttribute("aria-label")) ||
           (await control.innerText()),
       ).toBe(true);
+    }
+    if (width < 1024) {
+      await button("Close More").click();
+      await expect(page.getByRole("dialog", { name: "More" })).toHaveCount(0);
     }
     await reopen.click();
     const pdf = page.locator('a[download][href="/resume.pdf"]').first();

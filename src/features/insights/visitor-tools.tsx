@@ -23,6 +23,8 @@ const action =
 const field =
   "mt-1 block w-full rounded-lg border border-white/20 bg-observatory-panel p-2 text-observatory-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-observatory-amber";
 
+export const OPEN_FEEDBACK_EVENT = "observatory:open-feedback";
+
 function FeedbackForm({ mode }: { mode: ObservatoryMode }) {
   const [message, setMessage] = useState("");
   const [category, setCategory] = useState<Category>("suggestion");
@@ -155,6 +157,15 @@ export function VisitorTools({
     state.windows.find((w) => w.id === state.activeWindowId),
   );
   const measurement = useRef<ReturnType<typeof startMeasurement> | null>(null);
+
+  useEffect(() => {
+    const openFeedback = () => {
+      setVisitor(readConsent());
+      setOpen(true);
+    };
+    window.addEventListener(OPEN_FEEDBACK_EVENT, openFeedback);
+    return () => window.removeEventListener(OPEN_FEEDBACK_EVENT, openFeedback);
+  }, []);
 
   useEffect(() => {
     const sync = () => setVisitor(readConsent());

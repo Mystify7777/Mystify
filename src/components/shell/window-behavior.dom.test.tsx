@@ -416,9 +416,7 @@ describe("compact screens", () => {
     expect(screen.queryByRole("button", { name: /^Move/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Resize/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Maximize/ })).toBeNull();
-    expect(
-      screen.getByRole("button", { name: "Minimize Projects" }),
-    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Back" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Close Projects" })).toBeTruthy();
   });
 });
@@ -531,7 +529,13 @@ describe("compact browser navigation", () => {
 
   it("keeps the desktop behind a Profile handoff on Back and restores the destination on Forward", async () => {
     const user = start("recruiter");
-    await user.click(dock().getByRole("button", { name: "Profile" }));
+    await user.click(dock().getByRole("button", { name: "More" }));
+    await user.click(
+      within(screen.getByRole("dialog", { name: "More" })).getByRole("button", {
+        name: "Profile",
+      }),
+    );
+    await screen.findByRole("region", { name: "Profile" });
     await user.click(screen.getByRole("button", { name: "See the projects" }));
     expect(showing()).toEqual(["projects"]);
     expect(history.state.observatoryWindow.id).toBe("projects");

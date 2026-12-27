@@ -8,6 +8,7 @@ import { ChaosPanel } from "@/components/shell/chaos-panel";
 import { CommandPalette } from "@/components/shell/command-palette";
 import { ShellContextMenu } from "@/components/shell/context-menu";
 import { Dock } from "@/components/shell/dock";
+import { CompactShellChrome } from "@/components/shell/compact-shell-chrome";
 import { CompactEntry } from "@/components/modes/compact-entry";
 import { ModeSelector } from "@/components/modes/mode-selector";
 import { Notifications } from "@/components/shell/notifications";
@@ -20,7 +21,7 @@ import {
 } from "@/components/shell/chrome-visibility";
 import { StatusBar } from "@/components/shell/status-bar";
 import { StatusStrip } from "@/components/shell/status-strip";
-import { WindowManager } from "@/components/shell/window-manager";
+import { WindowManager, useIsDesktop } from "@/components/shell/window-manager";
 import { useCompactHistory } from "./use-compact-history";
 import {
   DesktopIcons,
@@ -122,6 +123,12 @@ export function ObservatoryShell({
   // empty pill saying "no open windows". It appears with a mode, or as soon as
   // a window is open, since the dock is where that window is found again.
   const showDock = mode !== null || windows.some((item) => item.isOpen);
+  const desktop = useIsDesktop();
+  const compactShell =
+    !desktop &&
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    mode !== null;
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const showSummary =
@@ -302,6 +309,30 @@ export function ObservatoryShell({
     if (isOpen) restoreWindow(PROJECTS_WINDOW.id);
     else showProjectsIndex();
   }, [restoreWindow, showProjectsIndex]);
+
+  const compactHome = useCallback(() => {
+    const state = useObservatoryStore.getState();
+    state.windows.forEach((item) => {
+      if (item.isOpen && !item.isMinimized) state.minimizeWindow(item.id);
+    });
+    window.requestAnimationFrame(() =>
+      document
+        .querySelector<HTMLElement>("[data-shell-surface]")
+        ?.focus({ preventScroll: true }),
+    );
+  }, []);
+
+  const compactBack = useCallback(() => {
+    const index = history.state?.observatoryWindow?.index;
+    if (Number.isSafeInteger(index) && index > 0) {
+      history.back();
+      return;
+    }
+    const activeId = useObservatoryStore.getState().activeWindowId;
+    if (activeId === "projects" && requestedProjectId)
+      setRequestedProjectId(null);
+    else if (activeId) useObservatoryStore.getState().closeWindow(activeId);
+  }, [requestedProjectId]);
 
   // From the end of one app on to the next. Closing first frees its place, so
   // the window limit never refuses the move.
@@ -572,6 +603,31 @@ export function ObservatoryShell({
   );
   useShellCommands(projectCommands);
 
+  const compactCommands = useMemo(
+    () =>
+      compactShell
+        ? [
+            {
+              id: "compact.contact",
+              label: "Contact",
+              description: "Send Aryan a message.",
+              keywords: ["email", "message", "reach out"],
+              execute: () => openWithinLimit(CONTACT_WINDOW),
+            },
+            {
+              id: "compact.resume",
+              label: "Résumé PDF",
+              description: "Open Aryan's résumé in a new tab.",
+              keywords: ["resume", "cv", "download"],
+              execute: () =>
+                window.open("/resume.pdf", "_blank", "noopener,noreferrer"),
+            },
+          ]
+        : [],
+    [compactShell, openWithinLimit],
+  );
+  useShellCommands(compactCommands);
+
   // Into a project's investigations, for the Journey's chapters. Not a Palette
   // entry: the Palette already reaches the Engine Room, and the Journey is
   // where this one makes sense.
@@ -781,24 +837,58 @@ export function ObservatoryShell({
 
   return (
     <main
-      className={`relative isolate overflow-x-clip bg-observatory-surface font-sans text-observatory-ink ${showPanels ? "h-dvh" : observatoryBootComplete ? "min-h-screen" : "observatory-boot-shell"}`}
+      style={
+        compactShell
+          ? ({
+              "--window-top": "calc(3.5rem + env(safe-area-inset-top, 0px))",
+              "--window-bottom":
+                "calc(4.75rem + env(safe-area-inset-bottom, 0px))",
+            } as React.CSSProperties)
+          : undefined
+      }
+      className={`relative isolate overflow-x-clip bg-observatory-surface font-sans text-observatory-ink ${showPanels && !compactShell ? "h-dvh" : observatoryBootComplete ? "min-h-screen" : "observatory-boot-shell"}`}
     >
       {observatoryBootComplete && (
         <ChaosGate id="background">
           <EnvironmentBackground mode={mode} />
         </ChaosGate>
       )}
-      <StatusBar
-        onTogglePalette={observatoryBootComplete ? togglePalette : undefined}
-        onOpenProfile={
-          observatoryBootComplete && appRegistry.get("profile")
-            ? () => launchApp({ appId: "profile" })
-            : undefined
-        }
-      />
+      {!compactShell ? (
+        <StatusBar
+          onTogglePalette={observatoryBootComplete ? togglePalette : undefined}
+          onOpenProfile={
+            observatoryBootComplete && appRegistry.get("profile")
+              ? () => launchApp({ appId: "profile" })
+              : undefined
+          }
+        />
+      ) : null}
+
+      {compactShell && mode ? (
+        <CompactShellChrome
+          mode={mode}
+          apps={surfacedApps}
+          project={requestedProjectId}
+          onHome={compactHome}
+          onProjects={showProjectsIndex}
+          onThird={() =>
+            mode === "recruiter"
+              ? openWithinLimit(CONTACT_WINDOW)
+              : launchApp({
+                  appId: mode === "explorer" ? "journey" : "engine-room",
+                })
+          }
+          onApp={(appId) => launchApp({ appId })}
+          onContact={() => openWithinLimit(CONTACT_WINDOW)}
+          onSearch={openPalette}
+          onBack={compactBack}
+          onClose={(id) => useObservatoryStore.getState().closeWindow(id)}
+          onReset={() => setResetPending(true)}
+        />
+      ) : null}
 
       <div
-        className={`relative ${showPanels ? "h-[calc(100dvh-2rem-var(--shell-bottom))] [@media(pointer:coarse)]:h-[calc(100dvh-2.5rem-var(--shell-bottom))] overflow-y-auto scroll-py-4" : observatoryBootComplete ? "min-h-[calc(100vh-2rem)]" : ""}`}
+        className={`relative ${showPanels && !compactShell ? "h-[calc(100dvh-2rem-var(--shell-bottom))] [@media(pointer:coarse)]:h-[calc(100dvh-2.5rem-var(--shell-bottom))] overflow-y-auto scroll-py-4" : observatoryBootComplete ? "min-h-[calc(100vh-2rem)]" : ""}`}
       >
         {intro === "checking" ? null : intro === "playing" ? (
           <ObservatoryBootSequence onComplete={completeObservatoryBoot} />
@@ -846,7 +936,8 @@ export function ObservatoryShell({
                     <nav
                       ref={publishNavEnd}
                       aria-label="Portfolio"
-                      className={`flex flex-wrap gap-2 ${mode === "recruiter" ? "justify-center" : "justify-end"}`}
+                      hidden={compactShell}
+                      className={`flex flex-wrap gap-2 ${compactShell ? "hidden" : ""} ${mode === "recruiter" ? "justify-center" : "justify-end"}`}
                     >
                       <SocialLinks />
                       {process.env.NEXT_PUBLIC_INSIGHTS_ENABLED === "true" && (
@@ -973,7 +1064,7 @@ export function ObservatoryShell({
           <ChaosPanel />
           <ChromeController />
           <ChaosGate id="dock">
-            {showDock ? (
+            {!compactShell && showDock ? (
               <Dock
                 projects={
                   mode === null
@@ -1000,7 +1091,7 @@ export function ObservatoryShell({
               />
             ) : null}
           </ChaosGate>
-          {chromeReady ? (
+          {chromeReady && !compactShell ? (
             <StatusStrip
               mode={mode}
               startedAt={startedAt}
@@ -1041,14 +1132,23 @@ export function ObservatoryShell({
             </ModalOverlay>
           ) : null}
           <ShellContextMenu mode={mode} onOpenPalette={openPalette} />
-          <ChaosGate id="palette">
+          {compactShell ? (
             <CommandPalette
               open={paletteOpen}
               onClose={() => setPaletteOpen(false)}
               onOpen={openPalette}
               startedAt={startedAt}
             />
-          </ChaosGate>
+          ) : (
+            <ChaosGate id="palette">
+              <CommandPalette
+                open={paletteOpen}
+                onClose={() => setPaletteOpen(false)}
+                onOpen={openPalette}
+                startedAt={startedAt}
+              />
+            </ChaosGate>
+          )}
         </>
       ) : null}
     </main>
