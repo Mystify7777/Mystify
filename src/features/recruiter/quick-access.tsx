@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { CompactRecruiter } from "./compact-recruiter";
 import { useShellCommands } from "@/components/shell/use-shell-commands";
 import { useIsDesktop } from "@/components/shell/window-manager";
 import {
@@ -45,12 +46,13 @@ const BUTTON = `rounded-md border border-observatory-amber/40 px-3 py-2 font-mon
 /**
  * The Recruiter desktop. First visit shows the quick access panel (the
  * dashboard); dismissing it leaves a clean desktop with the featured project
- * icons (`desktop`). Compact screens put the dismiss action above the cards.
+ * icons (`desktop`). Compact screens keep identity and primary actions after dismissal.
  */
 export function QuickAccessDesktop({
   desktop: desktopIcons,
+  compact = false,
   ...props
-}: RecruiterDashboardProps & { desktop?: React.ReactNode }) {
+}: RecruiterDashboardProps & { compact?: boolean; desktop?: React.ReactNode }) {
   const desktop = useIsDesktop();
   // Mounted only on the client, after boot, so reading storage here is safe.
   const [preference, setPreference] = useState(readQuickAccess);
@@ -126,6 +128,19 @@ export function QuickAccessDesktop({
       window.removeEventListener("click", onClick, true);
     };
   }, [desktop, preference.dismissed, dismiss]);
+
+  if (compact)
+    return (
+      <div ref={rootRef} tabIndex={-1} className="outline-none">
+        <CompactRecruiter
+          {...props}
+          expanded={panelOpen}
+          onDismiss={dismiss}
+          onRestore={reopen}
+          restoreRef={reopenRef}
+        />
+      </div>
+    );
 
   if (panelOpen) {
     return (

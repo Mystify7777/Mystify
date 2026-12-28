@@ -28,3 +28,10 @@ Run the reader browser suite against a production build. The analytics scenario 
 - The catalog tests check a zero-result search, clearing, selection, scroll restoration and focus on return. Filters stay in memory for the mounted catalog.
 - Media checks exercise screenshot zoom, fit and the full-size link. Project action tests cover unverified and unavailable destinations. The browser suite simulates a blocked embed with a mouse and a verified external launch on touch.
 - Complete the device checks above separately. Visual review with Claude is pending.
+
+## M04 Recruiter (pending)
+
+- [ ] On a small phone, check the identity and side-by-side actions. On a larger phone, open the first project without scrolling. Hide the overview, reload and reopen it.
+- [ ] Open the PDF and text résumé with the device reader. Compare Profile and Credentials with the résumé, including SIH wording and graduation year.
+- [ ] Follow the evidence links on all four cards. Return to the same place. Check screen reader order and large system text in landscape.
+- [ ] With the keyboard open, go offline and submit a test draft. Check the draft and selectable fallback link. On an authorized test inbox, reconnect, retry and confirm one delivery. Use synthetic details only.

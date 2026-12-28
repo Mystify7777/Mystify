@@ -20,7 +20,9 @@ for (const [width, height] of [
       localStorage.setItem("observatory.analytics", "off"),
     );
     let attempts = 0;
+    const submissions = [];
     await page.route("**/api/contact", (route) => {
+      submissions.push(route.request().postDataJSON());
       attempts++;
       return route.fulfill({ status: attempts === 1 ? 502 : 200, json: {} });
     });
@@ -57,11 +59,57 @@ for (const [width, height] of [
       }
       await page.setViewportSize({ width, height });
     }
+    const home = page.getByRole("region", { name: "Recruiter overview" });
+    if (width < 1024) {
+      await expect(
+        home.getByRole("heading", { name: "Aryan Kumar" }),
+      ).toBeInViewport({ ratio: 1 });
+      await expect(home.getByText("Software Engineer")).toBeInViewport({
+        ratio: 1,
+      });
+      const actions = [
+        home.getByRole("link", { name: "Résumé PDF" }),
+        home.getByRole("button", { name: "Contact" }),
+      ];
+      const cards = home.locator("[data-flagship]");
+      await expect(cards).toHaveCount(4);
+      expect(
+        await cards.evaluateAll((els) => els.map((e) => e.dataset.flagship)),
+      ).toEqual(["aquaveda-v2", "halotask", "cybershield", "stocksphere"]);
+      if (width >= 390) actions.push(cards.first());
+      for (const action of actions) {
+        await expect(action).toBeInViewport({ ratio: 1 });
+        expect(
+          await action.evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            return (
+              r.height >= 44 &&
+              el.contains(
+                document.elementFromPoint(
+                  r.left + r.width / 2,
+                  r.top + r.height / 2,
+                ),
+              )
+            );
+          }),
+        ).toBe(true);
+      }
+      await expect(
+        home.getByRole("link", { name: "Text résumé" }),
+      ).toHaveAttribute("href", "/resume.txt");
+      await expect(home.locator('ol a[href^="https://"]')).toHaveCount(4);
+    }
     await close.click();
     const reopen = button("Open quick access");
     await expect(reopen).toBeFocused();
     await page.reload();
     await expect(reopen).toBeVisible();
+    if (width < 1024) {
+      await expect(home.getByRole("button", { name: "Contact" })).toBeVisible();
+      await expect(
+        home.getByRole("link", { name: "Résumé PDF" }),
+      ).toBeVisible();
+    }
     if (width < 1024)
       await page
         .getByRole("navigation", { name: "Applications" })
@@ -73,7 +121,9 @@ for (const [width, height] of [
         : page.locator(
             'nav[aria-label="Portfolio"] a, nav[aria-label="Portfolio"] button,[data-desktop-icon]',
           );
-    await expect(page.locator("[data-desktop-icon]")).toHaveCount(4);
+    await expect(page.locator("[data-desktop-icon]")).toHaveCount(
+      width < 1024 ? 0 : 4,
+    );
     await expect(
       page.getByRole("link", { name: "Instagram", exact: true }),
     ).toBeVisible();
@@ -134,7 +184,10 @@ for (const [width, height] of [
         .first(),
     ).toHaveAttribute("href", /^https:\/\//);
     await button("Close Projects").click();
-    await button(/Start conversation/).click();
+    if (width < 1024)
+      await home.getByRole("button", { name: "Contact" }).click();
+    else await button(/Start conversation/).click();
+    await expect(page.locator("#contact-name")).toBeVisible();
     await button("Hide form").click();
     await button("Start Conversation").click();
     await page.locator("#contact-name").fill("Smoke Test");
@@ -146,9 +199,61 @@ for (const [width, height] of [
     await expect(
       page.getByRole("alert").filter({ hasText: "try again" }),
     ).toBeVisible();
-    await button("Send message").click();
+    await expect(page.locator("#contact-message")).toHaveValue(
+      "Synthetic local delivery check.",
+    );
+    await button(width < 1024 ? "Try again" : "Send message").click();
     await expect(page.getByText(/Message sent\./)).toBeVisible();
     expect(attempts).toBe(2);
+    if (process.env.CONTACT_DELIVERY === "inbox") {
+      expect(submissions[0].submissionId).toBeTruthy();
+      expect(submissions[1].submissionId).toBe(submissions[0].submissionId);
+    }
+    expect(
+      await page.evaluate(() =>
+        JSON.stringify([localStorage, sessionStorage, history.state]),
+      ),
+    ).not.toContain("Synthetic local delivery check.");
     expect(errors).toEqual([]);
   });
 }
+
+test("compact recruiter keeps controls reachable at large text and restores defaults on reset", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.addInitScript(() =>
+    localStorage.setItem("observatory.analytics", "off"),
+  );
+  await page.goto("/");
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const enter = async () => {
+    await button(/^Recruiter /i).click();
+    await button("Enter Recruiter").click();
+  };
+  await enter();
+  const home = page.getByRole("region", { name: "Recruiter overview" });
+  await expect(home).toBeVisible();
+  await page.locator("html").evaluate((el) => (el.style.fontSize = "32px"));
+  await expect
+    .poll(() =>
+      page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    )
+    .toBe(true);
+  for (const control of await home.locator("a,button").all()) {
+    await control.evaluate((el) =>
+      el.scrollIntoView({ block: "center", behavior: "instant" }),
+    );
+    await control.click({ trial: true, timeout: 3000 });
+  }
+  await page.locator("html").evaluate((el) => (el.style.fontSize = ""));
+  await button("Close quick access").click();
+  await button("More").click();
+  await button("Reset Observatory").click();
+  await page
+    .getByRole("dialog", { name: /Reset Observatory/ })
+    .getByRole("button", { name: "Reset Observatory" })
+    .click();
+  await enter();
+  await expect(home.locator("[data-flagship]")).toHaveCount(4);
+});

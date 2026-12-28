@@ -1,0 +1,50 @@
+Aryan Kumar
+Software Engineer
+Gaya, Bihar, India | +91 7543049047 | aryan.k.dev.mystify@gmail.com | mystify-observatory.vercel.app
+linkedin.com/in/aryan-kumar-mystify7777 | github.com/Mystify7777 | leetcode.com/u/Mystify7777
+Summary
+B.Tech CSE graduate (2026, 8.4 CGPA) and Smart India Hackathon 2024 Grand Finalist. Built full-stack applications
+with Java, Spring Boot, React, Node.js, JavaScript and TypeScript. Led Word Wizards and contributed 30 merged pull
+requests across three open-source repositories.
+Experience
+freeCodeCamp × NHCarrigan Aug – Dec 2026
+Software Engineering Contributor and Word Wizards Team Lead Naomi Carrigan’s recommendation
+• Led a four-person development team on Word Wizards. Assigned tasks, ran team meetings, tracked delivery and
+reported progress to cohort organisers.
+• Built lesson selection, exercise evaluation and completion tracking with Next.js and Supabase.
+• Added CSV imports, pagination and bulk stock adjustments to the Spring Boot Catalog Service. Tested inventory edge
+cases.
+• Implemented author-only editing in PulseBoard with Next.js and Express. Fixed author filters and rejected oversized
+updates with HTTP 400.
+• Reviewed 52 pull requests across seven repositories. Submitted 24 merged PRs during the August–October cohort and
+six more in December.
+Projects
+CyberShield React, Node.js, Express, MongoDB, FastAPI GitHub / Live Demo
+• Combined 4 URL risk signals from TLS certificates, DNS records, HTTP security headers and Google Safe Browsing.
+Explained each signal’s contribution in downloadable scan reports.
+• Protected REST APIs with JWT, role-based access, input validation and rate limiting. Automated 55 backend tests in
+CI on every push and pull request.
+HaloTask Pro React, TypeScript, Node.js, IndexedDB GitHub / Live Demo
+• Stored tasks in IndexedDB, queued offline edits and replayed pending writes on reconnect.
+• Kept the login form responsive during backend cold starts with background health checks and bounded retries.
+• Tested rate limits on four authentication routes and an AI task parser. Hashed single-use password reset tokens.
+• Recorded Lighthouse performance scores of 97/100 on mobile and 100/100 on desktop. Largest Contentful Paint
+(LCP) measured 2.0 seconds on mobile and 0.5 seconds on desktop.
+StockSphere Java, Spring Boot, Spring Data JPA, MySQL, React GitHub / Live Demo
+• Scoped Spring Data JPA queries to the authenticated owner and shop to isolate inventory across tenants. Enforced
+role-based permissions with Spring Security and JWT.
+• Implemented five product REST endpoints for creation, search, updates, deletion and stock adjustments.
+• Built dashboards for shop owners to track inventory value, projected revenue and estimated profit.
+Technical Skills
+Languages: Java, JavaScript, TypeScript, Python, SQL
+Frontend: React, Next.js, Tailwind CSS
+Backend: Spring Boot, Spring Security, Spring Data JPA, Node.js, Express, FastAPI, REST APIs, JWT, RBAC
+Databases: MySQL, PostgreSQL (Supabase), MongoDB, IndexedDB
+Tools & Testing:Git, Docker, GitHub Actions, CI/CD, Jest, Vitest, Supertest, Playwright
+CS Fundamentals: Data Structures and Algorithms, OOP, DBMS, Operating Systems, Computer Networks
+Education
+Bengal College of Engineering and Technology, Durgapur 2022 – 2026
+B.Tech in Computer Science and Engineering CGPA 8.4/10
+Achievements
+Smart India Hackathon 2024– Grand Finalist with Team Alter Dime for AquaVeda (SIH1690). Certificate
+Hacktoberfest 2023–2025– Contributed to and maintained open-source projects. Holopin

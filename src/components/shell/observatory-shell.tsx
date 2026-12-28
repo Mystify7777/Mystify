@@ -973,6 +973,7 @@ export function ObservatoryShell({
 
                     {mode === "recruiter" ? (
                       <QuickAccessDesktop
+                        compact={compactShell}
                         onOpenProfile={() =>
                           fromDashboard("profile", () =>
                             launchApp({ appId: "profile" }),
@@ -1041,7 +1042,11 @@ export function ObservatoryShell({
 
         {observatoryBootComplete ? (
           <WindowManager windowId={CONTACT_WINDOW.id}>
-            <RecruiterContactCard delivery={delivery} defaultOpen />
+            <RecruiterContactCard
+              compact={compactShell}
+              delivery={delivery}
+              defaultOpen
+            />
           </WindowManager>
         ) : null}
 

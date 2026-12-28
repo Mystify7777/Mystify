@@ -24,7 +24,7 @@ const FAILURE_MESSAGES: Partial<Record<FormStatus, string>> = {
 };
 
 const FIELD_CLASS =
-  "mt-1 w-full rounded-xl border border-white/10 bg-observatory-surface px-3 py-2 text-sm text-observatory-ink placeholder:text-observatory-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-observatory-amber";
+  "mt-1 w-full rounded-xl border border-white/10 bg-observatory-surface px-3 py-2 text-base lg:text-sm text-observatory-ink placeholder:text-observatory-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-observatory-amber";
 
 const LABEL_CLASS =
   "font-mono text-[11px] uppercase tracking-[0.16em] text-observatory-muted";
@@ -32,10 +32,12 @@ const LABEL_CLASS =
 const FORM_ID = "recruiter-contact-form";
 
 export function RecruiterContactCard({
+  compact = false,
   defaultOpen = false,
   delivery = "webhook",
 }: {
   /** True where opening the card was already the visitor's request. */
+  compact?: boolean;
   defaultOpen?: boolean;
   delivery?: "inbox" | "webhook" | null;
 } = {}) {
@@ -111,7 +113,9 @@ export function RecruiterContactCard({
           </h2>
           <p className="mt-1 text-xs text-observatory-muted">
             {delivery
-              ? RECRUITER_CONTACT.responseTime
+              ? compact
+                ? "Send a private message or use the links below."
+                : RECRUITER_CONTACT.responseTime
               : "Message me on LinkedIn or explore my work on GitHub."}
           </p>
         </div>
@@ -141,7 +145,9 @@ export function RecruiterContactCard({
             {status === "submitting"
               ? "Sending…"
               : status === "sent"
-                ? `Message sent. ${RECRUITER_CONTACT.responseTime}.`
+                ? compact
+                  ? "Message sent."
+                  : `Message sent. ${RECRUITER_CONTACT.responseTime}.`
                 : null}
           </p>
 
@@ -252,8 +258,10 @@ export function RecruiterContactCard({
               )}
               {failureMessage ? (
                 <p role="alert" className="text-sm text-observatory-amber">
-                  {failureMessage} You can try again, or reach me on LinkedIn or
-                  GitHub below.
+                  {failureMessage}{" "}
+                  {status === "rate_limited"
+                    ? "Wait before trying again, or reach me on LinkedIn or GitHub below."
+                    : "You can try again, or reach me on LinkedIn or GitHub below."}
                 </p>
               ) : null}
 
@@ -262,13 +270,28 @@ export function RecruiterContactCard({
                 aria-disabled={status === "submitting"}
                 className="rounded-xl border border-white/10 px-4 py-2 font-mono text-xs text-observatory-ink transition duration-observatory ease-observatory hover:bg-white/5 aria-disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-observatory-amber"
               >
-                Send message
+                {compact && failureMessage ? "Try again" : "Send message"}
               </button>
             </form>
           )}
         </div>
       )}
 
+      {compact && (failureMessage || !delivery) && (
+        <label className="mt-4 block text-sm">
+          LinkedIn profile URL
+          <input
+            type="text"
+            readOnly
+            value={
+              RECRUITER_CONTACT.links.find((link) => link.id === "linkedin")
+                ?.href
+            }
+            onFocus={(e) => e.target.select()}
+            className={FIELD_CLASS}
+          />
+        </label>
+      )}
       <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-xs text-observatory-muted">
         {RECRUITER_CONTACT.links.map((link) => (
           <a
