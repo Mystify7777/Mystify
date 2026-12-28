@@ -51,6 +51,7 @@ import {
   appTitle,
   type LaunchRequest,
 } from "@/components/shell/apps/registry";
+import { sharedProject } from "@/features/projects/project-link";
 import { getProjects } from "@/data/registry/store";
 import { investigationsFor } from "@/features/engineer/engine-room/investigation/registry";
 import {
@@ -303,9 +304,7 @@ export function ObservatoryShell({
     if (!observatoryBootComplete || mode === null || linkHandled.current)
       return;
     linkHandled.current = true;
-    const projectId = new URLSearchParams(window.location.search).get(
-      "project",
-    );
+    const projectId = sharedProject(window.location.search);
     if (projectId) openProjects(projectId);
   }, [observatoryBootComplete, mode, openProjects]);
 

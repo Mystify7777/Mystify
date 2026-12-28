@@ -10,7 +10,7 @@ I recommend one mobile shell with full-page destinations and a short, labeled na
 
 **Mobile entry (#299)** — Below 1024px, tap a card to show its explanation inline. The other cards stay active. Switching cards updates the explanation in place. Back dismisses the comparison in one step. Only Enter saves the perspective. Desktop keeps the existing selector. The screenshots below document the earlier baseline.
 
-[Delivery tracker #298](https://github.com/Mystify7777/Mystify/issues/298) · [M01 measurements and entry comparison](baseline.md) · [M02 shell review](m02-review.md)
+[Delivery tracker #298](https://github.com/Mystify7777/Mystify/issues/298) · [M01 measurements and entry comparison](baseline.md) · [M02 shell review](m02-review.md) · [Device checklist](device-checks.md)
 
 ## 1 · Phone audit of 1.2.0
 

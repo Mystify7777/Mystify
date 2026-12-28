@@ -435,7 +435,7 @@ describe("focus and scroll on navigation", () => {
     expect(document.activeElement).toBe(document.body);
   });
 
-  it("moves focus into the new view and resets scroll when the selection changes", async () => {
+  it("starts details at the top and returns to the originating catalog card", async () => {
     const user = userEvent.setup();
     renderIndex(<Harness />);
     (document.querySelector('[role="region"]') as HTMLElement).scrollTop = 240;
@@ -451,9 +451,10 @@ describe("focus and scroll on navigation", () => {
 
     await user.click(screen.getByRole("button", { name: "← All projects" }));
 
-    expect(document.activeElement).toBe(
-      screen.getByRole("region", { name: "Project index" }),
-    );
+    expect(document.activeElement).toBe(entry("cybershield"));
+    expect(
+      screen.getByRole("region", { name: "Project index" }).scrollTop,
+    ).toBe(240);
   });
 
   it("labels the region with the project, including its version", async () => {

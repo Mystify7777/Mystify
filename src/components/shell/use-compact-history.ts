@@ -2,6 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { appRegistry } from "./apps/app-registry";
 import { appTitle, surfacesIn } from "./apps/registry";
 import { getLiveProjects } from "@/features/live/live-projects";
+import {
+  MISSING_PROJECT,
+  sharedProject,
+} from "@/features/projects/project-link";
 import { getProject, getProjects } from "@/data/registry/store";
 import type { ObservatoryMode } from "@/lib/observatory-mode";
 import { useObservatoryStore as store } from "@/state/use-observatory-store";
@@ -43,7 +47,8 @@ function restoreContext(frame: Frame) {
     if (scroll && frame.scrollTop !== undefined)
       scroll.scrollTop = frame.scrollTop;
     if (frame.focus?.isConnected) frame.focus.focus({ preventScroll: true });
-    else windowElement?.focus({ preventScroll: true });
+    else if (!windowElement?.contains(document.activeElement))
+      windowElement?.focus({ preventScroll: true });
   });
 }
 
@@ -59,11 +64,15 @@ type Marker = {
   url: string;
 };
 
+function destinationKey() {
+  return location.pathname + "?" + (sharedProject(location.search) ?? "");
+}
+
 function marker(): Marker | undefined {
   const entry = history.state?.[key];
   if (
     entry?.version === 2 &&
-    entry?.url === location.href &&
+    entry?.url === destinationKey() &&
     typeof entry.session === "string" &&
     (entry.id === null || typeof entry.id === "string") &&
     (entry.project === null || typeof entry.project === "string") &&
@@ -88,7 +97,7 @@ function write(
     id: frame.activeWindowId,
     project: frame.activeWindowId === "projects" ? frame.project : null,
     mode,
-    url: location.href,
+    url: destinationKey(),
   };
   const state = { ...history.state, [key]: entry };
   if (replace) history.replaceState(state, "");
@@ -112,7 +121,9 @@ function frameFromMarker(entry: Marker, mode: ObservatoryMode): Frame | null {
     ? appTitle(app, mode)
     : (live?.title ?? (entry.id === "projects" ? "Projects" : "Contact"));
   const project =
-    entry.id === "projects" && entry.project && getProject(entry.project)
+    entry.id === "projects" &&
+    entry.project &&
+    (entry.project === MISSING_PROJECT || getProject(entry.project))
       ? entry.project
       : null;
   return {

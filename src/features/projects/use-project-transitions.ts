@@ -101,15 +101,13 @@ export function useProjectTransitions(
   // opening the window does not steal focus.
   useLayoutEffect(() => {
     if (previous.current === projectId) return;
-    const from = previous.current;
+
     previous.current = projectId;
     const region = regionRef.current;
     if (!region) return;
     const saved = origin.current;
     region.scrollTop =
-      projectId === null && saved && saved.projectId === from
-        ? saved.scrollTop
-        : 0;
+      projectId === null && saved?.returnable ? saved.scrollTop : 0;
     const view = viewIn(region);
     // The fold back leaves its last frame on the element; drop it.
     if (view) Object.assign(view.style, { clipPath: "", opacity: "" });
@@ -136,7 +134,26 @@ export function useProjectTransitions(
   useEffect(() => {
     if (seen.current === projectId) return;
     seen.current = projectId;
-    regionRef.current?.focus({ preventScroll: true });
+    const region = regionRef.current;
+    const saved = origin.current;
+    if (projectId === null && saved?.returnable && region) {
+      const card = Array.from(
+        region.querySelectorAll<HTMLElement>(ORIGINS),
+      ).find(
+        (el) =>
+          (el.dataset.featured ??
+            el.dataset.projectEntry ??
+            el.dataset.tile) === saved.projectId,
+      );
+      const trigger = card?.matches("button")
+        ? card
+        : card?.querySelector<HTMLElement>("button");
+      if (trigger) {
+        trigger.focus({ preventScroll: true });
+        return;
+      }
+    }
+    region?.focus({ preventScroll: true });
   }, [projectId, regionRef]);
 
   /** Folds the detail back towards its card, then leaves. */

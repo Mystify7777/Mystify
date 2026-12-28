@@ -8,6 +8,7 @@ import { DEFAULT_MODE } from "@/features/projects/depth";
 import { buildProjectIndex } from "@/features/projects/index-model";
 import { projectLabel } from "@/features/projects/portfolio";
 import { buildProjectActions } from "@/features/projects/project-actions";
+import { projectLink } from "./project-link";
 import { ProjectIndex } from "@/features/projects/project-index";
 import { ProjectShowcase } from "@/features/projects/project-showcase";
 import { ProjectView } from "@/features/projects/project-view";
@@ -32,7 +33,42 @@ interface ProjectsAppProps {
 }
 
 const BACK_BUTTON =
-  "rounded-lg border border-white/10 px-3 py-1 font-mono text-[11px] text-observatory-ink transition duration-observatory ease-observatory hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-observatory-amber";
+  "min-h-11 rounded-lg border border-white/10 px-3 py-1 font-mono text-[11px] text-observatory-ink transition duration-observatory ease-observatory hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-observatory-amber";
+
+function CopyProjectLink({ id }: { id: string }) {
+  const [result, setResult] = useState<string | null>(null);
+  async function copy() {
+    const url = projectLink(id);
+    try {
+      await navigator.clipboard.writeText(url);
+      setResult("copied");
+    } catch {
+      setResult(url);
+    }
+  }
+  return (
+    <>
+      <button type="button" className={BACK_BUTTON} onClick={copy}>
+        Copy project link
+      </button>
+      {result === "copied" ? (
+        <span role="status" className="self-center text-xs">
+          Link copied
+        </span>
+      ) : result ? (
+        <label className="w-full text-sm">
+          Copy this link
+          <input
+            className="block w-full bg-transparent py-2"
+            readOnly
+            value={result}
+            onFocus={(event) => event.target.select()}
+          />
+        </label>
+      ) : null}
+    </>
+  );
+}
 
 /**
  * The shared Projects App. One implementation: the shell supplies which
@@ -72,10 +108,17 @@ export function ProjectsApp({
     () => (project ? buildProjectActions(project) : null),
     [project],
   );
-  const indexModel = useMemo(
-    () => (projectId === null ? buildProjectIndex(getProjects(), mode) : null),
-    [projectId, mode],
-  );
+  const [filter, setFilter] = useState("");
+  const indexModel = useMemo(() => {
+    if (projectId !== null) return null;
+    const query = filter.trim().toLowerCase();
+    const records = getProjects().filter((record) =>
+      [projectLabel(record), record.id, ...(record.technologies ?? [])].some(
+        (value) => value.toLowerCase().includes(query),
+      ),
+    );
+    return buildProjectIndex(records, mode);
+  }, [projectId, mode, filter]);
 
   // Switching views replaces the content, so start at the top and move focus
   // into the new view. Skipped on first render so opening the window does not
@@ -160,6 +203,37 @@ export function ProjectsApp({
                 </button>
               </div>
             ) : null}
+            <div className="flex items-center gap-2">
+              <input
+                type="search"
+                aria-label="Filter projects"
+                placeholder="Name, version or technology"
+                value={filter}
+                onChange={(event) => setFilter(event.target.value)}
+                className="min-h-11 min-w-0 flex-1 rounded-lg border border-white/20 bg-transparent px-3 text-base text-observatory-ink"
+              />
+              {filter && (
+                <button
+                  type="button"
+                  className={BACK_BUTTON}
+                  onClick={() => setFilter("")}
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+            <span
+              role="status"
+              className={
+                indexModel.total
+                  ? "sr-only"
+                  : "block text-sm text-observatory-muted"
+              }
+            >
+              {indexModel.total
+                ? indexModel.total + " matching projects"
+                : "No matching projects. Try a different name or clear the filter."}
+            </span>
             <ProjectIndex
               model={indexModel}
               onOpenProject={(id) => onSelectProject?.(id)}
@@ -181,11 +255,17 @@ export function ProjectsApp({
                 {onShowIndex ? (
                   <button
                     type="button"
-                    onClick={() => close(onShowIndex)}
+                    onClick={() => {
+                      if (!project) setWantsShowcase(false);
+                      close(onShowIndex);
+                    }}
                     className={BACK_BUTTON}
                   >
                     ← All projects
                   </button>
+                ) : null}
+                {project ? (
+                  <CopyProjectLink key={project.id} id={project.id} />
                 ) : null}
               </nav>
             ) : null}
