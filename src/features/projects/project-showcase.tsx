@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsDesktop } from "@/components/shell/window-manager";
 import React, { useMemo } from "react";
 import {
   ScrollStory,
@@ -318,7 +319,10 @@ export function ProjectShowcase({
   height,
   media = PROJECT_MEDIA,
 }: ProjectShowcaseProps) {
-  const staged = useStage();
+  const desktop = useIsDesktop();
+  const compact =
+    !desktop && typeof window !== "undefined" && !!window.matchMedia;
+  const staged = useStage() && !compact;
   const beats = useMemo(
     () => buildShowcase(getProjects(), mode, media),
     [mode, media],
@@ -374,6 +378,7 @@ export function ProjectShowcase({
     />
   ) : (
     <ScrollStory
+      namedControls={compact}
       label="Projects showcase"
       chapters={chapters}
       tone={tone}

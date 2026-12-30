@@ -173,6 +173,7 @@ export function MediaFrame({
   showFullSize?: boolean;
   sizes?: string;
 }) {
+  const [zoomed, setZoomed] = useState(false);
   const [failedSrc, setFailedSrc] = useState<string>();
   const failed = !!media && failedSrc === media.src;
   const shown = media && !failed ? media : null;
@@ -182,26 +183,47 @@ export function MediaFrame({
     <figure className="m-0">
       <div className={FRAME}>
         <FrameBar />
+        {shown && showFullSize && !clip && (
+          <button
+            type="button"
+            aria-pressed={zoomed}
+            className="min-h-11 px-3 text-sm text-observatory-ink underline underline-offset-4"
+            onClick={() => setZoomed((value) => !value)}
+          >
+            {zoomed ? "Fit to width" : "Zoom in"}
+          </button>
+        )}
         {clip ? (
           <Clip clip={clip} label={label} />
         ) : shown ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={shown.src}
-            srcSet={
-              shown.preview
-                ? `${shown.preview} 640w, ${shown.src} ${shown.width}w`
-                : undefined
-            }
-            sizes={shown.preview ? sizes : undefined}
-            alt={shown.alt}
-            width={shown.width}
-            height={shown.height}
-            loading="lazy"
-            decoding="async"
-            onError={() => setFailedSrc(shown.src)}
-            className="block h-auto w-full"
-          />
+          <div
+            className="overflow-x-auto"
+            tabIndex={zoomed ? 0 : undefined}
+            role={zoomed ? "region" : undefined}
+            aria-label={zoomed ? "Enlarged screenshot" : undefined}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={shown.src}
+              srcSet={
+                shown.preview && !zoomed
+                  ? `${shown.preview} 640w, ${shown.src} ${shown.width}w`
+                  : undefined
+              }
+              sizes={shown.preview && !zoomed ? sizes : undefined}
+              alt={shown.alt}
+              width={shown.width}
+              height={shown.height}
+              loading="lazy"
+              decoding="async"
+              onError={() => setFailedSrc(shown.src)}
+              className={
+                zoomed
+                  ? "block h-auto w-[200%] max-w-none"
+                  : "block h-auto w-full"
+              }
+            />
+          </div>
         ) : (
           <Pending
             label={label}

@@ -6,6 +6,7 @@ import { MODE_WINDOW_LIMIT } from "@/components/shell/apps/contract";
 import { effectiveMode, surfacesIn } from "@/components/shell/apps/registry";
 import type { ShellWindow } from "@/components/shell/types";
 import { useObservatoryStore } from "@/state/use-observatory-store";
+import { useIsDesktop } from "@/components/shell/window-manager";
 
 type NewWindow = Pick<ShellWindow, "id" | "title" | "appId">;
 
@@ -20,6 +21,7 @@ export interface WindowNotice {
  * windows count toward the limit, as in planLaunch.
  */
 export function useWindowBudget() {
+  const desktop = useIsDesktop();
   const mode = useObservatoryStore((state) => state.mode);
   const windows = useObservatoryStore((state) => state.windows);
   const [notice, setNotice] = useState<WindowNotice | null>(null);
@@ -28,6 +30,11 @@ export function useWindowBudget() {
   /** Opens or restores the window. False, with a notice, when it is refused. */
   const openWithinLimit = useCallback((next: NewWindow) => {
     const state = useObservatoryStore.getState();
+    if (typeof window.matchMedia === "function" &&
+      !window.matchMedia("(min-width: 1024px)").matches) {
+      state.openWindow(next);
+      return true;
+    }
     const limit = MODE_WINDOW_LIMIT[effectiveMode(state.mode)];
     const open = state.windows.filter((item) => item.isOpen);
     if (!open.some((item) => item.id === next.id) && open.length >= limit) {
@@ -67,11 +74,13 @@ export function useWindowBudget() {
         }
       });
     }
-    const extra = useObservatoryStore
-      .getState()
-      .windows.filter((item) => item.isOpen && !item.isMinimized)
-      .sort((a, b) => b.zIndex - a.zIndex)
-      .slice(MODE_WINDOW_LIMIT[mode]);
+    const extra = desktop || typeof window.matchMedia !== "function"
+      ? useObservatoryStore
+          .getState()
+          .windows.filter((item) => item.isOpen && !item.isMinimized)
+          .sort((a, b) => b.zIndex - a.zIndex)
+          .slice(MODE_WINDOW_LIMIT[mode])
+      : [];
     extra.forEach((item) => state.minimizeWindow(item.id));
     if (switched && extra.length > 0) {
       setNotice({
@@ -90,7 +99,7 @@ export function useWindowBudget() {
         message: `${names} minimized to make room: ${mode[0].toUpperCase()}${mode.slice(1)} mode shows ${limit} windows at a time. ${extra.length === 1 ? "It is" : "They are"} still in the dock.`,
       });
     }
-  }, [mode, windows]);
+  }, [mode, windows, desktop]);
 
   const dismissNotice = useCallback(() => setNotice(null), []);
 

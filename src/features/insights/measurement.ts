@@ -1,3 +1,4 @@
+import { clientId } from "@/lib/client-id";
 import {
   MAX_ACTIVE_MS,
   type Activity,
@@ -107,7 +108,7 @@ export function writeConsent(enabled: boolean) {
     window.localStorage.setItem(
       CONSENT_KEY,
       JSON.stringify({
-        id: crypto.randomUUID(),
+        id: clientId(),
         expires: Date.now() + 90 * 86_400_000,
       }),
     );
@@ -149,7 +150,7 @@ export function startMeasurement(visitorId: string, initial: Location | null) {
     const event: Activity = {
       ...location,
       visitorId,
-      eventId: crypto.randomUUID(),
+      eventId: clientId(),
       activeMs,
     };
     void fetch("/api/analytics", {

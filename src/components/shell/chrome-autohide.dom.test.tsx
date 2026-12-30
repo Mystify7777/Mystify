@@ -41,7 +41,9 @@ const reset = (mode: ObservatoryMode | null) =>
 // A desktop with a mouse (or not): every media query answers the same.
 function screenWith(matches: boolean) {
   window.matchMedia = ((query: string) => ({
-    matches,
+    matches: query.includes("min-width: 1024px")
+      ? window.innerWidth >= 1024
+      : matches,
     media: query,
     addEventListener() {},
     removeEventListener() {},
@@ -128,6 +130,7 @@ describe("a maximized window", () => {
   });
 
   it("leaves the chrome alone where nothing could bring it back", async () => {
+    window.innerWidth = 390;
     screenWith(false);
     const user = start("explorer");
     await openProjects(user);

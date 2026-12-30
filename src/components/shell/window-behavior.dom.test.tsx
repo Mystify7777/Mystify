@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
 import React from "react";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ObservatoryShell } from "@/components/shell/observatory-shell";
@@ -409,9 +416,7 @@ describe("compact screens", () => {
     expect(screen.queryByRole("button", { name: /^Move/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Resize/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Maximize/ })).toBeNull();
-    expect(
-      screen.getByRole("button", { name: "Minimize Projects" }),
-    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Back" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Close Projects" })).toBeTruthy();
   });
 });
@@ -524,7 +529,13 @@ describe("compact browser navigation", () => {
 
   it("keeps the desktop behind a Profile handoff on Back and restores the destination on Forward", async () => {
     const user = start("recruiter");
-    await user.click(dock().getByRole("button", { name: "Profile" }));
+    await user.click(dock().getByRole("button", { name: "More" }));
+    await user.click(
+      within(screen.getByRole("dialog", { name: "More" })).getByRole("button", {
+        name: "Profile",
+      }),
+    );
+    await screen.findByRole("region", { name: "Profile" });
     await user.click(screen.getByRole("button", { name: "See the projects" }));
     expect(showing()).toEqual(["projects"]);
     expect(history.state.observatoryWindow.id).toBe("projects");
@@ -558,7 +569,7 @@ describe("compact browser navigation", () => {
     });
     await user.click(screen.getByRole("button", { name: "Close Projects" }));
     await act(async () => consumed);
-    expect(history.state.observatoryWindow.index).toBe(0);
+    await waitFor(() => expect(history.state.observatoryWindow.index).toBe(0));
     expect(showing()).toEqual([]);
   });
 

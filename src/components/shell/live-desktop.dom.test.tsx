@@ -42,10 +42,13 @@ vi.mock("@/features/mode-boot", () => ({
  * screen when `touch` is set (a hybrid: `pointer` stays fine, `any-pointer`
  * is coarse). Only the queries the shell asks are answered.
  */
-function stubMedia({ touch = false } = {}) {
+function stubMedia({
+  touch = false,
+  desktop = !touch,
+}: { touch?: boolean; desktop?: boolean } = {}) {
   window.matchMedia = ((query: string) => ({
     matches: query.includes("min-width")
-      ? !touch
+      ? desktop
       : query.includes("any-pointer: coarse")
         ? touch
         : false, // the main pointer is always a mouse: a hybrid laptop
@@ -189,8 +192,16 @@ describe("Explorer and Engineer desktops", () => {
     expect(openWindows()).toEqual(["projects"]);
   });
 
-  it("opens the details on a touch screen too, never the site", () => {
+  it("opens the registry stop on compact touch screens without launching a site", () => {
     stubMedia({ touch: true });
+    start("explorer");
+    fireEvent.click(screen.getByRole("button", { name: /AquaVeda v1/ }));
+    expect(openWindows()).toEqual(["projects"]);
+    expect(liveWindows()).toEqual([]);
+  });
+
+  it("opens the details on a touch laptop too, never the site", () => {
+    stubMedia({ touch: true, desktop: true });
     start("explorer");
     expect(fireEvent.click(icon("cybershield"))).toBe(false);
     expect(openWindows()).toEqual(["projects"]);
@@ -257,21 +268,21 @@ describe("Explorer and Engineer desktops", () => {
 });
 
 describe("Recruiter desktop", () => {
-  it("keeps the compact shortcuts in flow after the reopen action", async () => {
+  it("retains compact actions while the project overview is hidden", async () => {
     stubMedia({ touch: true });
     const user = start("recruiter", false);
     await user.click(
       screen.getByRole("button", { name: "Close quick access" }),
     );
     const reopen = screen.getByRole("button", { name: "Open quick access" });
-    const shortcuts = icon("aquaveda-v2").closest("[data-desktop-icons]")!;
+    expect(screen.getByRole("link", { name: "Résumé PDF" })).toBeTruthy();
     expect(
-      reopen.compareDocumentPosition(shortcuts) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(shortcuts.classList.contains("fixed")).toBe(false);
-    expect(shortcuts.classList.contains("lg:fixed")).toBe(true);
+      screen
+        .getByRole("region", { name: "Recruiter overview" })
+        .querySelector("[data-flagship]"),
+    ).toBeNull();
     await user.click(reopen);
+    expect(document.querySelectorAll("[data-flagship]")).toHaveLength(4);
     expect(iconIds()).toEqual([]);
   });
 

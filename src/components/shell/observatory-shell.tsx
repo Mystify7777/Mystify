@@ -8,6 +8,9 @@ import { ChaosPanel } from "@/components/shell/chaos-panel";
 import { CommandPalette } from "@/components/shell/command-palette";
 import { ShellContextMenu } from "@/components/shell/context-menu";
 import { Dock } from "@/components/shell/dock";
+import { CompactShellChrome } from "@/components/shell/compact-shell-chrome";
+import { useMobileViewport } from "./mobile-viewport";
+import { CompactEntry } from "@/components/modes/compact-entry";
 import { ModeSelector } from "@/components/modes/mode-selector";
 import { Notifications } from "@/components/shell/notifications";
 import { EnvironmentBackground } from "./environment-background";
@@ -19,7 +22,7 @@ import {
 } from "@/components/shell/chrome-visibility";
 import { StatusBar } from "@/components/shell/status-bar";
 import { StatusStrip } from "@/components/shell/status-strip";
-import { WindowManager } from "@/components/shell/window-manager";
+import { WindowManager, useIsDesktop } from "@/components/shell/window-manager";
 import { useCompactHistory } from "./use-compact-history";
 import {
   DesktopIcons,
@@ -38,6 +41,10 @@ import { useShellCommands } from "@/components/shell/use-shell-commands";
 import { ModeBootSequence } from "@/features/mode-boot";
 import { RecruiterContactCard } from "@/features/recruiter/contact-card";
 import { EngineerDesktop } from "@/features/engineer/engineer-desktop";
+import {
+  CompactExplorer,
+  emptyDiscovery,
+} from "@/features/explorer/compact-explorer";
 import { ExplorerDesktop } from "@/features/explorer/explorer-desktop";
 import type { ObservatoryMode } from "@/lib/observatory-mode";
 import { appRegistry } from "@/components/shell/apps/app-registry";
@@ -49,6 +56,7 @@ import {
   appTitle,
   type LaunchRequest,
 } from "@/components/shell/apps/registry";
+import { sharedProject } from "@/features/projects/project-link";
 import { getProjects } from "@/data/registry/store";
 import { investigationsFor } from "@/features/engineer/engine-room/investigation/registry";
 import {
@@ -123,6 +131,13 @@ export function ObservatoryShell({
   // empty pill saying "no open windows". It appears with a mode, or as soon as
   // a window is open, since the dock is where that window is found again.
   const showDock = mode !== null || windows.some((item) => item.isOpen);
+  useMobileViewport();
+  const desktop = useIsDesktop();
+  const compactShell =
+    !desktop &&
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    mode !== null;
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const showSummary =
@@ -138,6 +153,7 @@ export function ObservatoryShell({
   const [intro, setIntro] = useState<
     "checking" | "prompt" | "playing" | "done"
   >("checking");
+  const [compactEntry, setCompactEntry] = useState(false);
   const observatoryBootComplete = intro === "done";
   // Each mode's own entrance plays once, then is skipped (same flags as the
   // Observatory intro, one per mode).
@@ -153,6 +169,12 @@ export function ObservatoryShell({
   // The app window the visitor was in when they opened a project, so the
   // detail can offer a way back to it.
   const [projectOrigin, setProjectOrigin] = useState<AppId | null>(null);
+  const [discovery, setDiscovery] = useState(emptyDiscovery);
+  const [lastStop, setLastStop] = useState<string | null>(null);
+  useEffect(() => {
+    if (mode === "explorer" && requestedProjectId?.startsWith("aquaveda-v"))
+      setLastStop(requestedProjectId);
+  }, [mode, requestedProjectId]);
   useCompactHistory(requestedProjectId, setRequestedProjectId);
 
   // The shell owns each registry app's intent (the contract's AppProps).
@@ -199,8 +221,11 @@ export function ObservatoryShell({
     if (process.env.NEXT_PUBLIC_INSIGHTS_ENABLED === "true")
       preserveLegacyPreference();
     hydrateMode();
+    const smallScreen = window.matchMedia?.("(max-width: 1023px)");
+    const compact = smallScreen?.matches ?? false;
+    setCompactEntry(compact);
     setIntro(
-      hasSeenIntro(INTRO_SEEN_KEY)
+      compact || hasSeenIntro(INTRO_SEEN_KEY)
         ? "done"
         : canOfferFullscreen()
           ? "prompt"
@@ -213,6 +238,19 @@ export function ObservatoryShell({
     });
     setStartedAt(Date.now());
   }, [hydrateMode]);
+
+  // Re-evaluate while the visitor is choosing, including device emulation
+  // enabled after a desktop load. Never interrupt an active perspective.
+  useEffect(() => {
+    if (mode !== null) return;
+    const query = window.matchMedia?.("(max-width: 1023px)");
+    const resize = () => {
+      setCompactEntry(Boolean(query?.matches));
+      if (query?.matches) setIntro("done");
+    };
+    query?.addEventListener?.("change", resize);
+    return () => query?.removeEventListener?.("change", resize);
+  }, [mode]);
 
   const startIntro = useCallback(() => setIntro("playing"), []);
   const completeObservatoryBoot = useCallback(() => {
@@ -227,6 +265,15 @@ export function ObservatoryShell({
     },
     [],
   );
+  const enterCompactMode = useCallback(
+    (selected: ObservatoryMode) => {
+      completeObservatoryBoot();
+      completeModeBoot(selected);
+      setMode(selected);
+    },
+    [completeObservatoryBoot, completeModeBoot, setMode],
+  );
+
   const completeRecruiterBoot = useCallback(
     () => completeModeBoot("recruiter"),
     [completeModeBoot],
@@ -269,9 +316,7 @@ export function ObservatoryShell({
     if (!observatoryBootComplete || mode === null || linkHandled.current)
       return;
     linkHandled.current = true;
-    const projectId = new URLSearchParams(window.location.search).get(
-      "project",
-    );
+    const projectId = sharedProject(window.location.search);
     if (projectId) openProjects(projectId);
   }, [observatoryBootComplete, mode, openProjects]);
 
@@ -284,6 +329,30 @@ export function ObservatoryShell({
     if (isOpen) restoreWindow(PROJECTS_WINDOW.id);
     else showProjectsIndex();
   }, [restoreWindow, showProjectsIndex]);
+
+  const compactHome = useCallback(() => {
+    const state = useObservatoryStore.getState();
+    state.windows.forEach((item) => {
+      if (item.isOpen && !item.isMinimized) state.minimizeWindow(item.id);
+    });
+    window.requestAnimationFrame(() =>
+      document
+        .querySelector<HTMLElement>("[data-shell-surface]")
+        ?.focus({ preventScroll: true }),
+    );
+  }, []);
+
+  const compactBack = useCallback(() => {
+    const index = history.state?.observatoryWindow?.index;
+    if (Number.isSafeInteger(index) && index > 0) {
+      history.back();
+      return;
+    }
+    const activeId = useObservatoryStore.getState().activeWindowId;
+    if (activeId === "projects" && requestedProjectId)
+      setRequestedProjectId(null);
+    else if (activeId) useObservatoryStore.getState().closeWindow(activeId);
+  }, [requestedProjectId]);
 
   // From the end of one app on to the next. Closing first frees its place, so
   // the window limit never refuses the move.
@@ -554,6 +623,31 @@ export function ObservatoryShell({
   );
   useShellCommands(projectCommands);
 
+  const compactCommands = useMemo(
+    () =>
+      compactShell
+        ? [
+            {
+              id: "compact.contact",
+              label: "Contact",
+              description: "Send Aryan a message.",
+              keywords: ["email", "message", "reach out"],
+              execute: () => openWithinLimit(CONTACT_WINDOW),
+            },
+            {
+              id: "compact.resume",
+              label: "Résumé PDF",
+              description: "Open Aryan's résumé in a new tab.",
+              keywords: ["resume", "cv", "download"],
+              execute: () =>
+                window.open("/resume.pdf", "_blank", "noopener,noreferrer"),
+            },
+          ]
+        : [],
+    [compactShell, openWithinLimit],
+  );
+  useShellCommands(compactCommands);
+
   // Into a project's investigations, for the Journey's chapters. Not a Palette
   // entry: the Palette already reaches the Engine Room, and the Journey is
   // where this one makes sense.
@@ -763,24 +857,59 @@ export function ObservatoryShell({
 
   return (
     <main
-      className={`relative isolate overflow-x-clip bg-observatory-surface font-sans text-observatory-ink ${showPanels ? "h-dvh" : observatoryBootComplete ? "min-h-screen" : "observatory-boot-shell"}`}
+      data-entry-mobile={compactEntry && mode === null ? true : undefined}
+      style={
+        compactShell
+          ? ({
+              "--window-top": "calc(3.5rem + env(safe-area-inset-top, 0px))",
+              "--window-bottom":
+                "calc(4.75rem + env(safe-area-inset-bottom, 0px))",
+            } as React.CSSProperties)
+          : undefined
+      }
+      className={`relative isolate overflow-x-clip bg-observatory-surface font-sans text-observatory-ink ${showPanels && !compactShell ? "h-dvh" : observatoryBootComplete ? "min-h-screen" : "observatory-boot-shell"}`}
     >
       {observatoryBootComplete && (
         <ChaosGate id="background">
           <EnvironmentBackground mode={mode} />
         </ChaosGate>
       )}
-      <StatusBar
-        onTogglePalette={observatoryBootComplete ? togglePalette : undefined}
-        onOpenProfile={
-          observatoryBootComplete && appRegistry.get("profile")
-            ? () => launchApp({ appId: "profile" })
-            : undefined
-        }
-      />
+      {!compactShell && !(compactEntry && mode === null) ? (
+        <StatusBar
+          onTogglePalette={observatoryBootComplete ? togglePalette : undefined}
+          onOpenProfile={
+            observatoryBootComplete && appRegistry.get("profile")
+              ? () => launchApp({ appId: "profile" })
+              : undefined
+          }
+        />
+      ) : null}
+
+      {compactShell && mode ? (
+        <CompactShellChrome
+          mode={mode}
+          apps={surfacedApps}
+          project={requestedProjectId}
+          onHome={compactHome}
+          onProjects={showProjectsIndex}
+          onThird={() =>
+            mode === "recruiter"
+              ? openWithinLimit(CONTACT_WINDOW)
+              : launchApp({
+                  appId: mode === "explorer" ? "journey" : "engine-room",
+                })
+          }
+          onApp={(appId) => launchApp({ appId })}
+          onContact={() => openWithinLimit(CONTACT_WINDOW)}
+          onSearch={openPalette}
+          onBack={compactBack}
+          onClose={(id) => useObservatoryStore.getState().closeWindow(id)}
+          onReset={() => setResetPending(true)}
+        />
+      ) : null}
 
       <div
-        className={`relative ${showPanels ? "h-[calc(100dvh-2rem-var(--shell-bottom))] [@media(pointer:coarse)]:h-[calc(100dvh-2.5rem-var(--shell-bottom))] overflow-y-auto scroll-py-4" : observatoryBootComplete ? "min-h-[calc(100vh-2rem)]" : ""}`}
+        className={`relative ${showPanels && !compactShell ? "h-[calc(100dvh-2rem-var(--shell-bottom))] [@media(pointer:coarse)]:h-[calc(100dvh-2.5rem-var(--shell-bottom))] overflow-y-auto scroll-py-4" : observatoryBootComplete ? "min-h-[calc(100vh-2rem)]" : ""}`}
       >
         {intro === "checking" ? null : intro === "prompt" ? (
           <FullscreenPrompt onDone={startIntro} />
@@ -795,13 +924,21 @@ export function ObservatoryShell({
               className={`relative mx-auto flex items-center justify-center has-[[data-desktop-icons]]:items-start gap-4 p-4 outline-none sm:p-8 ${showPanels ? "min-h-full max-w-[96rem] lg:has-[[data-flagship]]:py-2" : "min-h-[calc(100vh-2rem)] max-w-7xl pb-[calc(var(--shell-bottom,5rem)+1rem)] sm:pb-[calc(var(--shell-bottom,5rem)+1rem)]"}`}
             >
               <motion.div
-                className="w-full min-w-0 flex-1"
+                className={
+                  compactEntry && mode === null
+                    ? "w-full min-w-0 flex-1 self-stretch flex flex-col"
+                    : "w-full min-w-0 flex-1"
+                }
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.18, ease: "easeOut" }}
               >
                 {mode === null ? (
-                  <ModeSelector />
+                  compactEntry ? (
+                    <CompactEntry enter={enterCompactMode} />
+                  ) : (
+                    <ModeSelector />
+                  )
                 ) : mode === "recruiter" && !recruiterBootComplete ? (
                   <ModeBootSequence
                     mode="recruiter"
@@ -822,11 +959,13 @@ export function ObservatoryShell({
                     <nav
                       ref={publishNavEnd}
                       aria-label="Portfolio"
-                      className={`flex flex-wrap gap-2 ${mode === "recruiter" ? "justify-center" : "justify-end"}`}
+                      hidden={compactShell}
+                      className={`flex flex-wrap gap-2 ${compactShell ? "hidden" : ""} ${mode === "recruiter" ? "justify-center" : "justify-end"}`}
                     >
                       <SocialLinks />
                       {process.env.NEXT_PUBLIC_INSIGHTS_ENABLED === "true" && (
                         <VisitorTools
+                          compact={compactShell}
                           mode={mode}
                           project={requestedProjectId}
                           palette={paletteOpen}
@@ -847,6 +986,7 @@ export function ObservatoryShell({
 
                     {mode === "recruiter" ? (
                       <QuickAccessDesktop
+                        compact={compactShell}
                         onOpenProfile={() =>
                           fromDashboard("profile", () =>
                             launchApp({ appId: "profile" }),
@@ -876,7 +1016,28 @@ export function ObservatoryShell({
                         }
                       />
                     ) : mode === "explorer" ? (
-                      <ExplorerDesktop icons={liveIcons} />
+                      compactShell ? (
+                        <CompactExplorer
+                          value={discovery}
+                          change={setDiscovery}
+                          open={(id) =>
+                            fromDashboard(PROJECTS_WINDOW.id, () =>
+                              openProjects(id),
+                            )
+                          }
+                          browse={() =>
+                            fromDashboard(PROJECTS_WINDOW.id, showProjectsIndex)
+                          }
+                          last={lastStop}
+                          journey={() =>
+                            fromDashboard("journey", () =>
+                              launchApp({ appId: "journey" }),
+                            )
+                          }
+                        />
+                      ) : (
+                        <ExplorerDesktop icons={liveIcons} />
+                      )
                     ) : (
                       <EngineerDesktop icons={liveIcons} />
                     )}
@@ -890,6 +1051,11 @@ export function ObservatoryShell({
         {observatoryBootComplete ? (
           <WindowManager windowId={PROJECTS_WINDOW.id}>
             <ProjectsApp
+              discovery={
+                compactShell && mode === "explorer"
+                  ? { value: discovery, change: setDiscovery }
+                  : undefined
+              }
               projectId={requestedProjectId}
               onSelectProject={setRequestedProjectId}
               onShowIndex={() => setRequestedProjectId(null)}
@@ -915,7 +1081,11 @@ export function ObservatoryShell({
 
         {observatoryBootComplete ? (
           <WindowManager windowId={CONTACT_WINDOW.id}>
-            <RecruiterContactCard delivery={delivery} defaultOpen />
+            <RecruiterContactCard
+              compact={compactShell}
+              delivery={delivery}
+              defaultOpen
+            />
           </WindowManager>
         ) : null}
 
@@ -949,7 +1119,7 @@ export function ObservatoryShell({
           <ChaosPanel />
           <ChromeController />
           <ChaosGate id="dock">
-            {showDock ? (
+            {!compactShell && showDock ? (
               <Dock
                 projects={
                   mode === null
@@ -976,7 +1146,7 @@ export function ObservatoryShell({
               />
             ) : null}
           </ChaosGate>
-          {chromeReady ? (
+          {chromeReady && !compactShell ? (
             <StatusStrip
               mode={mode}
               startedAt={startedAt}
@@ -1017,14 +1187,23 @@ export function ObservatoryShell({
             </ModalOverlay>
           ) : null}
           <ShellContextMenu mode={mode} onOpenPalette={openPalette} />
-          <ChaosGate id="palette">
+          {compactShell ? (
             <CommandPalette
               open={paletteOpen}
               onClose={() => setPaletteOpen(false)}
               onOpen={openPalette}
               startedAt={startedAt}
             />
-          </ChaosGate>
+          ) : (
+            <ChaosGate id="palette">
+              <CommandPalette
+                open={paletteOpen}
+                onClose={() => setPaletteOpen(false)}
+                onOpen={openPalette}
+                startedAt={startedAt}
+              />
+            </ChaosGate>
+          )}
         </>
       ) : null}
     </main>

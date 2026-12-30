@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsDesktop } from "@/components/shell/window-manager";
 import React, { useMemo } from "react";
 import {
   ScrollStory,
@@ -39,11 +40,17 @@ export function JourneyStory({
   onActiveChange?: (chapterId: string) => void;
 }) {
   const canStage = useStage();
+  const desktop = useIsDesktop();
+  const compact =
+    (evidence || staged) &&
+    !desktop &&
+    typeof window !== "undefined" &&
+    !!window.matchMedia;
   const story = useMemo<StageChapter[]>(
     () =>
       buildJourney().map((chapter) => ({
         id: chapter.id,
-        navLabel: chapter.eyebrow,
+        navLabel: compact ? chapter.title.text : chapter.eyebrow,
         // The level of scope, when the chapter names one.
         watermark: chapter.eyebrow.split(" · ")[1],
         // Lists need the width on a stage, where a chapter has one screen.
@@ -56,13 +63,13 @@ export function JourneyStory({
           />
         ),
       })),
-    [evidence, ending],
+    [evidence, ending, compact],
   );
   const chapters = ending
     ? [...story, { id: "next", navLabel: "Where next", content: ending }]
     : story;
 
-  if (staged && canStage) {
+  if (staged && canStage && !compact) {
     return (
       <StageStory
         label="Journey story"
@@ -76,6 +83,7 @@ export function JourneyStory({
 
   return (
     <ScrollStory
+      namedControls={compact}
       label="Journey story"
       chapters={chapters.map((chapter) => ({ ...chapter, wide: false }))}
       tone={tone}

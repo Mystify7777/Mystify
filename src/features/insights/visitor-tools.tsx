@@ -1,11 +1,13 @@
 "use client";
 
+import { clientId } from "@/lib/client-id";
 import { useEffect, useRef, useState } from "react";
 import {
   MAX_MESSAGE,
   type Category,
   type Feedback,
 } from "@mystify/insights/contract";
+import { useSheetHistory } from "@/components/shell/use-sheet-history";
 import { ModalOverlay } from "@/components/shell/modal-overlay";
 import { useObservatoryStore } from "@/state/use-observatory-store";
 import type { ObservatoryMode } from "@/lib/observatory-mode";
@@ -23,6 +25,8 @@ const action =
 const field =
   "mt-1 block w-full rounded-lg border border-white/20 bg-observatory-panel p-2 text-observatory-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-observatory-amber";
 
+export const OPEN_FEEDBACK_EVENT = "observatory:open-feedback";
+
 function FeedbackForm({ mode }: { mode: ObservatoryMode }) {
   const [message, setMessage] = useState("");
   const [category, setCategory] = useState<Category>("suggestion");
@@ -39,7 +43,7 @@ function FeedbackForm({ mode }: { mode: ObservatoryMode }) {
     if (!message.trim() || pending) return;
     setStatus("pending");
     try {
-      attempt.current ??= crypto.randomUUID();
+      attempt.current ??= clientId();
       const entry: Feedback = {
         submissionId: attempt.current,
         mode,
@@ -134,6 +138,7 @@ function FeedbackForm({ mode }: { mode: ObservatoryMode }) {
 }
 
 interface Props {
+  compact?: boolean;
   mode: ObservatoryMode;
   project: string | null;
   palette: boolean;
@@ -142,6 +147,7 @@ interface Props {
 }
 
 export function VisitorTools({
+  compact = false,
   mode,
   project,
   palette,
@@ -149,12 +155,28 @@ export function VisitorTools({
   buttonClass,
 }: Props) {
   const [open, setOpen] = useState(false);
+  const finish = useSheetHistory(
+    "feedback",
+    compact && open,
+    () => setOpen(false),
+    () => setOpen(true),
+  );
+  const close = () => finish();
   const [visitor, setVisitor] = useState<string | null>(null);
   const [error, setError] = useState(false);
   const active = useObservatoryStore((state) =>
     state.windows.find((w) => w.id === state.activeWindowId),
   );
   const measurement = useRef<ReturnType<typeof startMeasurement> | null>(null);
+
+  useEffect(() => {
+    const openFeedback = () => {
+      setVisitor(readConsent());
+      setOpen(true);
+    };
+    window.addEventListener(OPEN_FEEDBACK_EVENT, openFeedback);
+    return () => window.removeEventListener(OPEN_FEEDBACK_EVENT, openFeedback);
+  }, []);
 
   useEffect(() => {
     const sync = () => setVisitor(readConsent());
@@ -211,7 +233,11 @@ export function VisitorTools({
         )}
       </button>
       {open && (
-        <ModalOverlay title="Feedback & privacy" onClose={() => setOpen(false)}>
+        <ModalOverlay
+          title="Feedback & privacy"
+          sheet={compact}
+          onClose={close}
+        >
           <FeedbackForm mode={mode} />
           <div className="my-4 space-y-2 border-t border-white/10 pt-3 text-left">
             <label className="flex min-h-11 items-center gap-3">
@@ -242,11 +268,7 @@ export function VisitorTools({
               </p>
             )}
           </div>
-          <button
-            type="button"
-            className={action}
-            onClick={() => setOpen(false)}
-          >
+          <button type="button" className={action} onClick={close}>
             Close
           </button>
         </ModalOverlay>

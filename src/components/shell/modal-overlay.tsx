@@ -15,7 +15,8 @@ export function ModalOverlay({
   title,
   onClose,
   children,
-}: PropsWithChildren<{ title: string; onClose: () => void }>) {
+  sheet = false,
+}: PropsWithChildren<{ title: string; onClose: () => void; sheet?: boolean }>) {
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
 
@@ -26,8 +27,21 @@ export function ModalOverlay({
       dialog?.querySelector<HTMLElement>("[data-autofocus]") ??
       dialog?.querySelector<HTMLElement>(FOCUSABLE)
     )?.focus();
-    return () => opener?.focus({ preventScroll: true });
+    return () => queueMicrotask(() => opener?.focus({ preventScroll: true }));
   }, []);
+
+  useEffect(() => {
+    if (!sheet) return;
+    const main = document.querySelector<HTMLElement>("main");
+    const previouslyInert = main?.inert ?? false;
+    const previousOverflow = document.body.style.overflow;
+    if (main) main.inert = true;
+    document.body.style.overflow = "hidden";
+    return () => {
+      if (main) main.inert = previouslyInert;
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [sheet]);
 
   const onKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === "Escape") {
@@ -55,7 +69,7 @@ export function ModalOverlay({
   return createPortal(
     <div
       role="presentation"
-      className="fixed inset-0 z-[1300] flex items-center justify-center bg-black/60 p-4"
+      className={`fixed inset-0 z-[1300] flex bg-black/60 ${sheet ? "items-end justify-center p-0" : "items-center justify-center p-4"}`}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -68,7 +82,7 @@ export function ModalOverlay({
         // Focusable itself, so a click on its text lands focus here rather
         // than on the page behind, and Escape and Tab keep working.
         tabIndex={-1}
-        className="max-h-full w-full max-w-md overflow-y-auto rounded-xl border border-white/10 bg-observatory-elevated p-5 text-center font-sans text-sm text-observatory-ink shadow-2xl outline-none"
+        className={`${sheet ? "max-h-[calc(100dvh-env(safe-area-inset-top,0px))] rounded-t-2xl pb-[calc(1rem+env(safe-area-inset-bottom,0px))]" : "max-h-full rounded-xl"} w-full max-w-md overflow-y-auto border border-white/10 bg-observatory-elevated p-5 text-center font-sans text-sm text-observatory-ink shadow-2xl outline-none`}
         onKeyDown={onKeyDown}
       >
         <h2 id={titleId} className="mb-3 text-base font-medium">

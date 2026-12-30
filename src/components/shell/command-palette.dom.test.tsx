@@ -337,7 +337,7 @@ describe("CommandPalette", () => {
       vi.stubGlobal(
         "matchMedia",
         vi.fn(() => ({
-          matches,
+          matches: !matches,
           addEventListener: vi.fn(),
           removeEventListener: vi.fn(),
         })),
@@ -422,7 +422,7 @@ describe("CommandPalette ARIA structure", () => {
     vi.stubGlobal(
       "matchMedia",
       vi.fn(() => ({
-        matches,
+        matches: !matches,
         addEventListener: vi.fn(),
         removeEventListener: vi.fn(),
       })),
@@ -681,7 +681,7 @@ describe("CommandPalette on phones and short screens", () => {
     vi.stubGlobal(
       "matchMedia",
       vi.fn(() => ({
-        matches,
+        matches: !matches,
         addEventListener: vi.fn(),
         removeEventListener: vi.fn(),
       })),
@@ -806,18 +806,16 @@ describe("CommandPalette on phones and short screens", () => {
     // bottom edge was 394-414px and 400-420px, clipping the footer). jsdom has
     // no layout, so this guards the classes that fixed it.
     it("keeps the dialog inside the viewport, and lets the list give way", () => {
-      stubNarrow(false);
+      stubNarrow(true);
       setup("recruiter", more);
       render(<CommandPalette open onClose={() => {}} />);
 
+      expect(dialog().dataset.layout).toBe("sheet");
       expect(dialog().className).toContain(
-        "sm:max-h-[calc(100dvh-12dvh-2rem)]",
+        "max-h-[calc(100dvh-env(safe-area-inset-top,0px))]",
       );
-      expect(dialog().className).toContain("sm:mt-[12dvh]");
-      expect(dialog().className).not.toContain("sm:max-h-none");
       const list = screen.getByRole("listbox", { name: "Actions" });
-      expect(list.className).toContain("sm:flex-[0_1_auto]");
-      expect(list.className).not.toContain("sm:flex-none");
+      expect(list.className).toContain("flex-1");
     });
   });
 });

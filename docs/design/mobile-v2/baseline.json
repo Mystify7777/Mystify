@@ -1,0 +1,192 @@
+[
+  {
+    "mode": "gateway",
+    "i": 0,
+    "browser": "159.0.8154.113",
+    "lcp": 2932,
+    "cls": 0.00014626848522650504,
+    "kib": 496,
+    "overflow": 0,
+    "axe": []
+  },
+  {
+    "mode": "gateway",
+    "i": 1,
+    "browser": "159.0.8154.113",
+    "lcp": 2668,
+    "cls": 0.00014626848522650504,
+    "kib": 496,
+    "overflow": 0
+  },
+  {
+    "mode": "gateway",
+    "i": 2,
+    "browser": "159.0.8154.113",
+    "lcp": 2724,
+    "cls": 0.00014626848522650504,
+    "kib": 496,
+    "overflow": 0
+  },
+  {
+    "mode": "gateway",
+    "i": 3,
+    "browser": "159.0.8154.113",
+    "lcp": 5784,
+    "cls": 0.00014626848522650504,
+    "kib": 325,
+    "overflow": 0
+  },
+  {
+    "mode": "gateway",
+    "i": 4,
+    "browser": "159.0.8154.113",
+    "lcp": 3372,
+    "cls": 0.00014626848522650504,
+    "kib": 496,
+    "overflow": 0
+  },
+  {
+    "mode": "recruiter",
+    "i": 0,
+    "browser": "159.0.8154.113",
+    "lcp": 12252,
+    "cls": 0,
+    "kib": 474,
+    "overflow": 0,
+    "axe": [
+      [
+        "label-content-name-mismatch",
+        4,
+        "button[data-flagship=\"aquaveda-v2\"]"
+      ]
+    ]
+  },
+  {
+    "mode": "recruiter",
+    "i": 1,
+    "browser": "159.0.8154.113",
+    "lcp": 12092,
+    "cls": 0,
+    "kib": 474,
+    "overflow": 0
+  },
+  {
+    "mode": "recruiter",
+    "i": 2,
+    "browser": "159.0.8154.113",
+    "lcp": 12128,
+    "cls": 0,
+    "kib": 474,
+    "overflow": 0
+  },
+  {
+    "mode": "recruiter",
+    "i": 3,
+    "browser": "159.0.8154.113",
+    "lcp": 12064,
+    "cls": 0,
+    "kib": 474,
+    "overflow": 0
+  },
+  {
+    "mode": "recruiter",
+    "i": 4,
+    "browser": "159.0.8154.113",
+    "lcp": 12096,
+    "cls": 0,
+    "kib": 474,
+    "overflow": 0
+  },
+  {
+    "mode": "explorer",
+    "i": 0,
+    "browser": "159.0.8154.113",
+    "lcp": 12176,
+    "cls": 0,
+    "kib": 480,
+    "overflow": 0,
+    "axe": []
+  },
+  {
+    "mode": "explorer",
+    "i": 1,
+    "browser": "159.0.8154.113",
+    "lcp": 12092,
+    "cls": 0,
+    "kib": 480,
+    "overflow": 0
+  },
+  {
+    "mode": "explorer",
+    "i": 2,
+    "browser": "159.0.8154.113",
+    "lcp": 12016,
+    "cls": 0,
+    "kib": 480,
+    "overflow": 0
+  },
+  {
+    "mode": "explorer",
+    "i": 3,
+    "browser": "159.0.8154.113",
+    "lcp": 12024,
+    "cls": 0,
+    "kib": 480,
+    "overflow": 0
+  },
+  {
+    "mode": "explorer",
+    "i": 4,
+    "browser": "159.0.8154.113",
+    "lcp": 2864,
+    "cls": 0,
+    "kib": 480,
+    "overflow": 0
+  },
+  {
+    "mode": "engineer",
+    "i": 0,
+    "browser": "159.0.8154.113",
+    "lcp": 2668,
+    "cls": 0.00672154713505986,
+    "kib": 468,
+    "overflow": 0,
+    "axe": []
+  },
+  {
+    "mode": "engineer",
+    "i": 1,
+    "browser": "159.0.8154.113",
+    "lcp": 2752,
+    "cls": 0.00672154713505986,
+    "kib": 468,
+    "overflow": 0
+  },
+  {
+    "mode": "engineer",
+    "i": 2,
+    "browser": "159.0.8154.113",
+    "lcp": 2820,
+    "cls": 0.00672154713505986,
+    "kib": 468,
+    "overflow": 0
+  },
+  {
+    "mode": "engineer",
+    "i": 3,
+    "browser": "159.0.8154.113",
+    "lcp": 2700,
+    "cls": 0.00672154713505986,
+    "kib": 468,
+    "overflow": 0
+  },
+  {
+    "mode": "engineer",
+    "i": 4,
+    "browser": "159.0.8154.113",
+    "lcp": 2692,
+    "cls": 0.00672154713505986,
+    "kib": 468,
+    "overflow": 0
+  }
+]

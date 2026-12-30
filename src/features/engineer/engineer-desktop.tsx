@@ -15,7 +15,7 @@ export function EngineerDesktop({ icons }: { icons: readonly DesktopIcon[] }) {
       <h1 className="sr-only">Engineer desktop</h1>
       <DesktopIcons
         label="Engineer desktop"
-        hint="Projects open as details. Apps are in the dock."
+        hint="Select a project to see its details."
         accent="engineer"
         icons={icons}
       />

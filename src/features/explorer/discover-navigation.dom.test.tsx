@@ -220,7 +220,6 @@ describe("the desktop and the dock", () => {
 
 describe.each([
   { screen: "a desktop-sized screen", desktop: true, layout: "floating" },
-  { screen: "a phone-sized screen", desktop: false, layout: "single" },
 ])("opening Discover from the Applications dock on $screen", (size) => {
   beforeEach(() => {
     screenSize(size.desktop);
@@ -346,6 +345,38 @@ describe.each([
     // On a phone Projects is a sheet over Discover; Discover stays one tap away.
     await userEvent.click(discoverButton());
     expect(discoverButton().getAttribute("aria-current")).toBe("true");
+  });
+});
+
+describe("opening Discover from compact More", () => {
+  beforeEach(() => {
+    screenSize(false);
+    startShell();
+  });
+
+  it("opens the catalogue with a keyboard and keeps the four destinations", async () => {
+    const user = userEvent.setup();
+    const nav = within(
+      screen.getByRole("navigation", { name: "Applications" }),
+    );
+    expect(nav.getAllByRole("button").map((item) => item.textContent)).toEqual([
+      "Home",
+      "Projects",
+      "Journey",
+      "More",
+    ]);
+    nav.getByRole("button", { name: "More" }).focus();
+    await user.keyboard("{Enter}");
+    const sheet = within(screen.getByRole("dialog", { name: "More" }));
+    await user.click(sheet.getByRole("button", { name: "Discover" }));
+    const win = await screen.findByRole("region", { name: "Discover" });
+    expect(win.getAttribute("data-layout")).toBe("single");
+    expect(win.querySelectorAll("[data-explorer-card]")).toHaveLength(
+      getProjects().length,
+    );
+    expect(
+      store().windows.filter((item) => item.id === "discover"),
+    ).toHaveLength(1);
   });
 });
 

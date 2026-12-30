@@ -76,6 +76,9 @@ describe("LiveProjectFrame", () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
     render(<LiveProjectFrame project={project("offline")} />);
     expect(await screen.findByTitle("Project offline")).toBeTruthy();
+    const fallback = screen.getByRole("link", { name: /Open in new tab/ });
+    expect(fallback.getAttribute("href")).toBe("https://offline.example");
+    expect(fallback.getAttribute("target")).toBe("_blank");
   });
 
   it("tries the frame when the route answers with an error", async () => {

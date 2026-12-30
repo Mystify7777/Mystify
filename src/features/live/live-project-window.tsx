@@ -99,8 +99,7 @@ function EmbedBlocked({
         </p>
         <p className="text-sm leading-6 text-observatory-muted">
           This site asks browsers not to show it inside another page, so it
-          can&rsquo;t open in this window. It is still there: open it in its own
-          tab.
+          can&rsquo;t open in this window. Try opening it in its own tab.
         </p>
       </div>
       <a
@@ -135,9 +134,15 @@ export function LiveProjectFrame({ project }: { project: LiveProject }) {
     <div className="flex min-h-[60vh] flex-1 flex-col">
       <p className="shrink-0 border-b border-white/10 px-3 py-1.5 font-mono text-[11px] text-observatory-muted">
         {project.verified ? "Verified live" : "URL recorded, not verified"}
-        {
-          " · If this stays blank, the site may not allow embedding: use ↗ in the title bar to open it in a new tab."
-        }
+        {" · If this stays blank, the site may not allow embedding. "}
+        <a
+          href={project.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 items-center text-observatory-ink underline underline-offset-4"
+        >
+          Open in new tab ↗
+        </a>
       </p>
       {verdict === "checking" ? (
         <p

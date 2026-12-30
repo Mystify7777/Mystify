@@ -48,10 +48,20 @@ const renderShell = (mode: ObservatoryMode) => {
   return userEvent.setup();
 };
 
+beforeEach(() => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query.includes("min-width: 1024px"),
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+});
+
 afterEach(() => {
   cleanup();
   window.localStorage.clear();
   reset(null);
+  vi.unstubAllGlobals();
 });
 
 const dockRoot = () =>
@@ -508,7 +518,7 @@ describe("dock light ripple", () => {
 
   it("is skipped when the visitor prefers reduced motion", async () => {
     vi.stubGlobal("matchMedia", (query: string) => ({
-      matches: query.includes("reduce"),
+      matches: query.includes("reduce") || query.includes("min-width: 1024px"),
       media: query,
       addEventListener: () => {},
       removeEventListener: () => {},
