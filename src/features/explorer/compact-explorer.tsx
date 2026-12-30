@@ -181,11 +181,11 @@ export function CompactExplorer({
             type="search"
             className="min-h-11 w-32 min-w-0 flex-1 rounded-xl border border-white/20 bg-transparent px-3 text-base"
             aria-label="Search projects"
-            placeholder="Project or technology"
+            placeholder="Name or tech"
             value={value.query}
             onChange={(e) => change({ ...value, query: e.target.value })}
           />
-          <button className={button}>Search projects</button>
+          <button className={button}>Search</button>
         </form>
         <div className="flex flex-wrap gap-2">
           {["React", "TypeScript", "Vite"].map((tag) => (

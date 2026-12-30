@@ -42,7 +42,10 @@ vi.mock("@/features/mode-boot", () => ({
  * screen when `touch` is set (a hybrid: `pointer` stays fine, `any-pointer`
  * is coarse). Only the queries the shell asks are answered.
  */
-function stubMedia({ touch = false, desktop = !touch } = {}) {
+function stubMedia({
+  touch = false,
+  desktop = !touch,
+}: { touch?: boolean; desktop?: boolean } = {}) {
   window.matchMedia = ((query: string) => ({
     matches: query.includes("min-width")
       ? desktop
