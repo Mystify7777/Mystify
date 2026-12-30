@@ -1,3 +1,4 @@
+import { resize } from "./resize.mjs";
 import { test, expect } from "@playwright/test";
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 const button = (page, name) =>
@@ -20,13 +21,17 @@ test("gateway fills portrait and matches the full card stack in landscape", asyn
   await button(page, /^Recruiter /i).click();
   const detail = page.locator("#entry-detail section");
   await expect(detail).toBeVisible();
+  await expect(page.locator("[data-shell-surface] > div").first()).toHaveCSS(
+    "opacity",
+    "1",
+  );
   for (const [width, height] of [
     [390, 844],
     [320, 568],
     [844, 390],
     [568, 320],
   ]) {
-    await page.setViewportSize({ width, height });
+    await resize(page, { width, height });
     await expect
       .poll(async () =>
         page.evaluate(
@@ -109,7 +114,7 @@ for (const app of ["Profile", "Projects"])
       [390, 844],
       [844, 390],
     ]) {
-      await page.setViewportSize({ width, height });
+      await resize(page, { width, height });
       await expect
         .poll(async () => {
           const b = await reader.boundingBox();
@@ -132,6 +137,9 @@ test("contact follows a smaller keyboard viewport", async ({ page }) => {
     .locator("[data-compact-nav]")
     .getByRole("button", { name: "Contact" })
     .tap();
+  await page.evaluate(async () => {
+    if (document.fullscreenElement) await document.exitFullscreen();
+  });
   const input = page.locator("#contact-message");
   await input.focus();
   await page.evaluate(() => {

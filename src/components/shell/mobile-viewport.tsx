@@ -25,6 +25,7 @@ export function useMobileViewport() {
     }
     document.addEventListener("click", first, true);
     let raf = 0;
+    let revealField = false;
     function measure() {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
@@ -42,20 +43,14 @@ export function useMobileViewport() {
           root.style.removeProperty("--visual-height");
           root.style.removeProperty("--visual-top");
         }
+        if (revealField && typing && focused instanceof HTMLElement)
+          focused.scrollIntoView?.({ block: "nearest" });
+        revealField = false;
       });
     }
     function reveal() {
+      revealField = true;
       measure();
-      if (mobile?.matches)
-        requestAnimationFrame(() => {
-          const field = document.activeElement;
-          if (
-            field instanceof HTMLElement &&
-            field.matches("input,textarea") &&
-            field.closest("[data-window]")
-          )
-            field.scrollIntoView?.({ block: "nearest" });
-        });
     }
     document.addEventListener("focusin", reveal);
     document.addEventListener("focusout", measure);

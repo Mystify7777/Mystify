@@ -1,3 +1,4 @@
+import { resize } from "./resize.mjs";
 import { test, expect } from "@playwright/test";
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
@@ -175,9 +176,9 @@ test("compact navigation closes More with one Back and survives a desktop resize
   await expect(
     page.getByRole("region", { name: "Project index" }),
   ).toBeVisible();
-  await page.setViewportSize({ width: 1024, height: 768 });
+  await resize(page, { width: 1024, height: 768 });
   await expect(page.locator("[data-compact-nav]")).toHaveCount(0);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await resize(page, { width: 390, height: 844 });
   await expect(tab("Projects")).toHaveAttribute("aria-current", "page");
   await page.goBack();
   await expect(tab("Home")).toHaveAttribute("aria-current", "page");
@@ -192,7 +193,7 @@ test("Search is a keyboard-accessible sheet through landscape and tablet widths"
     { width: 844, height: 390 },
     { width: 768, height: 1024 },
   ]) {
-    await page.setViewportSize(viewport);
+    await resize(page, viewport);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -216,7 +217,7 @@ test("Search is a keyboard-accessible sheet through landscape and tablet widths"
     await expect(dialog).toHaveCount(0);
     await expect(search).toBeFocused();
   }
-  await page.setViewportSize({ width: 320, height: 568 });
+  await resize(page, { width: 320, height: 568 });
   await page.locator("html").evaluate((element) => {
     element.style.fontSize = "32px";
   });
@@ -228,7 +229,7 @@ test("Search is a keyboard-accessible sheet through landscape and tablet widths"
   await page.locator("html").evaluate((element) => {
     element.style.fontSize = "";
   });
-  await page.setViewportSize({ width: 1024, height: 768 });
+  await resize(page, { width: 1024, height: 768 });
   await expect(page.locator("[data-compact-header]")).toHaveCount(0);
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(

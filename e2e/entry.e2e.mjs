@@ -1,10 +1,11 @@
+import { resize } from "./resize.mjs";
 import { test, expect } from "@playwright/test";
 
 for (const mode of ["Recruiter", "Explorer", "Engineer"]) {
   test(`Preview and confirm · ${mode} persists after reload`, async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 320, height: 568 });
+    await resize(page, { width: 320, height: 568 });
     await page.addInitScript(() =>
       localStorage.setItem("observatory.analytics", "off"),
     );
@@ -47,7 +48,7 @@ for (const mode of ["Recruiter", "Explorer", "Engineer"]) {
 test("mobile gateway retains the desktop selector at 1024", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1024, height: 768 });
+  await resize(page, { width: 1024, height: 768 });
   await page.goto("/?entry=compact");
   await page.getByRole("button", { name: /continue in normal view/i }).click();
   await expect(page.getByRole("radio", { name: /^recruiter/i })).toBeVisible();
@@ -56,11 +57,11 @@ test("mobile gateway retains the desktop selector at 1024", async ({
 test("resize, wait, compare and dismiss without saving or entering a mode", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1280, height: 768 });
+  await resize(page, { width: 1280, height: 768 });
   await page.goto("/");
   await page.getByRole("button", { name: /continue in normal view/i }).click();
   await page.getByRole("radio", { name: /^recruiter/i }).waitFor();
-  await page.setViewportSize({ width: 431, height: 788 });
+  await resize(page, { width: 431, height: 788 });
   const card = page.getByRole("button", { name: /^Explorer /i });
   await expect(card).toBeVisible();
   await page.waitForTimeout(6500);
@@ -100,6 +101,6 @@ test("resize, wait, compare and dismiss without saving or entering a mode", asyn
   expect(
     await page.evaluate(() => localStorage.getItem("observatory.mode")),
   ).toBeNull();
-  await page.setViewportSize({ width: 1024, height: 768 });
+  await resize(page, { width: 1024, height: 768 });
   await expect(page.getByRole("radiogroup")).toBeVisible();
 });

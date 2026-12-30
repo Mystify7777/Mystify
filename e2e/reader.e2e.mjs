@@ -1,3 +1,4 @@
+import { resize } from "./resize.mjs";
 import { test, expect } from "@playwright/test";
 
 test.use({ viewport: { width: 320, height: 568 }, hasTouch: true });
@@ -37,7 +38,7 @@ for (const mode of ["engineer", "recruiter", "explorer"]) {
       await expect(detail).toBeVisible();
       await page.reload();
       await expect(detail).toBeVisible();
-      await page.setViewportSize({ width: 568, height: 320 });
+      await resize(page, { width: 568, height: 320 });
       await expect(detail).toBeVisible();
       expect(
         await detail.evaluate((el) => el.scrollWidth <= el.clientWidth),
@@ -114,7 +115,7 @@ test("opted-in activity records one detail visit across a compact resize", async
   await expect(
     page.getByRole("region", { name: "CyberShield", exact: true }),
   ).toBeVisible();
-  await page.setViewportSize({ width: 768, height: 640 });
+  await resize(page, { width: 768, height: 640 });
   await page.getByRole("button", { name: /All projects/ }).click();
   await expect(
     page.getByRole("region", { name: "Project index" }),
@@ -189,7 +190,7 @@ test.describe("compact layout with a mouse", () => {
   test("blocked embeds keep a working external exit on short screens", async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 568, height: 320 });
+    await resize(page, { width: 568, height: 320 });
     await page.route("**/api/embed-check**", (route) =>
       route.fulfill({
         json: { embeddable: false, reason: "X-Frame-Options: DENY" },
