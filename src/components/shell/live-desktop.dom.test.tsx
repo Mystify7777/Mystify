@@ -42,10 +42,10 @@ vi.mock("@/features/mode-boot", () => ({
  * screen when `touch` is set (a hybrid: `pointer` stays fine, `any-pointer`
  * is coarse). Only the queries the shell asks are answered.
  */
-function stubMedia({ touch = false } = {}) {
+function stubMedia({ touch = false, desktop = !touch } = {}) {
   window.matchMedia = ((query: string) => ({
     matches: query.includes("min-width")
-      ? !touch
+      ? desktop
       : query.includes("any-pointer: coarse")
         ? touch
         : false, // the main pointer is always a mouse: a hybrid laptop
@@ -189,8 +189,16 @@ describe("Explorer and Engineer desktops", () => {
     expect(openWindows()).toEqual(["projects"]);
   });
 
-  it("opens the details on a touch screen too, never the site", () => {
+  it("opens the registry stop on compact touch screens without launching a site", () => {
     stubMedia({ touch: true });
+    start("explorer");
+    fireEvent.click(screen.getByRole("button", { name: /AquaVeda v1/ }));
+    expect(openWindows()).toEqual(["projects"]);
+    expect(liveWindows()).toEqual([]);
+  });
+
+  it("opens the details on a touch laptop too, never the site", () => {
+    stubMedia({ touch: true, desktop: true });
     start("explorer");
     expect(fireEvent.click(icon("cybershield"))).toBe(false);
     expect(openWindows()).toEqual(["projects"]);
