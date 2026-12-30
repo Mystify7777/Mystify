@@ -16,7 +16,14 @@ import { useFillHeight } from "@/features/projects/use-fill-height";
 import { buildProjectView } from "@/features/projects/view-model";
 import { useObservatoryStore } from "@/state/use-observatory-store";
 
+import {
+  TechnologyFilters,
+  matchesDiscovery,
+  emptyDiscovery,
+  type SearchProps,
+} from "@/features/explorer/compact-explorer";
 interface ProjectsAppProps {
+  discovery?: SearchProps;
   /**
    * Owned by the shell, so Recruiter cards, the index, the evolution chain and
    * the command palette all navigate through the same value. null = the index.
@@ -84,6 +91,7 @@ function CopyProjectLink({ id }: { id: string }) {
 const SHOWCASE_MIN_HEIGHT = 440;
 
 export function ProjectsApp({
+  discovery,
   projectId,
   onSelectProject,
   onShowIndex,
@@ -95,8 +103,14 @@ export function ProjectsApp({
   // Explorer opens on the Showcase and can browse the index; Recruiter opens
   // on the index and can switch the Showcase on; Engineer has the index only.
   const showcaseMode = mode === "engineer" ? null : mode;
-  const [wantsShowcase, setWantsShowcase] = useState(mode === "explorer");
-  useEffect(() => setWantsShowcase(mode === "explorer"), [mode]);
+  const [wantsShowcase, setWantsShowcase] = useState(
+    mode === "explorer" && !discovery,
+  );
+  const compactExplorer = !!discovery;
+  useEffect(
+    () => setWantsShowcase(mode === "explorer" && !compactExplorer),
+    [mode, compactExplorer],
+  );
   const showcase = showcaseMode !== null && wantsShowcase;
   const project = projectId ? getProject(projectId) : undefined;
 
@@ -108,17 +122,20 @@ export function ProjectsApp({
     () => (project ? buildProjectActions(project) : null),
     [project],
   );
-  const [filter, setFilter] = useState("");
-  const indexModel = useMemo(() => {
-    if (projectId !== null) return null;
-    const query = filter.trim().toLowerCase();
-    const records = getProjects().filter((record) =>
-      [projectLabel(record), record.id, ...(record.technologies ?? [])].some(
-        (value) => value.toLowerCase().includes(query),
-      ),
-    );
-    return buildProjectIndex(records, mode);
-  }, [projectId, mode, filter]);
+  const [local, setLocal] = useState(emptyDiscovery);
+  const search = discovery?.value ?? local;
+  const change = discovery?.change ?? setLocal;
+  const filter = search.query;
+  const indexModel = useMemo(
+    () =>
+      projectId === null
+        ? buildProjectIndex(
+            getProjects().filter((p) => matchesDiscovery(p, search)),
+            mode,
+          )
+        : null,
+    [projectId, mode, search],
+  );
 
   // Switching views replaces the content, so start at the top and move focus
   // into the new view. Skipped on first render so opening the window does not
@@ -198,7 +215,9 @@ export function ProjectsApp({
                   className={BACK_BUTTON}
                 >
                   {showcaseMode === "explorer"
-                    ? "Back to showcase"
+                    ? discovery
+                      ? "Visual showcase"
+                      : "Back to showcase"
                     : "Immersive"}
                 </button>
               </div>
@@ -209,23 +228,26 @@ export function ProjectsApp({
                 aria-label="Filter projects"
                 placeholder="Name, version or technology"
                 value={filter}
-                onChange={(event) => setFilter(event.target.value)}
+                onChange={(event) =>
+                  change({ ...search, query: event.target.value })
+                }
                 className="min-h-11 min-w-0 flex-1 rounded-lg border border-white/20 bg-transparent px-3 text-base text-observatory-ink"
               />
-              {filter && (
+              {(filter || search.tags.length > 0) && (
                 <button
                   type="button"
                   className={BACK_BUTTON}
-                  onClick={() => setFilter("")}
+                  onClick={() => change(emptyDiscovery)}
                 >
                   Clear
                 </button>
               )}
             </div>
+            {discovery && <TechnologyFilters {...discovery} />}
             <span
               role="status"
               className={
-                indexModel.total
+                indexModel.total && !discovery
                   ? "sr-only"
                   : "block text-sm text-observatory-muted"
               }

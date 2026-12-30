@@ -35,3 +35,9 @@ Run the reader browser suite against a production build. The analytics scenario 
 - [ ] Open the PDF and text résumé with the device reader. Compare Profile and Credentials with the résumé, including SIH wording and graduation year.
 - [ ] Follow the evidence links on all four cards. Return to the same place. Check screen reader order and large system text in landscape.
 - [ ] With the keyboard open, go offline and submit a test draft. Check the draft and selectable fallback link. On an authorized test inbox, reconnect, retry and confirm one delivery. Use synthetic details only.
+
+## M05 Explorer (pending)
+
+- [ ] Follow AquaVeda v0, v1 and v2 from Home. Compare the repository and deployment status at each stop. Return with system Back and try Continue this trail.
+- [ ] Search with the keyboard open. Rotate the phone, select multiple technologies, dismiss without applying and reopen. Confirm applied results, empty-state recovery and Back position.
+- [ ] Use the native chapter picker with VoiceOver or TalkBack. Read a long chapter with large text, step both ways, close Journey and reopen it. Check reduced motion and the optional Projects showcase.

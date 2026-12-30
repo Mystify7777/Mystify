@@ -40,6 +40,10 @@ import { useShellCommands } from "@/components/shell/use-shell-commands";
 import { ModeBootSequence } from "@/features/mode-boot";
 import { RecruiterContactCard } from "@/features/recruiter/contact-card";
 import { EngineerDesktop } from "@/features/engineer/engineer-desktop";
+import {
+  CompactExplorer,
+  emptyDiscovery,
+} from "@/features/explorer/compact-explorer";
 import { ExplorerDesktop } from "@/features/explorer/explorer-desktop";
 import type { ObservatoryMode } from "@/lib/observatory-mode";
 import { appRegistry } from "@/components/shell/apps/app-registry";
@@ -163,6 +167,12 @@ export function ObservatoryShell({
   // The app window the visitor was in when they opened a project, so the
   // detail can offer a way back to it.
   const [projectOrigin, setProjectOrigin] = useState<AppId | null>(null);
+  const [discovery, setDiscovery] = useState(emptyDiscovery);
+  const [lastStop, setLastStop] = useState<string | null>(null);
+  useEffect(() => {
+    if (mode === "explorer" && requestedProjectId?.startsWith("aquaveda-v"))
+      setLastStop(requestedProjectId);
+  }, [mode, requestedProjectId]);
   useCompactHistory(requestedProjectId, setRequestedProjectId);
 
   // The shell owns each registry app's intent (the contract's AppProps).
@@ -1003,7 +1013,28 @@ export function ObservatoryShell({
                         }
                       />
                     ) : mode === "explorer" ? (
-                      <ExplorerDesktop icons={liveIcons} />
+                      compactShell ? (
+                        <CompactExplorer
+                          value={discovery}
+                          change={setDiscovery}
+                          open={(id) =>
+                            fromDashboard(PROJECTS_WINDOW.id, () =>
+                              openProjects(id),
+                            )
+                          }
+                          browse={() =>
+                            fromDashboard(PROJECTS_WINDOW.id, showProjectsIndex)
+                          }
+                          last={lastStop}
+                          journey={() =>
+                            fromDashboard("journey", () =>
+                              launchApp({ appId: "journey" }),
+                            )
+                          }
+                        />
+                      ) : (
+                        <ExplorerDesktop icons={liveIcons} />
+                      )
                     ) : (
                       <EngineerDesktop icons={liveIcons} />
                     )}
@@ -1017,6 +1048,11 @@ export function ObservatoryShell({
         {observatoryBootComplete ? (
           <WindowManager windowId={PROJECTS_WINDOW.id}>
             <ProjectsApp
+              discovery={
+                compactShell && mode === "explorer"
+                  ? { value: discovery, change: setDiscovery }
+                  : undefined
+              }
               projectId={requestedProjectId}
               onSelectProject={setRequestedProjectId}
               onShowIndex={() => setRequestedProjectId(null)}

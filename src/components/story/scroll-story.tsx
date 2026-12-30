@@ -50,6 +50,7 @@ const pad = (value: number) => String(value).padStart(2, "0");
  * as a still page (see globals.css).
  */
 export function ScrollStory({
+  namedControls = false,
   label,
   chapters,
   tone = "violet",
@@ -57,6 +58,7 @@ export function ScrollStory({
   request,
   onActiveChange,
 }: {
+  namedControls?: boolean;
   label: string;
   chapters: readonly StoryChapter[];
   /** Violet for Explorer's cinematic version, amber for Recruiter's calmer one. */
@@ -225,31 +227,66 @@ export function ScrollStory({
         aria-label={`${label} chapters`}
         className="sticky top-0 z-10 flex items-center justify-center gap-3 py-2"
       >
-        <span className="flex gap-1">
-          {chapters.map((chapter, index) => (
+        {namedControls ? (
+          <div className="flex w-full items-center gap-1 bg-observatory-surface px-2">
             <button
-              key={chapter.id}
-              type="button"
-              aria-label={chapter.navLabel}
-              aria-current={index === active ? "step" : undefined}
-              title={chapter.navLabel}
-              className={`grid h-6 w-6 place-items-center rounded-full focus-visible:outline focus-visible:outline-2 ${FOCUS[tone]}`}
-              onClick={() => goTo(index)}
+              className="min-h-11 min-w-11 disabled:opacity-40"
+              aria-label="Previous chapter"
+              disabled={active === 0}
+              onClick={() => goTo(active - 1)}
             >
-              <span
-                className={`block h-1.5 rounded-full bg-observatory-ink transition-all ${
-                  index === active ? "w-4 opacity-90" : "w-1.5 opacity-30"
-                }`}
-              />
+              ←
             </button>
-          ))}
-        </span>
-        <span
-          data-story-progress=""
-          className="font-mono text-[11px] tabular-nums text-observatory-muted"
-        >
-          {pad(active + 1)} / {pad(chapters.length)}
-        </span>
+            <select
+              className="min-h-11 min-w-0 flex-1 rounded-lg border border-white/20 bg-observatory-panel px-2 text-base"
+              aria-label="Chapter contents"
+              value={active}
+              onChange={(event) => goTo(Number(event.target.value), true)}
+            >
+              {chapters.map((chapter, i) => (
+                <option key={chapter.id} value={i}>
+                  {i + 1}. {chapter.navLabel}
+                </option>
+              ))}
+            </select>
+            <button
+              className="min-h-11 min-w-11 disabled:opacity-40"
+              aria-label="Next chapter"
+              disabled={active === chapters.length - 1}
+              onClick={() => goTo(active + 1)}
+            >
+              →
+            </button>
+          </div>
+        ) : (
+          <>
+            <span className="flex gap-1">
+              {chapters.map((chapter, index) => (
+                <button
+                  key={chapter.id}
+                  type="button"
+                  aria-label={chapter.navLabel}
+                  aria-current={index === active ? "step" : undefined}
+                  title={chapter.navLabel}
+                  className={`grid h-6 w-6 place-items-center rounded-full focus-visible:outline focus-visible:outline-2 ${FOCUS[tone]}`}
+                  onClick={() => goTo(index)}
+                >
+                  <span
+                    className={`block h-1.5 rounded-full bg-observatory-ink transition-all ${
+                      index === active ? "w-4 opacity-90" : "w-1.5 opacity-30"
+                    }`}
+                  />
+                </button>
+              ))}
+            </span>
+            <span
+              data-story-progress=""
+              className="font-mono text-[11px] tabular-nums text-observatory-muted"
+            >
+              {pad(active + 1)} / {pad(chapters.length)}
+            </span>
+          </>
+        )}
       </nav>
 
       <ol className="relative list-none">

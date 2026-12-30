@@ -152,3 +152,6 @@ Track M01–M09 in #299–#307 under #298. Each row should end with a focused PR
 ### Future backlog · 3.0.0 candidate
 
 - **[Minimalist mode (#320)](https://github.com/Mystify7777/Mystify/issues/320):** Explore a quieter presentation alongside Recruiter, Explorer and Engineer. Define its audience, navigation and content boundaries before design or implementation. Deferred beyond the 2.0.0 release; no 3.0.0 scope or release commitment has been made.
+- **Light mode (v4 backlog)** — design and test accessible light themes for all modes, overlays and project readers. Deferred beyond v2 and v3.
+
+See the [three-icon launcher and App Hub proposal](launcher-proposal.md) for the suggested M02 revision and its impact on M05.

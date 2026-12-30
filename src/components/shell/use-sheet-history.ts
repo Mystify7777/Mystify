@@ -14,7 +14,9 @@ export function useSheetHistory(
 
   useEffect(() => {
     if (!active || !window.matchMedia || owns()) return;
-    token.current = crypto.randomUUID();
+    token.current =
+      crypto.randomUUID?.() ??
+      crypto.getRandomValues(new Uint32Array(4)).join("-");
     history.pushState(
       { ...history.state, observatorySheet: { token: token.current, kind } },
       "",
