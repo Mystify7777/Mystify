@@ -1,5 +1,6 @@
 "use client";
 
+import { ResumeReader } from "./resume-reader";
 import React from "react";
 import { credentials } from "@/data/certifications/data";
 import { profileData } from "@/data/profile/data";
@@ -69,12 +70,7 @@ export function CompactRecruiter({
           </button>
         </div>
         <div className="mt-1 flex flex-wrap justify-between text-observatory-muted">
-          <a
-            href="/resume.txt"
-            className={control + " underline underline-offset-4"}
-          >
-            Text résumé
-          </a>
+          <ResumeReader className={control + " underline underline-offset-4"} />
           <button type="button" className={control} onClick={onOpenProfile}>
             Open profile
           </button>

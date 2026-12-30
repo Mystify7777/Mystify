@@ -41,3 +41,11 @@ Run the reader browser suite against a production build. The analytics scenario 
 - [ ] Follow AquaVeda v0, v1 and v2 from Home. Compare the repository and deployment status at each stop. Return with system Back and try Continue this trail.
 - [ ] Search with the keyboard open. Rotate the phone, select multiple technologies, dismiss without applying and reopen. Confirm applied results, empty-state recovery and Back position.
 - [ ] Use the native chapter picker with VoiceOver or TalkBack. Read a long chapter with large text, step both ways, close Journey and reopen it. Check reduced motion and the optional Projects showcase.
+
+## Phone feedback before the launcher revision
+
+- [ ] From a fresh tab, tap a mode card. Check fullscreen where supported, then exit with the corner button. Switching cards should respect that exit. A saved mode should request fullscreen on the first eligible tap.
+- [ ] Compare the explanation with all three cards in landscape. In portrait, check the bottom inset and try larger system text.
+- [ ] Open Search, More and Switch perspective on the Wi-Fi preview. Dismiss each with Android Back. Try switching modes.
+- [ ] In Contact, open the keyboard, move across the fields, scroll to the controls, rotate and dismiss the keyboard. Use sample data only. Wi-Fi builds are for layout checks, not live delivery.
+- [ ] In Profile and Projects, enter Immersive and check the first and last chapters, rotation and exit. Open the text résumé, enlarge the text, scroll and close with Back.
