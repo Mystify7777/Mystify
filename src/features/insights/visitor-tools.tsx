@@ -1,5 +1,6 @@
 "use client";
 
+import { clientId } from "@/lib/client-id";
 import { useEffect, useRef, useState } from "react";
 import {
   MAX_MESSAGE,
@@ -42,7 +43,7 @@ function FeedbackForm({ mode }: { mode: ObservatoryMode }) {
     if (!message.trim() || pending) return;
     setStatus("pending");
     try {
-      attempt.current ??= crypto.randomUUID();
+      attempt.current ??= clientId();
       const entry: Feedback = {
         submissionId: attempt.current,
         mode,

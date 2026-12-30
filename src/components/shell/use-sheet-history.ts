@@ -1,3 +1,4 @@
+import { clientId } from "@/lib/client-id";
 import { useEffect, useRef } from "react";
 
 // Return to the underlying destination before an action pushes another route.
@@ -14,9 +15,7 @@ export function useSheetHistory(
 
   useEffect(() => {
     if (!active || !window.matchMedia || owns()) return;
-    token.current =
-      crypto.randomUUID?.() ??
-      crypto.getRandomValues(new Uint32Array(4)).join("-");
+    token.current = clientId();
     history.pushState(
       { ...history.state, observatorySheet: { token: token.current, kind } },
       "",

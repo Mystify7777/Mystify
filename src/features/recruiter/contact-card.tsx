@@ -1,5 +1,6 @@
 "use client";
 
+import { clientId } from "@/lib/client-id";
 import { SocialIcon } from "@/components/shell/social-links";
 import React, { useRef, useState, type FormEvent } from "react";
 import {
@@ -81,7 +82,7 @@ export function RecruiterContactCard({
     setStatus("submitting");
     const content = JSON.stringify(validation.value);
     if (delivery === "inbox" && retry.current?.content !== content)
-      retry.current = { content, id: crypto.randomUUID() };
+      retry.current = { content, id: clientId() };
     const result = await submitContact({
       ...input,
       submissionId: retry.current?.id,
@@ -220,7 +221,7 @@ export function RecruiterContactCard({
                   id="contact-message"
                   name="message"
                   required
-                  rows={5}
+                  rows={compact ? 3 : 5}
                   maxLength={CONTACT_LIMITS.messageMax}
                   aria-invalid={errors.message ? true : undefined}
                   aria-describedby={
