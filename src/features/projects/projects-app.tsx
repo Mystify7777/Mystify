@@ -174,7 +174,7 @@ export function ProjectsApp({
     >
       <div data-view-slot="">
         {indexModel && showcase && showcaseMode ? (
-          <div className="space-y-3">
+          <div data-immersive="" className="space-y-3">
             <div
               ref={showcaseHeaderRef}
               className="flex items-center justify-between gap-3"

@@ -1,5 +1,6 @@
 "use client";
 
+import { FullscreenToggle } from "./mobile-viewport";
 import { useSheetHistory } from "./use-sheet-history";
 import { useState } from "react";
 import type { AppDefinition } from "./apps/contract";
@@ -131,6 +132,7 @@ export function CompactShellChrome({
             <ModeSwitch />
           </div>
         </div>
+        <FullscreenToggle />
         <button
           type="button"
           className={HEADER_BUTTON}

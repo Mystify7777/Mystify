@@ -9,6 +9,7 @@ import { CommandPalette } from "@/components/shell/command-palette";
 import { ShellContextMenu } from "@/components/shell/context-menu";
 import { Dock } from "@/components/shell/dock";
 import { CompactShellChrome } from "@/components/shell/compact-shell-chrome";
+import { useMobileViewport } from "./mobile-viewport";
 import { CompactEntry } from "@/components/modes/compact-entry";
 import { ModeSelector } from "@/components/modes/mode-selector";
 import { Notifications } from "@/components/shell/notifications";
@@ -130,6 +131,7 @@ export function ObservatoryShell({
   // empty pill saying "no open windows". It appears with a mode, or as soon as
   // a window is open, since the dock is where that window is found again.
   const showDock = mode !== null || windows.some((item) => item.isOpen);
+  useMobileViewport();
   const desktop = useIsDesktop();
   const compactShell =
     !desktop &&
@@ -855,6 +857,7 @@ export function ObservatoryShell({
 
   return (
     <main
+      data-entry-mobile={compactEntry && mode === null ? true : undefined}
       style={
         compactShell
           ? ({
@@ -871,7 +874,7 @@ export function ObservatoryShell({
           <EnvironmentBackground mode={mode} />
         </ChaosGate>
       )}
-      {!compactShell ? (
+      {!compactShell && !(compactEntry && mode === null) ? (
         <StatusBar
           onTogglePalette={observatoryBootComplete ? togglePalette : undefined}
           onOpenProfile={
@@ -923,7 +926,7 @@ export function ObservatoryShell({
               <motion.div
                 className={
                   compactEntry && mode === null
-                    ? "w-full min-w-0 flex-1 self-start pt-[clamp(0rem,calc(50svh-21rem),11rem)]"
+                    ? "w-full min-w-0 flex-1 self-stretch flex flex-col"
                     : "w-full min-w-0 flex-1"
                 }
                 initial={{ opacity: 0, y: 8 }}

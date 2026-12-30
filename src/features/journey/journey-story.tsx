@@ -42,7 +42,7 @@ export function JourneyStory({
   const canStage = useStage();
   const desktop = useIsDesktop();
   const compact =
-    evidence &&
+    (evidence || staged) &&
     !desktop &&
     typeof window !== "undefined" &&
     !!window.matchMedia;
@@ -69,7 +69,7 @@ export function JourneyStory({
     ? [...story, { id: "next", navLabel: "Where next", content: ending }]
     : story;
 
-  if (staged && canStage) {
+  if (staged && canStage && !compact) {
     return (
       <StageStory
         label="Journey story"

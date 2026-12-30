@@ -1,3 +1,4 @@
+import { FullscreenToggle } from "@/components/shell/mobile-viewport";
 import { ChevronRight, Compass, FileText, Workflow, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -80,10 +81,13 @@ export function CompactEntry({
   return (
     <section
       aria-labelledby="entry-title"
-      className="mx-auto max-w-lg text-observatory-ink [@media(max-height:480px)_and_(min-width:640px)]:grid [@media(max-height:480px)_and_(min-width:640px)]:max-w-4xl [@media(max-height:480px)_and_(min-width:640px)]:grid-cols-2 [@media(max-height:480px)_and_(min-width:640px)]:gap-x-5"
+      className="entry-mobile text-observatory-ink"
     >
-      <div>
-        <p className="font-mono text-xs uppercase tracking-[0.16em] text-observatory-amber">
+      <header className="relative">
+        <div className="absolute right-0 -top-2">
+          <FullscreenToggle />
+        </div>
+        <p className="pr-11 font-mono text-xs uppercase tracking-[0.16em] text-observatory-amber">
           {profileData.name} · Portfolio
         </p>
         <h1
@@ -93,60 +97,58 @@ export function CompactEntry({
           Choose your{" "}
           <span className="text-observatory-amber">perspective.</span>
         </h1>
-        <div className="grid gap-3 max-[360px]:gap-2">
-          {MODE_ORDER.map((mode) => {
-            const { icon: Icon, task } = paths[mode];
-            return (
-              <button
-                type="button"
-                key={mode}
-                aria-expanded={choice === mode}
-                aria-controls="entry-detail"
-                onClick={(event) => preview(mode, event.currentTarget)}
-                className={`flex w-full items-center gap-3 rounded-2xl border bg-observatory-panel/95 px-3 py-2.5 text-left ${focus} ${MODE_PILL_BORDER[mode]} ${choice === mode ? MODE_TEXT[mode] + " !border-current ring-1 ring-current" : ""}`}
-              >
-                <Icon
-                  aria-hidden="true"
-                  size={22}
-                  className={`shrink-0 ${MODE_TEXT[mode]}`}
-                />
-                <span className="min-w-0 flex-1">
-                  <span
-                    className={`flex flex-wrap items-center gap-x-2 font-mono text-xs uppercase tracking-wider ${MODE_TEXT[mode]}`}
-                  >
-                    {MODE_GATEWAY_CONTENT[mode].title}
-                    {mode === "recruiter" && (
-                      <span className="rounded-full border border-current/40 px-1.5 text-[10px] tracking-normal">
-                        Recommended
-                      </span>
-                    )}
-                  </span>
-                  <span className="mt-1 block text-base leading-5 text-observatory-ink">
-                    {task}
-                  </span>
+      </header>
+      <div className="entry-options grid gap-3 max-[360px]:gap-2">
+        {MODE_ORDER.map((mode) => {
+          const { icon: Icon, task } = paths[mode];
+          return (
+            <button
+              type="button"
+              key={mode}
+              aria-expanded={choice === mode}
+              aria-controls="entry-detail"
+              onClick={(event) => preview(mode, event.currentTarget)}
+              className={`flex w-full items-center gap-3 rounded-2xl border bg-observatory-panel/95 px-3 py-2.5 text-left ${focus} ${MODE_PILL_BORDER[mode]} ${choice === mode ? MODE_TEXT[mode] + " !border-current ring-1 ring-current" : ""}`}
+            >
+              <Icon
+                aria-hidden="true"
+                size={22}
+                className={`shrink-0 ${MODE_TEXT[mode]}`}
+              />
+              <span className="min-w-0 flex-1">
+                <span
+                  className={`flex flex-wrap items-center gap-x-2 font-mono text-xs uppercase tracking-wider ${MODE_TEXT[mode]}`}
+                >
+                  {MODE_GATEWAY_CONTENT[mode].title}
+                  {mode === "recruiter" && (
+                    <span className="rounded-full border border-current/40 px-1.5 text-[10px] tracking-normal">
+                      Recommended
+                    </span>
+                  )}
                 </span>
-                <ChevronRight
-                  aria-hidden="true"
-                  size={18}
-                  className={
-                    choice === mode ? "shrink-0 rotate-90" : "shrink-0"
-                  }
-                />
-              </button>
-            );
-          })}
-        </div>
+                <span className="mt-1 block text-base leading-5 text-observatory-ink">
+                  {task}
+                </span>
+              </span>
+              <ChevronRight
+                aria-hidden="true"
+                size={18}
+                className={choice === mode ? "shrink-0 rotate-90" : "shrink-0"}
+              />
+            </button>
+          );
+        })}
       </div>
       <div
         id="entry-detail"
         aria-live="polite"
         aria-atomic="true"
-        className="mt-6 self-center max-[360px]:mt-4"
+        className="entry-explanation"
       >
         {choice && path ? (
           <section
             aria-labelledby="perspective-title"
-            className={`rounded-2xl border bg-observatory-panel/95 px-4 pb-4 pt-2 ${MODE_PILL_BORDER[choice]}`}
+            className={`flex flex-col justify-between rounded-2xl border bg-observatory-panel/95 px-4 pb-4 pt-2 ${MODE_PILL_BORDER[choice]}`}
           >
             <div className="flex items-center justify-between gap-3">
               <h2
@@ -159,7 +161,7 @@ export function CompactEntry({
                 type="button"
                 onClick={() => history.back()}
                 aria-label="Close explanation"
-                className={`flex h-11 w-11 items-center justify-center rounded-full border border-white/20 ${focus}`}
+                className={`flex h-11 w-11 items-center justify-center ${focus}`}
               >
                 <X size={18} aria-hidden="true" />
               </button>

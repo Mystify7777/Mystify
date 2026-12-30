@@ -434,6 +434,7 @@ function Frame({
     // scrolls inside the window.
     <div
       ref={spaceRef}
+      data-window-layer=""
       hidden={!shown}
       className={`pointer-events-none fixed inset-x-0 bottom-[var(--window-bottom,var(--shell-bottom,5rem))] top-[var(--window-top,2.5rem)] ${
         !shown
